@@ -87,6 +87,12 @@
 							"extractLicenses": false,
 							"sourceMap": true,
 							"namedChunks": true
+						},
+						"cloudflare": {
+							"ssr": {
+								"entry": "./src/worker.ts",
+								"platform": "neutral"
+							}
 						}
 					},
 					"defaultConfiguration": "production"

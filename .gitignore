@@ -49,6 +49,8 @@ Thumbs.db
 # Tools & frameworks
 .angular
 .nx
+.wrangler
+.dev.vars*
 .vercel
 
 # Claude — se versiona la config de equipo (.claude/{references,agents,skills,settings.json}).

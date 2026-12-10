@@ -5,9 +5,10 @@ engineStrict: true
 
 # Va en `false` la dependencia que ya trae su binario precompilado por plataforma y usa el script solo
 # para compilar desde fuente cuando falta. Va en `true` la que necesita el script para funcionar:
-# el `postinstall` de esbuild verifica e instala el binario de la plataforma.
+# el `postinstall` de esbuild y el de workerd verifican e instalan el binario de la plataforma.
 allowBuilds:
   esbuild: true
+  workerd: true
   '@parcel/watcher': false
   lmdb: false
   msgpackr-extract: false

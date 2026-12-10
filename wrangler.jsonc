@@ -1,0 +1,43 @@
+// Configuración del Worker que sirve el sitio. Qué es obligatorio de Cloudflare y por qué: docs/CLOUDFLARE.md.
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "cuentoneta",
+	"main": "dist/cuentoneta/server/server.mjs",
+	"compatibility_date": "2026-12-01",
+	// Puebla `process.env` con las variables y los secrets del Worker, que es como los lee todo el código.
+	"compatibility_flags": ["nodejs_compat"],
+	"alias": { "xhr2": "./src/cloudflare/xhr2.stub.ts" },
+	"assets": {
+		"directory": "dist/cuentoneta/browser",
+		"binding": "ASSETS",
+		// Toda request entra por el Worker, también la de un archivo estático: así los headers de seguridad,
+		// el noindex fuera de producción y el Cache-Control de los estáticos salen de la misma app que en Node.
+		"run_worker_first": true,
+		// Las páginas prerenderizadas las sirve el engine de Angular; el binding no debe redirigir `/dmca` a
+		// `/dmca/` ni servir `index.html` por su cuenta.
+		"html_handling": "none",
+	},
+	"cache": {
+		"enabled": true,
+		// Un HTML cacheado por una versión anterior referencia chunks con hash que el deploy nuevo ya no sirve.
+		"cross_version_cache": false,
+	},
+	"observability": { "enabled": true },
+	"workers_dev": false,
+	"preview_urls": false,
+	"routes": [
+		{ "pattern": "www.cuentoneta.ar", "custom_domain": true },
+		{ "pattern": "cuentoneta.ar", "custom_domain": true },
+	],
+	// Las variables de entorno no van acá: cada deploy las fija con `--var` desde GitHub Actions, que es la
+	// única fuente de APP_ENV tanto para el build como para el Worker. Los secrets viven en Cloudflare.
+	"env": {
+		"staging": {
+			"routes": [{ "pattern": "staging.cuentoneta.ar", "custom_domain": true }],
+			// Los previews por PR son versiones de este Worker: necesitan sus URLs de `workers.dev`.
+			"workers_dev": true,
+			"preview_urls": true,
+			"cache": { "enabled": false },
+		},
+	},
+}
