@@ -127,10 +127,10 @@ describe('ssrCacheControl', () => {
 		expect(serverRoutes.find(({ path }) => path === route)?.renderMode).toBe(RenderMode.Server);
 	});
 
-	// El montaje vive en `server.ts` y ningún test lo alcanza: los de arriba arman su propio Hono.
+	// El montaje vive en `create-http-app.ts` y ningún test lo alcanza: los de arriba arman su propio Hono.
 	// Se afirma leyendo la fuente, como hace el guardrail de directivas SEO.
 	function ssrCacheMountSource(): string {
-		const source = readFileSync(join(process.cwd(), 'src/server.ts'), 'utf-8');
+		const source = readFileSync(join(process.cwd(), 'src/create-http-app.ts'), 'utf-8');
 		// Se descartan los comentarios y se busca sobre el resto: mirar el archivo entero daría verde con
 		// el montaje comentado —que es justo la forma en que la caché se apagaría sin que nada lo note—,
 		// y mirar una única línea rompe en cuanto la registración crece y el formateo la parte en varias.
@@ -140,9 +140,10 @@ describe('ssrCacheControl', () => {
 			.join('\n');
 
 		const anchor = code.lastIndexOf('ssrCacheControl');
-		expect(anchor, '`server.ts` no monta `ssrCacheControl`: la caché de las páginas SSR está apagada').toBeGreaterThan(
-			-1,
-		);
+		expect(
+			anchor,
+			'`create-http-app.ts` no monta `ssrCacheControl`: la caché de las páginas SSR está apagada',
+		).toBeGreaterThan(-1);
 
 		return code.slice(code.lastIndexOf('app.on(', anchor), anchor);
 	}
@@ -152,7 +153,7 @@ describe('ssrCacheControl', () => {
 	});
 
 	// La dirección recíproca: un `Server` que no entre a la tabla se renderiza en cada visita sin caché
-	// de borde, y ni la tabla ni `server.ts` lo notan. Con las dos direcciones —toda entrada montada y
+	// de borde, y ni la tabla ni `create-http-app.ts` lo notan. Con las dos direcciones —toda entrada montada y
 	// toda ruta `Server` en la tabla— la sincronización entre los dos archivos queda cerrada.
 	it('should list every RenderMode.Server route in the cache table', () => {
 		const listed = new Set(CACHED_SSR_ROUTES.map(({ route }) => route));
