@@ -1,0 +1,63 @@
+name: Deploy
+
+# Despliega el sitio en Cloudflare Workers: `develop` va a staging y `master` a producción. Ver
+# docs/CLOUDFLARE.md para lo que este workflow necesita configurado en Cloudflare y en el repo.
+on:
+  push:
+    branches: [develop, master]
+  workflow_dispatch:
+
+# Un deploy no se cancela a mitad de camino: el siguiente espera y publica encima.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Un dispatch desde otra rama no tiene ambiente al que ir.
+    if: github.ref_name == 'develop' || github.ref_name == 'master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    environment:
+      name: ${{ github.ref_name == 'master' && 'production' || 'staging' }}
+      url: ${{ github.ref_name == 'master' && 'https://www.cuentoneta.ar' || 'https://staging.cuentoneta.ar' }}
+    env:
+      # Única fuente del ambiente: el mismo valor llega al build (environment.ts) y al Worker (`--var`).
+      APP_ENV: ${{ github.ref_name == 'master' && 'production' || 'staging' }}
+      SANITY_STUDIO_DATASET: ${{ github.ref_name == 'master' && 'production' || 'staging' }}
+      SANITY_STUDIO_PROJECT_ID: ${{ secrets.SANITY_STUDIO_PROJECT_ID || 's4dbqkc5' }}
+      SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_STUDIO_TOKEN }}
+      CLARITY_PROJECT_ID: ${{ secrets.CLARITY_PROJECT_ID }}
+      CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
+      # `wrangler.jsonc` describe producción en el nivel raíz y staging en `env.staging`.
+      WRANGLER_ENV: ${{ github.ref_name == 'master' && '' || 'staging' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup workspace
+        uses: ./.github/actions/setup-workspace
+
+      - name: Build
+        run: pnpm build:cloudflare
+
+      # Los secrets del Worker salen de los del repo en cada deploy, así no hay una segunda copia que
+      # mantener a mano en Cloudflare. Un secret vacío no se sube.
+      - name: Write Worker secrets
+        run: >-
+          node -e 'const keys = ["SANITY_STUDIO_TOKEN", "CLARITY_PROJECT_ID", "CLARITY_TOKEN"];
+          const secrets = Object.fromEntries(keys.filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
+          require("node:fs").writeFileSync(process.argv[1], JSON.stringify(secrets));'
+          "$RUNNER_TEMP/worker-secrets.json"
+
+      - name: Deploy
+        run: >-
+          pnpm exec wrangler deploy ${WRANGLER_ENV:+--env "$WRANGLER_ENV"}
+          --var "APP_ENV:$APP_ENV"
+          --var "SANITY_STUDIO_PROJECT_ID:$SANITY_STUDIO_PROJECT_ID"
+          --var "SANITY_STUDIO_DATASET:$SANITY_STUDIO_DATASET"
+          --secrets-file "$RUNNER_TEMP/worker-secrets.json"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
