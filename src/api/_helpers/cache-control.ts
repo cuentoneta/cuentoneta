@@ -5,7 +5,7 @@ import { environment } from './environment';
 // (ver typescript.md), así que —como en sitemap.controller— el valor va en segundos con
 // la duración humana en comentario.
 
-// El SWR largo es el mecanismo, no un complemento: vencido el `s-maxage`, el CDN sigue sirviendo
+// El SWR largo es el mecanismo, no un complemento: vencido el TTL, el CDN sigue sirviendo
 // la respuesta cacheada al instante y revalida contra el origen en background. El lector nunca
 // espera al origen, y una edición se propaga en la visita siguiente al vencimiento.
 const READ_CACHE_STALE_WHILE_REVALIDATE = 604800; // 7 días
@@ -15,10 +15,17 @@ const READ_CACHE_STALE_WHILE_REVALIDATE = 604800; // 7 días
 // diferencia de la obra ya publicada, que es inmutable y admite la ventana larga de arriba.
 const LANDING_PAGE_STALE_WHILE_REVALIDATE = 86400; // 1 día
 
-// El browser no cachea la página: el TTL vive solo en `Vercel-CDN-Cache-Control`, que Vercel no
-// reenvía. Así la revalidación ocurre en un único lugar; con un TTL propio en el browser, una
+// El browser no cachea la página: el TTL vive solo en `CDN-Cache-Control` (RFC 9213), que el
+// browser ignora. Así la revalidación ocurre en un único lugar; con un TTL propio en el browser, una
 // edición ya revalidada por el CDN seguiría sin verse hasta que venciera el del navegador.
 const BROWSER_CACHE_CONTROL = 'public, max-age=0, must-revalidate';
+
+// El TTL del CDN va como `max-age` y no como `s-maxage`: Cloudflare descarta el
+// `stale-while-revalidate` de una directiva que lleva `s-maxage`. Dentro de `CDN-Cache-Control`
+// ambas significan lo mismo, porque solo lo lee la caché compartida.
+function cdnCacheControl(staleWhileRevalidate: number): string {
+	return `public, max-age=${environment.readCacheSMaxAge}, stale-while-revalidate=${staleWhileRevalidate}`;
+}
 
 /**
  * Decide si una respuesta es cacheable en el entorno actual. Fuera de producción no lo es (coherente con
@@ -31,9 +38,9 @@ export function isReadCacheEnabled(): boolean {
 }
 
 /**
- * Aplica a una respuesta cacheable los headers de caché de borde: `s-maxage` corto (interruptor
- * `environment.readCacheSMaxAge`) con `stale-while-revalidate` largo, efectivos solo en el CDN de
- * Vercel, más un `Cache-Control` que mantiene fresco al browser.
+ * Aplica a una respuesta cacheable los headers de caché de borde: un TTL corto (interruptor
+ * `environment.readCacheSMaxAge`) con `stale-while-revalidate` largo en `CDN-Cache-Control`,
+ * efectivo solo en el CDN, más un `Cache-Control` que mantiene fresco al browser.
  *
  * El TTL es único para todas las rutas cacheadas, salvo la landing (ver
  * `applyLandingPageCacheHeaders`). La frescura la da su vencimiento, no una
@@ -45,10 +52,7 @@ export function applyReadCacheHeaders(c: Context): void {
 		return;
 	}
 
-	c.header(
-		'Vercel-CDN-Cache-Control',
-		`public, s-maxage=${environment.readCacheSMaxAge}, stale-while-revalidate=${READ_CACHE_STALE_WHILE_REVALIDATE}`,
-	);
+	c.header('CDN-Cache-Control', cdnCacheControl(READ_CACHE_STALE_WHILE_REVALIDATE));
 	c.header('Cache-Control', BROWSER_CACHE_CONTROL);
 
 	// El `x-request-id` de quien produjo el miss queda congelado en la copia cacheada y se devuelve
@@ -59,7 +63,7 @@ export function applyReadCacheHeaders(c: Context): void {
 
 /**
  * Declara la ventana de borde propia de la landing sobre una respuesta ya producida: el mismo
- * `s-maxage` que el resto —el interruptor sigue siendo único—, con el `stale-while-revalidate`
+ * TTL que el resto —el interruptor sigue siendo único—, con el `stale-while-revalidate`
  * corto de arriba.
  *
  * Recibe la respuesta y no el contexto porque solo un 200 la lleva: una copia de error cacheada
@@ -71,10 +75,7 @@ export function applyLandingPageCacheHeaders(response: Response): Response {
 		return response;
 	}
 
-	response.headers.set(
-		'Vercel-CDN-Cache-Control',
-		`public, s-maxage=${environment.readCacheSMaxAge}, stale-while-revalidate=${LANDING_PAGE_STALE_WHILE_REVALIDATE}`,
-	);
+	response.headers.set('CDN-Cache-Control', cdnCacheControl(LANDING_PAGE_STALE_WHILE_REVALIDATE));
 	response.headers.set('Cache-Control', BROWSER_CACHE_CONTROL);
 	response.headers.delete('x-request-id');
 	return response;

@@ -20,7 +20,7 @@ describe('readCacheHeaders', () => {
 			return c.json({ done: true });
 		});
 		app.get('/obra/declarada', (c) => {
-			c.header('Vercel-CDN-Cache-Control', 'public, s-maxage=900, stale-while-revalidate=86400');
+			c.header('CDN-Cache-Control', 'public, max-age=900, stale-while-revalidate=86400');
 			return c.json({ slug: 'declarada' });
 		});
 		app.get('/obra/:slug', (c) => c.json({ slug: c.req.param('slug') }));
@@ -32,8 +32,8 @@ describe('readCacheHeaders', () => {
 
 		const response = await appUnderTest().request('/obra/la-obra');
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toContain(`s-maxage=${environment.readCacheSMaxAge}`);
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toContain('stale-while-revalidate=');
+		expect(response.headers.get('CDN-Cache-Control')).toContain(`max-age=${environment.readCacheSMaxAge}`);
+		expect(response.headers.get('CDN-Cache-Control')).toContain('stale-while-revalidate=');
 		// El browser revalida siempre: el TTL vive solo en el CDN, que es donde se revalida una vez.
 		expect(response.headers.get('Cache-Control')).toBe('public, max-age=0, must-revalidate');
 	});
@@ -45,7 +45,7 @@ describe('readCacheHeaders', () => {
 
 		const response = await appUnderTest().request('/obra');
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toContain('s-maxage=');
+		expect(response.headers.get('CDN-Cache-Control')).toContain('max-age=');
 	});
 
 	it('no cachea una respuesta que no sea 200', async () => {
@@ -53,7 +53,7 @@ describe('readCacheHeaders', () => {
 
 		const response = await appUnderTest().request('/obra/inexistente');
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+		expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 	});
 
 	// Una escritura servida desde la caché devolvería un 200 sin haber corrido.
@@ -62,7 +62,7 @@ describe('readCacheHeaders', () => {
 
 		const response = await appUnderTest().request('/obra/escritura');
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+		expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 		expect(response.headers.get('Cache-Control')).toBe('no-store');
 	});
 
@@ -72,7 +72,7 @@ describe('readCacheHeaders', () => {
 
 		const response = await appUnderTest().request('/obra/declarada');
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toBe('public, s-maxage=900, stale-while-revalidate=86400');
+		expect(response.headers.get('CDN-Cache-Control')).toBe('public, max-age=900, stale-while-revalidate=86400');
 	});
 
 	// Un preview comparte el CDN y serviría contenido de un dataset que no es el público.
@@ -81,6 +81,6 @@ describe('readCacheHeaders', () => {
 
 		const response = await appUnderTest().request('/obra/la-obra');
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+		expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 	});
 });

@@ -36,15 +36,13 @@ describe('cache-control', () => {
 	});
 
 	describe('applyReadCacheHeaders', () => {
-		it('should emit the full CDN directive with the configured s-maxage', async () => {
+		it('should emit the full CDN directive with the configured TTL', async () => {
 			environment.production = true;
 			environment.readCacheSMaxAge = 900;
 
 			const response = await appUnderTest().request('/anything');
 
-			expect(response.headers.get('Vercel-CDN-Cache-Control')).toBe(
-				'public, s-maxage=900, stale-while-revalidate=604800',
-			);
+			expect(response.headers.get('CDN-Cache-Control')).toBe('public, max-age=900, stale-while-revalidate=604800');
 		});
 
 		it('should keep the browser copy fresh so revalidation happens only at the edge', async () => {
@@ -69,7 +67,7 @@ describe('cache-control', () => {
 
 			const response = await appUnderTest().request('/anything');
 
-			expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+			expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 			expect(response.headers.get('Cache-Control')).toBeNull();
 			expect(response.headers.get('x-request-id')).toBe('the-first-request');
 		});
@@ -86,15 +84,13 @@ describe('cache-control', () => {
 			return app;
 		}
 
-		it('should emit the short revalidation window of the weekly rotation with the configured s-maxage', async () => {
+		it('should emit the short revalidation window of the weekly rotation with the configured TTL', async () => {
 			environment.production = true;
 			environment.readCacheSMaxAge = 900;
 
 			const response = await landingAppUnderTest().request('/landing-page');
 
-			expect(response.headers.get('Vercel-CDN-Cache-Control')).toBe(
-				'public, s-maxage=900, stale-while-revalidate=86400',
-			);
+			expect(response.headers.get('CDN-Cache-Control')).toBe('public, max-age=900, stale-while-revalidate=86400');
 			expect(response.headers.get('Cache-Control')).toBe('public, max-age=0, must-revalidate');
 		});
 
@@ -113,7 +109,7 @@ describe('cache-control', () => {
 
 			const response = await landingAppUnderTest().request('/missing-week');
 
-			expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+			expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 		});
 
 		it('should emit nothing outside production', async () => {
@@ -121,7 +117,7 @@ describe('cache-control', () => {
 
 			const response = await landingAppUnderTest().request('/landing-page');
 
-			expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+			expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 			expect(response.headers.get('x-request-id')).toBe('the-first-request');
 		});
 	});

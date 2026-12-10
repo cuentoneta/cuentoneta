@@ -50,15 +50,13 @@ describe('ssrCacheControl', () => {
 		return app;
 	}
 
-	it('should cache a real SSR 200 at the CDN using the configured s-maxage', async () => {
+	it('should cache a real SSR 200 at the CDN using the configured TTL', async () => {
 		environment.production = true;
 		environment.readCacheSMaxAge = 600;
 
 		const response = await appUnderTest().request('/literary-work/la-obra');
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toBe(
-			'public, s-maxage=600, stale-while-revalidate=604800',
-		);
+		expect(response.headers.get('CDN-Cache-Control')).toBe('public, max-age=600, stale-while-revalidate=604800');
 	});
 
 	it('should keep the browser copy fresh', async () => {
@@ -74,7 +72,7 @@ describe('ssrCacheControl', () => {
 
 		const response = await appUnderTest().request('/literary-work/csr');
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+		expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 	});
 
 	it('should not cache outside production even when the body is real SSR', async () => {
@@ -82,7 +80,7 @@ describe('ssrCacheControl', () => {
 
 		const response = await appUnderTest().request('/literary-work/la-obra');
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+		expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 	});
 
 	it('should not cache non-200 responses', async () => {
@@ -90,7 +88,7 @@ describe('ssrCacheControl', () => {
 
 		const response = await appUnderTest().request('/literary-work/missing');
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+		expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 	});
 
 	it('should preserve the downstream response body', async () => {
@@ -106,7 +104,7 @@ describe('ssrCacheControl', () => {
 
 		const response = await appUnderTest().request('/literary-work/streamed');
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toContain('s-maxage=');
+		expect(response.headers.get('CDN-Cache-Control')).toContain('max-age=');
 		expect(await response.text()).toBe('<html ng-server-context="ssr"><body>obra en stream</body></html>');
 	});
 

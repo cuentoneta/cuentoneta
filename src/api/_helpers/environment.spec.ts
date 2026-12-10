@@ -24,7 +24,7 @@ describe('parseReadCacheSMaxAge', () => {
 		expect(parseReadCacheSMaxAge('0')).toBe(CONSERVATIVE_READ_CACHE_S_MAXAGE);
 	});
 
-	// `s-maxage` es delta-seconds entero por RFC 9111: un fraccionario invalida la directiva y el
+	// `max-age` es delta-seconds entero por RFC 9111: un fraccionario invalida la directiva y el
 	// borde deja de cachear sin avisar.
 	it('should fall back to the conservative default for a fractional value', () => {
 		expect(parseReadCacheSMaxAge('300.7')).toBe(CONSERVATIVE_READ_CACHE_S_MAXAGE);

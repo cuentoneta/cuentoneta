@@ -12,7 +12,7 @@ try {
 export interface EnvironmentConfig {
 	production: boolean;
 	basePath: string;
-	// Interruptor del `s-maxage` (en segundos) de la caché de borde de la página de lectura: es la ventana de
+	// Interruptor del TTL (en segundos) de la caché de borde de la página de lectura: es la ventana de
 	// propagación de una edición, no un límite de disponibilidad — el `stale-while-revalidate`
 	// cubre el servido mientras el borde revalida.
 	readCacheSMaxAge: number;
@@ -27,13 +27,13 @@ export interface EnvironmentConfig {
 	};
 }
 
-// Default conservador (5 minutos) del `s-maxage` de la página de lectura: acota la staleness sin depender de
+// Default conservador (5 minutos) del TTL de borde de la página de lectura: acota la staleness sin depender de
 // que el interruptor esté seteado. Se sube por entorno con `READ_CACHE_S_MAXAGE`.
 export const CONSERVATIVE_READ_CACHE_S_MAXAGE = 300;
 
 // Exportada para test: parsea el valor crudo del interruptor, con fallback al default conservador
 // ante un valor ausente, no numérico, no entero o no positivo. El entero no es cosmético: RFC 9111
-// define `s-maxage` como delta-seconds entero, así que un `300.7` invalida la directiva y el borde
+// define `max-age` como delta-seconds entero, así que un `300.7` invalida la directiva y el borde
 // deja de cachear en silencio.
 export function parseReadCacheSMaxAge(raw: string | undefined): number {
 	const parsed = Number(raw);

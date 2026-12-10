@@ -21,8 +21,8 @@ const SSR_MARKER = 'ng-server-context="ssr"';
  * ninguna señal en los headers—, y cachear ese fallback serviría una página sin contenido durante
  * todo el TTL. No cachea respuestas no-200 (404/500) ni el fallback CSR.
  *
- * La cache key del CDN de Vercel incluye el query string, así que una página con variantes por query
- * cachea por variante.
+ * La cache key del CDN incluye el query string, así que una página con variantes por query cachea
+ * por variante.
  */
 export const ssrCacheControl = createMiddleware(async (c, next) => {
 	await next();
