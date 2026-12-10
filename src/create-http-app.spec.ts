@@ -29,6 +29,14 @@ describe('createHttpApp', () => {
 		process.env['NODE_ENV'] = originalNodeEnv;
 	});
 
+	it('should answer an API route before serving files or rendering', async () => {
+		const response = await appUnderTest().request('/api/og/og?title=Hola');
+
+		expect(response.headers.get('Content-Type')).toBe('image/svg+xml');
+		expect(assets).not.toHaveBeenCalled();
+		expect(handle).not.toHaveBeenCalled();
+	});
+
 	it('should render a page that is not a static file', async () => {
 		const response = await appUnderTest().request('/about');
 

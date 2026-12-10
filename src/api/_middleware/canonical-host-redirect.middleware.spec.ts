@@ -51,6 +51,12 @@ describe('canonicalHostRedirect', () => {
 
 			expect(response.status).toBe(200);
 		});
+
+		it('should let a workers.dev host through', async () => {
+			const response = await appUnderTest().request('https://cuentoneta.example.workers.dev/about');
+
+			expect(response.status).toBe(200);
+		});
 	});
 
 	it('should not redirect outside production', async () => {

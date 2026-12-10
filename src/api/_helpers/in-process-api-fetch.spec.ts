@@ -89,6 +89,27 @@ describe('installInProcessApiFetch', () => {
 		expect(app.fetch).toHaveBeenCalledOnce();
 	});
 
+	it('should hand the request body to the app untouched', async () => {
+		const app = appAnswering('ok');
+		installInProcessApiFetch(app);
+
+		await fetch('https://www.cuentoneta.ar/api/content', { method: 'POST', body: '{"slug":"el-fin"}' });
+
+		const [request] = app.fetch.mock.calls[0] as unknown as [Request];
+		expect(request.method).toBe('POST');
+		expect(await request.text()).toBe('{"slug":"el-fin"}');
+	});
+
+	it('should reject, not throw, when the app fails', async () => {
+		installInProcessApiFetch({
+			fetch: () => {
+				throw new Error('handler roto');
+			},
+		});
+
+		await expect(fetch('https://www.cuentoneta.ar/api/author')).rejects.toThrow('handler roto');
+	});
+
 	it('should wrap fetch once and dispatch to the last installed app', async () => {
 		const first = appAnswering('first');
 		const second = appAnswering('second');

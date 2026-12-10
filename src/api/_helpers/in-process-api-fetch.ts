@@ -22,9 +22,10 @@ export function installInProcessApiFetch(app: FetchHandler): void {
 	}
 
 	const originalFetch = globalThis.fetch;
-	inProcessFetch = (input, init) => {
+	// `async` para fallar como el `fetch` nativo: con una promesa rechazada, nunca con un throw síncrono.
+	inProcessFetch = async (input, init) => {
 		if (dispatchTarget && isOwnApiUrl(requestUrl(input))) {
-			return Promise.resolve(dispatchTarget.fetch(new Request(input, init)));
+			return dispatchTarget.fetch(new Request(input, init));
 		}
 		return originalFetch(input, init);
 	};

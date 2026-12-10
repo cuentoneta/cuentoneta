@@ -3,7 +3,7 @@ import { staticAssetCacheControl } from '../api/_helpers/cache-control';
 
 // Binding de Workers Static Assets declarado en `wrangler.jsonc`; se tipa a mano para no sumar
 // `@cloudflare/workers-types` por una sola firma.
-export interface CloudflareBindings {
+interface CloudflareBindings {
 	ASSETS: { fetch(request: Request): Promise<Response> };
 }
 
