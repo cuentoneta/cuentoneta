@@ -20,6 +20,24 @@ que corren sobre Node.
 | `.github/workflows/deploy.yml`  | Despliega `develop` → staging y `master` → producción.                                                                                                                                |
 | `.github/workflows/preview.yml` | Publica cada PR como un Preview y lo borra al cerrarlo.                                                                                                                               |
 
+## Ambientes
+
+| Ambiente   | Disparador       | Dónde corre                                          | URL                                   | Dataset       | `APP_ENV`     | Caché de borde |
+| ---------- | ---------------- | ---------------------------------------------------- | ------------------------------------- | ------------- | ------------- | -------------- |
+| Desarrollo | Local            | Node (`pnpm dev`), o `workerd` con `wrangler dev`    | `localhost`                           | `development` | `development` | No             |
+| Preview    | Cada PR          | Una versión del Worker `cuentoneta-staging`          | Propia por PR, en `workers.dev`       | `development` | `preview`     | No             |
+| Staging    | Push a `develop` | Worker `cuentoneta-staging` (`env.staging`)          | `staging.cuentoneta.ar`               | `staging`     | `staging`     | No             |
+| Producción | Push a `master`  | Worker `cuentoneta` (nivel raíz de `wrangler.jsonc`) | `www.cuentoneta.ar` y `cuentoneta.ar` | `production`  | `production`  | Sí             |
+
+Los tres ambientes desplegados se construyen igual, con `pnpm build:cloudflare`, y solo difieren en
+`APP_ENV`, el dataset y el `--env` de wrangler, que el workflow deriva de la rama. El dominio pelado
+responde 308 a `www`.
+
+Solo hay dos Workers, y no se crean a mano: el primer `wrangler deploy` de cada ambiente crea el suyo
+con el nombre que sale de `wrangler.jsonc`. Los previews son versiones del Worker de staging, no Workers
+propios. No hay que conectar el repo desde el dashboard ("Import a repository"): eso activa Workers
+Builds, que desplegaría cada push en paralelo con `deploy.yml`.
+
 ## Elementos nativos de Cloudflare (obligatorios)
 
 | Elemento                                                      | Dónde                                                   | Por qué no hay alternativa agnóstica                                                                                                                                                                                                                                                                                               |
@@ -130,7 +148,10 @@ Orden para pasar el tráfico a Cloudflare sin cortes:
 
 1. Configurar los prerrequisitos de arriba: plan, token, environments de GitHub con sus reglas, secrets y la zona importada con todos
    sus registros, todavía sin cambiar los nameservers.
-2. Confirmar con un preview de PR que el sitio funciona en Workers.
+2. Confirmar con un preview de PR que el sitio funciona en Workers. Si el preview falla porque el
+   Worker `cuentoneta-staging` todavía no existe, este paso no se puede hacer antes del cutover: el
+   primer deploy de staging necesita la zona activa por su custom domain. En ese caso se sigue con el
+   paso 3, y el deploy de staging del paso 4 pasa a ser la primera prueba en Workers.
 3. Cambiar los nameservers de `cuentoneta.ar` a los de Cloudflare y esperar a que la zona quede activa.
 4. Mergear a `develop`: `deploy.yml` despliega staging. Borrar antes el registro DNS de `staging`.
    Verificar `https://staging.cuentoneta.ar` con el checklist de abajo.
