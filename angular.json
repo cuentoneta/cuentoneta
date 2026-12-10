@@ -43,6 +43,9 @@
 							"allowedHosts": ["cuentoneta.ar", "*.cuentoneta.ar"]
 						},
 						"index": "./src/indexFile.html",
+						"loader": {
+							".ttf": "binary"
+						},
 						"browser": "./src/main.ts",
 						"polyfills": [],
 						"tsConfig": "./tsconfig.app.json",
