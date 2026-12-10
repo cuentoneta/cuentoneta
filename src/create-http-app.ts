@@ -52,7 +52,9 @@ export function createHttpApp({ assets, angularApp = createAngularAppEngine() }:
 	app.notFound((c) => c.text('404 - Not found', 404));
 	app.onError((error, c) => {
 		console.error('Server Error:', error);
-		const isDev = process.env['NODE_ENV'] !== 'production';
+		// El detalle del error solo se expone cuando el entorno se declara de desarrollo: un `NODE_ENV`
+		// ausente o inesperado lo oculta.
+		const isDev = process.env['NODE_ENV'] === 'development';
 		const message = isDev ? error.message : 'Internal Server Error';
 		return c.json({ error: message }, 500);
 	});

@@ -32,6 +32,14 @@ describe('canonicalHostRedirect', () => {
 			expect(response.headers.get('Location')).toBe('https://www.cuentoneta.ar/about');
 		});
 
+		it('should trust the protocol declared by a TLS-terminating proxy', async () => {
+			const response = await appUnderTest().request('http://www.cuentoneta.ar/about', {
+				headers: { 'x-forwarded-proto': 'https' },
+			});
+
+			expect(response.status).toBe(200);
+		});
+
 		it('should let the canonical origin through', async () => {
 			const response = await appUnderTest().request('https://www.cuentoneta.ar/about');
 

@@ -87,8 +87,8 @@ describe('createHttpApp', () => {
 		expect(handle).not.toHaveBeenCalled();
 	});
 
-	it('should hide the error message in production builds', async () => {
-		process.env['NODE_ENV'] = 'production';
+	it.each(['production', 'test'])('should hide the error message when NODE_ENV is %s', async (nodeEnv) => {
+		process.env['NODE_ENV'] = nodeEnv;
 		handle.mockImplementation(async () => {
 			throw new Error('detalle interno');
 		});
@@ -97,6 +97,17 @@ describe('createHttpApp', () => {
 
 		expect(response.status).toBe(500);
 		expect(await response.json()).toEqual({ error: 'Internal Server Error' });
+	});
+
+	it('should expose the error message in development', async () => {
+		process.env['NODE_ENV'] = 'development';
+		handle.mockImplementation(async () => {
+			throw new Error('detalle interno');
+		});
+
+		const response = await appUnderTest().request('/about');
+
+		expect(await response.json()).toEqual({ error: 'detalle interno' });
 	});
 
 	it('should answer its own API requests in process', async () => {
