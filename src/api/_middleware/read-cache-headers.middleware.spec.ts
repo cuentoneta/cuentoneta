@@ -32,7 +32,7 @@ describe('readCacheHeaders', () => {
 
 		const response = await appUnderTest().request('/obra/la-obra');
 
-		expect(response.headers.get('CDN-Cache-Control')).toContain(`max-age=${environment.readCacheSMaxAge}`);
+		expect(response.headers.get('CDN-Cache-Control')).toContain(`max-age=${environment.readCacheTtl}`);
 		expect(response.headers.get('CDN-Cache-Control')).toContain('stale-while-revalidate=');
 		// El browser revalida siempre: el TTL vive solo en el CDN, que es donde se revalida una vez.
 		expect(response.headers.get('Cache-Control')).toBe('public, max-age=0, must-revalidate');

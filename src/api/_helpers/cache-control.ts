@@ -24,7 +24,7 @@ const BROWSER_CACHE_CONTROL = 'public, max-age=0, must-revalidate';
 // `stale-while-revalidate` de una directiva que lleva `s-maxage`. Dentro de `CDN-Cache-Control`
 // ambas significan lo mismo, porque solo lo lee la caché compartida.
 function cdnCacheControl(staleWhileRevalidate: number): string {
-	return `public, max-age=${environment.readCacheSMaxAge}, stale-while-revalidate=${staleWhileRevalidate}`;
+	return `public, max-age=${environment.readCacheTtl}, stale-while-revalidate=${staleWhileRevalidate}`;
 }
 
 /**
@@ -50,7 +50,7 @@ export function isReadCacheEnabled(): boolean {
 
 /**
  * Aplica a una respuesta cacheable los headers de caché de borde: un TTL corto (interruptor
- * `environment.readCacheSMaxAge`) con `stale-while-revalidate` largo en `CDN-Cache-Control`,
+ * `environment.readCacheTtl`) con `stale-while-revalidate` largo en `CDN-Cache-Control`,
  * efectivo solo en el CDN, más un `Cache-Control` que mantiene fresco al browser.
  *
  * El TTL es único para todas las rutas cacheadas, salvo la landing (ver

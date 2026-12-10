@@ -14,7 +14,7 @@ export interface EnvironmentConfig {
 	// Interruptor del TTL (en segundos) de la caché de borde de la página de lectura: es la ventana de
 	// propagación de una edición, no un límite de disponibilidad — el `stale-while-revalidate`
 	// cubre el servido mientras el borde revalida.
-	readCacheSMaxAge: number;
+	readCacheTtl: number;
 	sanity: {
 		token: string;
 		projectId: string;
@@ -27,16 +27,16 @@ export interface EnvironmentConfig {
 }
 
 // Default conservador (5 minutos) del TTL de borde de la página de lectura: acota la staleness sin depender de
-// que el interruptor esté seteado. Se sube por entorno con `READ_CACHE_S_MAXAGE`.
-export const CONSERVATIVE_READ_CACHE_S_MAXAGE = 300;
+// que el interruptor esté seteado. Se sube por entorno con `READ_CACHE_TTL`.
+export const CONSERVATIVE_READ_CACHE_TTL = 300;
 
 // Exportada para test: parsea el valor crudo del interruptor, con fallback al default conservador
 // ante un valor ausente, no numérico, no entero o no positivo. El entero no es cosmético: RFC 9111
 // define `max-age` como delta-seconds entero, así que un `300.7` invalida la directiva y el borde
 // deja de cachear en silencio.
-export function parseReadCacheSMaxAge(raw: string | undefined): number {
+export function parseReadCacheTtl(raw: string | undefined): number {
 	const parsed = Number(raw);
-	return Number.isInteger(parsed) && parsed > 0 ? parsed : CONSERVATIVE_READ_CACHE_S_MAXAGE;
+	return Number.isInteger(parsed) && parsed > 0 ? parsed : CONSERVATIVE_READ_CACHE_TTL;
 }
 
 export function isProductionAppEnv(env: NodeJS.ProcessEnv): boolean {
@@ -47,7 +47,7 @@ export const environment: EnvironmentConfig = {
 	production: isProductionAppEnv(process.env),
 	// TODO: Mover obtención de la URL base a las variables de entorno
 	basePath: 'https://www.cuentoneta.ar',
-	readCacheSMaxAge: parseReadCacheSMaxAge(process.env['READ_CACHE_S_MAXAGE']),
+	readCacheTtl: parseReadCacheTtl(process.env['READ_CACHE_TTL']),
 	sanity: {
 		projectId: process.env['SANITY_STUDIO_PROJECT_ID'] as string,
 		dataset: process.env['SANITY_STUDIO_DATASET'] as string,

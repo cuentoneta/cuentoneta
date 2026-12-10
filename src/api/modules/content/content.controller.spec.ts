@@ -87,11 +87,11 @@ describe('contentController with malformed data', () => {
 // middleware la respeta en vez de pisarla con la larga de lectura.
 describe('contentController — la landing declara su ventana de borde', () => {
 	const originalProduction = environment.production;
-	const originalSMaxAge = environment.readCacheSMaxAge;
+	const originalTtl = environment.readCacheTtl;
 
 	afterEach(() => {
 		environment.production = originalProduction;
-		environment.readCacheSMaxAge = originalSMaxAge;
+		environment.readCacheTtl = originalTtl;
 	});
 
 	function curatedRepository() {
@@ -100,7 +100,7 @@ describe('contentController — la landing declara su ventana de borde', () => {
 
 	it('declares the short revalidation window on a 200 in production', async () => {
 		environment.production = true;
-		environment.readCacheSMaxAge = 900;
+		environment.readCacheTtl = 900;
 
 		const response = await appWith(curatedRepository()).request('/content/landing-page');
 
@@ -124,7 +124,7 @@ describe('contentController — la landing declara su ventana de borde', () => {
 	// recibir la larga del módulo.
 	it('keeps the short window when mounted behind the read cache middleware', async () => {
 		environment.production = true;
-		environment.readCacheSMaxAge = 900;
+		environment.readCacheTtl = 900;
 
 		const app = new Hono();
 		app.on('GET', ['/content', '/content/*'], readCacheHeaders);

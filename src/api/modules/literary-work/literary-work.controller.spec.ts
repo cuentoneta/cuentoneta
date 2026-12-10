@@ -20,11 +20,11 @@ describe('literaryWorkController', () => {
 	const knownSlug = onoffLiteraryWorksMock[0].slug;
 	const [knownAuthor] = onoffLiteraryWorkTeasersMock[0].authors;
 	const originalProduction = environment.production;
-	const originalSMaxAge = environment.readCacheSMaxAge;
+	const originalTtl = environment.readCacheTtl;
 
 	afterEach(() => {
 		environment.production = originalProduction;
-		environment.readCacheSMaxAge = originalSMaxAge;
+		environment.readCacheTtl = originalTtl;
 	});
 
 	// Espeja el montaje real de `routes.ts`: los headers de caché no los emite el controller sino el
@@ -84,7 +84,7 @@ describe('literaryWorkController', () => {
 
 	it('should emit the edge cache headers on a 200 in production', async () => {
 		environment.production = true;
-		environment.readCacheSMaxAge = 900;
+		environment.readCacheTtl = 900;
 
 		const response = await appUnderTest().request(`/literary-work/${knownSlug}`);
 
@@ -156,7 +156,7 @@ describe('literaryWorkController', () => {
 		// no cubriera el path exacto del recurso colección, este caso lo delataría.
 		it('should emit the edge cache headers on the catalogue in production', async () => {
 			environment.production = true;
-			environment.readCacheSMaxAge = 900;
+			environment.readCacheTtl = 900;
 
 			const response = await appUnderTest().request('/literary-work');
 
@@ -212,7 +212,7 @@ describe('literaryWorkController', () => {
 
 		it('should emit the edge cache headers in production', async () => {
 			environment.production = true;
-			environment.readCacheSMaxAge = 900;
+			environment.readCacheTtl = 900;
 
 			const response = await appUnderTest().request(`/literary-work/teasers?author=${knownAuthor.slug}`);
 

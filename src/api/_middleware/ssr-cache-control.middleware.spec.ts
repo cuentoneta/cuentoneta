@@ -27,11 +27,11 @@ function streamedHtml(html: string): Response {
 
 describe('ssrCacheControl', () => {
 	const originalProduction = environment.production;
-	const originalSMaxAge = environment.readCacheSMaxAge;
+	const originalTtl = environment.readCacheTtl;
 
 	afterEach(() => {
 		environment.production = originalProduction;
-		environment.readCacheSMaxAge = originalSMaxAge;
+		environment.readCacheTtl = originalTtl;
 	});
 
 	function appUnderTest(): Hono {
@@ -52,7 +52,7 @@ describe('ssrCacheControl', () => {
 
 	it('should cache a real SSR 200 at the CDN using the configured TTL', async () => {
 		environment.production = true;
-		environment.readCacheSMaxAge = 600;
+		environment.readCacheTtl = 600;
 
 		const response = await appUnderTest().request('/literary-work/la-obra');
 

@@ -105,7 +105,7 @@ Secrets del repo, compartidos por los tres:
 | `CLARITY_PROJECT_ID`, `CLARITY_TOKEN` | Secrets del Worker: API de Clarity.            |
 | `SANITY_STUDIO_PROJECT_ID`            | Opcional; si falta se usa el proyecto público. |
 
-Variable del repo, opcional: `READ_CACHE_S_MAXAGE`, el TTL de la caché de borde en segundos (ver
+Variable del repo, opcional: `READ_CACHE_TTL`, el TTL de la caché de borde en segundos (ver
 [LITERARY_WORK_DESIGN.md §8](LITERARY_WORK_DESIGN.md#8-estrategia-de-caché-de-borde)). Cada deploy
 reemplaza las variables del Worker por las que pasa el workflow, así que un valor cargado en el dashboard
 no sobrevive.

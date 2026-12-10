@@ -9,11 +9,11 @@ import { environment } from './environment';
 
 describe('cache-control', () => {
 	const originalProduction = environment.production;
-	const originalSMaxAge = environment.readCacheSMaxAge;
+	const originalTtl = environment.readCacheTtl;
 
 	afterEach(() => {
 		environment.production = originalProduction;
-		environment.readCacheSMaxAge = originalSMaxAge;
+		environment.readCacheTtl = originalTtl;
 	});
 
 	function appUnderTest(): Hono {
@@ -43,7 +43,7 @@ describe('cache-control', () => {
 	describe('applyReadCacheHeaders', () => {
 		it('should emit the full CDN directive with the configured TTL', async () => {
 			environment.production = true;
-			environment.readCacheSMaxAge = 900;
+			environment.readCacheTtl = 900;
 
 			const response = await appUnderTest().request('/anything');
 
@@ -91,7 +91,7 @@ describe('cache-control', () => {
 
 		it('should emit the short revalidation window of the weekly rotation with the configured TTL', async () => {
 			environment.production = true;
-			environment.readCacheSMaxAge = 900;
+			environment.readCacheTtl = 900;
 
 			const response = await landingAppUnderTest().request('/landing-page');
 
