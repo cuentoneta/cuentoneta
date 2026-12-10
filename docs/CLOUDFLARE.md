@@ -29,7 +29,7 @@ que corren sobre Node.
 | `compatibility_flags: ["nodejs_compat"]`                      | `wrangler.jsonc`                                        | Puebla `process.env` con las variables y los secrets del Worker, incluso al evaluar los módulos. Gracias a eso el código lee la configuración como en Node, sin un puente propio.                                                                                                                                                  |
 | Binding `ASSETS` (Workers Static Assets)                      | `wrangler.jsonc`, `src/cloudflare/assets.middleware.ts` | Un Worker no tiene sistema de archivos: el build del browser se publica como assets y se lee por este binding.                                                                                                                                                                                                                     |
 | `assets.run_worker_first: true`                               | `wrangler.jsonc`                                        | Por defecto los assets se sirven antes del Worker y salteándolo. Con esto toda request pasa por la app, así los headers de seguridad, el `noindex` fuera de producción y el `Cache-Control` de los estáticos son los mismos que en Node.                                                                                           |
-| `assets.html_handling: "none"`                                | `wrangler.jsonc`                                        | Las páginas prerenderizadas las sirve el engine de Angular. Con el valor por defecto, el binding redirigiría `/dmca` a `/dmca/` y chocaría con la canónica.                                                                                                                                                                        |
+| `assets.html_handling: "none"`                                | `wrangler.jsonc`                                        | Las páginas prerenderizadas las sirve el engine de Angular. Con el valor por defecto, el binding redirigiría `/dmca` a `/dmca/` y chocaría con la canónica. A diferencia de Node, donde las sirve `serveStatic` con `max-age=3600`, en Workers salen sin ese `Cache-Control`.                                                      |
 | `alias` de `xhr2`                                             | `wrangler.jsonc`, `src/cloudflare/xhr2.stub.ts`         | Con `platform: neutral` el builder de Angular deja el import de `xhr2` sin resolver y wrangler no lo encuentra al empaquetar. La app nunca lo ejecuta: `HttpClient` usa `fetch`.                                                                                                                                                   |
 | Configuración `cloudflare` de `angular.json`                  | `angular.json`                                          | Compila `src/worker.ts` con `ssr.platform: "neutral"`: el bundle del server no puede depender de módulos de Node que Workers no provee.                                                                                                                                                                                            |
 | Workers Cache (`cache.enabled`, `cross_version_cache: false`) | `wrangler.jsonc`                                        | Cloudflare no cachea en su CDN la respuesta que **genera** un Worker. Workers Cache es lo que hace efectivo el `CDN-Cache-Control` que emite la app. Sin compartir copias entre versiones, porque un HTML cacheado por una versión anterior referencia chunks con hash que el deploy nuevo ya no sirve. Solo producción lo activa. |
@@ -78,18 +78,40 @@ En Cloudflare:
 3. **API token** con permisos de edición de Workers Scripts, de Workers Routes de la zona y de
    Previews, más el **Account ID**.
 
-En GitHub (secrets del repo):
+En GitHub, tres **environments** con sus credenciales de Cloudflare (`CLOUDFLARE_API_TOKEN` y
+`CLOUDFLARE_ACCOUNT_ID` como secrets **del environment**, no del repo):
 
-| Secret                                          | Uso                                                    |
-| ----------------------------------------------- | ------------------------------------------------------ |
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Autentican a wrangler en `deploy.yml` y `preview.yml`. |
-| `SANITY_STUDIO_TOKEN`                           | Secret del Worker: lectura de Sanity.                  |
-| `CLARITY_PROJECT_ID`, `CLARITY_TOKEN`           | Secrets del Worker: API de Clarity.                    |
-| `SANITY_STUDIO_PROJECT_ID`                      | Opcional; si falta se usa el proyecto público.         |
+| Environment  | Deployment branches | Lo usa                       |
+| ------------ | ------------------- | ---------------------------- |
+| `production` | solo `master`       | `deploy.yml` sobre `master`  |
+| `staging`    | solo `develop`      | `deploy.yml` sobre `develop` |
+| `preview`    | todas               | `preview.yml`                |
+
+Hay que crearlos a mano con esas reglas antes del primer deploy. Si un workflow los crea solo, quedan sin
+restricción de rama.
+
+El preview corre el código del PR, incluido el install y el build, con las credenciales del environment
+`preview` cargadas. Un API token de Cloudflare no se puede acotar a un solo Worker: con permiso de edición
+de Workers Scripts, un PR de una rama del repo podría publicar sobre el Worker de producción. Los PRs de
+forks no reciben secrets. El aislamiento completo requiere publicar los previews en una cuenta de
+Cloudflare aparte. Mientras tanto, solo pueden abrir PRs desde ramas del repo quienes tienen permiso de
+escritura, y esas personas ya pueden mergear a `develop`.
+
+Secrets del repo, compartidos por los tres:
+
+| Secret                                | Uso                                            |
+| ------------------------------------- | ---------------------------------------------- |
+| `SANITY_STUDIO_TOKEN`                 | Secret del Worker: lectura de Sanity.          |
+| `CLARITY_PROJECT_ID`, `CLARITY_TOKEN` | Secrets del Worker: API de Clarity.            |
+| `SANITY_STUDIO_PROJECT_ID`            | Opcional; si falta se usa el proyecto público. |
+
+Variable del repo, opcional: `READ_CACHE_S_MAXAGE`, el TTL de la caché de borde en segundos (ver
+[LITERARY_WORK_DESIGN.md §8](LITERARY_WORK_DESIGN.md#8-estrategia-de-caché-de-borde)). Cada deploy
+reemplaza las variables del Worker por las que pasa el workflow, así que un valor cargado en el dashboard
+no sobrevive.
 
 El dataset sale del ambiente: `production` para producción, `staging` para staging y `development` para
-los previews. Los environments `production`, `staging` y `preview` de GitHub se crean solos en el primer
-deploy.
+los previews.
 
 ## Operación
 
@@ -106,7 +128,7 @@ deploy.
 
 Orden para pasar el tráfico a Cloudflare sin cortes:
 
-1. Configurar los prerrequisitos de arriba: plan, token, secrets del repo y la zona importada con todos
+1. Configurar los prerrequisitos de arriba: plan, token, environments de GitHub con sus reglas, secrets y la zona importada con todos
    sus registros, todavía sin cambiar los nameservers.
 2. Confirmar con un preview de PR que el sitio funciona en Workers.
 3. Cambiar los nameservers de `cuentoneta.ar` a los de Cloudflare y esperar a que la zona quede activa.
