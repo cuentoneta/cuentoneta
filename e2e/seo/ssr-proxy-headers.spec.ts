@@ -20,10 +20,8 @@ import { STABLE_SLUGS } from '../_utils/seo-fixtures';
 
 const literaryWorkPath = `/literary-work/${STABLE_SLUGS.literaryWork}`;
 
-// `x-forwarded-for` es el header de proxy que llega con las requests de producción y que dispara el deopt si no se
-// confía (no está en el set confiable por default de Angular). Se omite `x-forwarded-proto: https`
-// a propósito: en el dev server (http) forzaría el self-fetch del SSR a `https://localhost` y
-// fallaría por TLS — un artefacto de dev ajeno a lo que este test verifica (el deopt por proxy).
+// `x-forwarded-for` es el header de proxy que llega con las requests de producción y que dispara el deopt si
+// no se confía (no está en el set confiable por default de Angular). Alcanza con él para reproducirlo.
 const proxyHeaders = { 'x-forwarded-for': '66.249.66.1' };
 
 test('SSR con x-forwarded-for sirve el HTML por página, no el shell CSR genérico', async ({ request }) => {

@@ -41,8 +41,7 @@ const SLUGS_OVERRIDE = (process.env['SEO_SMOKE_SLUGS'] ?? '')
 const SAMPLE_SIZE = resolveSampleSize(process.env['SEO_SMOKE_SAMPLE']);
 
 // Mismo header y razonamiento que ssr-proxy-headers.spec.ts: el CDN agrega x-forwarded-for a toda
-// request y dispara el deopt a CSR si no se confía. Se omite x-forwarded-proto a propósito para no
-// forzar el self-fetch del SSR a https contra un BASE_URL en http local.
+// request y dispara el deopt a CSR si no se confía.
 const proxyHeaders: Record<string, string> =
 	process.env['SIMULATE_PROXY_HEADERS'] === 'true' ? { 'x-forwarded-for': '66.249.66.1' } : {};
 

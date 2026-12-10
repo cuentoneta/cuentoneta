@@ -3,7 +3,6 @@
 try {
 	process.loadEnvFile();
 } catch {
-	// Desplegada, la plataforma inyecta las variables en process.env.
 	console.info(
 		'process.loadEnvFile() no disponible o .env no encontrado. Se asume entorno de producción donde las variables son inyectadas por la plataforma.',
 	);
@@ -61,8 +60,8 @@ export const environment: EnvironmentConfig = {
 };
 
 /**
- * A partir de la versión 21.1 de Angular, para SSR, debe proveerse una whitelist
- * de hostnames para dar por válidas las requests que debe responder el servidor.
+ * Hosts propios del sitio. Angular SSR (desde la 21.1) solo responde requests dirigidas a ellos, e
+ * `installInProcessApiFetch` atiende en el mismo proceso los `fetch` a `/api` de cualquiera de ellos.
  * Fuera de producción suma el dominio de los previews de Cloudflare Workers.
  */
 export function getAllowedHosts(): string[] {

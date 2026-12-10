@@ -29,8 +29,8 @@
 		{ "pattern": "www.cuentoneta.ar", "custom_domain": true },
 		{ "pattern": "cuentoneta.ar", "custom_domain": true },
 	],
-	// Las variables de entorno no van acá: cada deploy las fija con `--var` desde GitHub Actions, que es la
-	// única fuente de APP_ENV tanto para el build como para el Worker. Los secrets viven en Cloudflare.
+	// Las variables y los secrets no van acá: cada deploy los sube desde GitHub Actions (`--var` y
+	// `--secrets-file`), que es la única fuente de APP_ENV tanto para el build como para el Worker.
 	"env": {
 		"staging": {
 			"routes": [{ "pattern": "staging.cuentoneta.ar", "custom_domain": true }],

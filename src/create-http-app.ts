@@ -69,9 +69,9 @@ function registerPageRoutes(app: Hono): void {
 	// con el marcador no debe recibir headers de caché.
 	//
 	// La lista se corresponde con las rutas que `app.routes.server.ts` declara `RenderMode.Server`: son
-	// las que arman su HTML pidiéndole el dato a Sanity en cada visita. Las `Prerender` no entran acá —
-	// las sirven los estáticos con su propio `Cache-Control`—, y lo que sí les cuesta es la consulta que
-	// el navegador dispara al hidratar, que cubre la caché del API.
+	// las que arman su HTML pidiéndole el dato a Sanity en cada visita. Las `Prerender` no entran acá —su
+	// HTML sale del build y no consulta a Sanity—, y lo que sí les cuesta es la consulta que el navegador
+	// dispara al hidratar, que cubre la caché del API.
 	app.on(
 		'GET',
 		['/', '/about', '/collection', '/collection/*', '/author/*', '/authors', '/literary-work', '/literary-work/*'],
