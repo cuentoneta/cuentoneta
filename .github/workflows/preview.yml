@@ -1,7 +1,8 @@
 name: Preview
 
 # Despliega cada PR como un Preview del Worker de staging, con su propia URL de `workers.dev`, y lo borra
-# al cerrarse el PR. Los PRs de forks no reciben secrets, así que no tienen preview.
+# al cerrarse el PR. Los PRs de forks no reciben secrets, así que no tienen preview. Las credenciales de
+# Cloudflare las toma del environment `preview` (ver docs/CLOUDFLARE.md).
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
@@ -26,19 +27,16 @@ jobs:
       APP_ENV: preview
       SANITY_STUDIO_DATASET: development
       SANITY_STUDIO_PROJECT_ID: ${{ secrets.SANITY_STUDIO_PROJECT_ID || 's4dbqkc5' }}
-      SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_STUDIO_TOKEN }}
-      CLARITY_PROJECT_ID: ${{ secrets.CLARITY_PROJECT_ID }}
-      CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
     steps:
-      # Sin cuenta de Cloudflare configurada en el repo no hay dónde publicar: el preview se saltea con un
-      # aviso en vez de fallar el PR.
+      # Sin cuenta de Cloudflare configurada no hay dónde publicar: el preview se saltea con un aviso en
+      # vez de fallar el PR.
       - name: Check Cloudflare credentials
         id: credentials
         run: |
           if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Preview omitido: el repo no tiene configurado CLOUDFLARE_API_TOKEN." >> "$GITHUB_STEP_SUMMARY"
+            echo "Preview omitido: no hay CLOUDFLARE_API_TOKEN configurado." >> "$GITHUB_STEP_SUMMARY"
           fi
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -51,9 +49,14 @@ jobs:
         if: steps.credentials.outputs.configured == 'true'
         uses: ./.github/actions/setup-workspace
 
+      # Los mismos valores que recibe el build del job `build` de ci.yml.
       - name: Build
         if: steps.credentials.outputs.configured == 'true'
         run: pnpm build:cloudflare
+        env:
+          SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_STUDIO_TOKEN }}
+          CLARITY_PROJECT_ID: ${{ secrets.CLARITY_PROJECT_ID }}
+          CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
 
       # Mismo origen de secrets que deploy.yml: los del repo, sin copia manual en Cloudflare.
       - name: Write Worker secrets
@@ -63,6 +66,10 @@ jobs:
           const secrets = Object.fromEntries(keys.filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
           require("node:fs").writeFileSync(process.argv[1], JSON.stringify(secrets));'
           "$RUNNER_TEMP/worker-secrets.json"
+        env:
+          SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_STUDIO_TOKEN }}
+          CLARITY_PROJECT_ID: ${{ secrets.CLARITY_PROJECT_ID }}
+          CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
 
       - name: Deploy preview
         if: steps.credentials.outputs.configured == 'true'
@@ -74,6 +81,11 @@ jobs:
             --var "SANITY_STUDIO_DATASET:$SANITY_STUDIO_DATASET" \
             --secrets-file "$RUNNER_TEMP/worker-secrets.json" > "$RUNNER_TEMP/preview.json"
           url=$(grep -oE 'https://[^"]+\.workers\.dev' "$RUNNER_TEMP/preview.json" | head -n 1)
+          if [ -z "$url" ]; then
+            echo "::error::wrangler no devolvió la URL del preview." >&2
+            cat "$RUNNER_TEMP/preview.json" >&2
+            exit 1
+          fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
         env:
@@ -85,18 +97,28 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    environment: preview
     steps:
+      - name: Check Cloudflare credentials
+        id: credentials
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
       - name: Checkout
-        if: env.CLOUDFLARE_API_TOKEN != ''
+        if: steps.credentials.outputs.configured == 'true'
         uses: actions/checkout@v7.0.1
 
       - name: Setup workspace
-        if: env.CLOUDFLARE_API_TOKEN != ''
+        if: steps.credentials.outputs.configured == 'true'
         uses: ./.github/actions/setup-workspace
 
       - name: Delete preview
-        if: env.CLOUDFLARE_API_TOKEN != ''
-        run: pnpm exec wrangler preview delete --env staging --name "$PREVIEW_NAME"
+        if: steps.credentials.outputs.configured == 'true'
+        run: pnpm exec wrangler preview delete --env staging --name "$PREVIEW_NAME" --skip-confirmation
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -27,11 +27,11 @@ jobs:
       APP_ENV: ${{ github.ref_name == 'master' && 'production' || 'staging' }}
       SANITY_STUDIO_DATASET: ${{ github.ref_name == 'master' && 'production' || 'staging' }}
       SANITY_STUDIO_PROJECT_ID: ${{ secrets.SANITY_STUDIO_PROJECT_ID || 's4dbqkc5' }}
-      SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_STUDIO_TOKEN }}
-      CLARITY_PROJECT_ID: ${{ secrets.CLARITY_PROJECT_ID }}
-      CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
-      # `wrangler.jsonc` describe producción en el nivel raíz y staging en `env.staging`.
-      WRANGLER_ENV: ${{ github.ref_name == 'master' && '' || 'staging' }}
+      # `wrangler.jsonc` describe producción en el nivel raíz y staging en `env.staging`. La condición va
+      # en positivo porque `''` es falsy en una expresión: `master && '' || 'staging'` daría `staging`.
+      WRANGLER_ENV: ${{ github.ref_name != 'master' && 'staging' || '' }}
+      # TTL de la caché de borde (ver LITERARY_WORK_DESIGN.md §8). Vacía, la app usa su default.
+      READ_CACHE_S_MAXAGE: ${{ vars.READ_CACHE_S_MAXAGE }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -39,8 +39,13 @@ jobs:
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
 
+      # Los mismos valores que recibe el build del job `build` de ci.yml.
       - name: Build
         run: pnpm build:cloudflare
+        env:
+          SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_STUDIO_TOKEN }}
+          CLARITY_PROJECT_ID: ${{ secrets.CLARITY_PROJECT_ID }}
+          CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
 
       # Los secrets del Worker salen de los del repo en cada deploy, así no hay una segunda copia que
       # mantener a mano en Cloudflare. Un secret vacío no se sube.
@@ -50,6 +55,10 @@ jobs:
           const secrets = Object.fromEntries(keys.filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
           require("node:fs").writeFileSync(process.argv[1], JSON.stringify(secrets));'
           "$RUNNER_TEMP/worker-secrets.json"
+        env:
+          SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_STUDIO_TOKEN }}
+          CLARITY_PROJECT_ID: ${{ secrets.CLARITY_PROJECT_ID }}
+          CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
 
       - name: Deploy
         run: >-
@@ -57,6 +66,7 @@ jobs:
           --var "APP_ENV:$APP_ENV"
           --var "SANITY_STUDIO_PROJECT_ID:$SANITY_STUDIO_PROJECT_ID"
           --var "SANITY_STUDIO_DATASET:$SANITY_STUDIO_DATASET"
+          ${READ_CACHE_S_MAXAGE:+--var "READ_CACHE_S_MAXAGE:$READ_CACHE_S_MAXAGE"}
           --secrets-file "$RUNNER_TEMP/worker-secrets.json"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
