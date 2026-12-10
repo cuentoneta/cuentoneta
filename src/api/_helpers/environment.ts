@@ -3,7 +3,7 @@
 try {
 	process.loadEnvFile();
 } catch {
-	// En producción (Vercel) las variables son inyectadas por la plataforma.
+	// Desplegada, la plataforma inyecta las variables en process.env.
 	console.info(
 		'process.loadEnvFile() no disponible o .env no encontrado. Se asume entorno de producción donde las variables son inyectadas por la plataforma.',
 	);
@@ -40,8 +40,12 @@ export function parseReadCacheSMaxAge(raw: string | undefined): number {
 	return Number.isInteger(parsed) && parsed > 0 ? parsed : CONSERVATIVE_READ_CACHE_S_MAXAGE;
 }
 
+export function isProductionAppEnv(env: NodeJS.ProcessEnv): boolean {
+	return env['APP_ENV'] === 'production';
+}
+
 export const environment: EnvironmentConfig = {
-	production: process.env['VERCEL_TARGET_ENV'] === 'production',
+	production: isProductionAppEnv(process.env),
 	// TODO: Mover obtención de la URL base a las variables de entorno
 	basePath: 'https://www.cuentoneta.ar',
 	readCacheSMaxAge: parseReadCacheSMaxAge(process.env['READ_CACHE_S_MAXAGE']),
@@ -58,13 +62,13 @@ export const environment: EnvironmentConfig = {
 
 /**
  * A partir de la versión 21.1 de Angular, para SSR, debe proveerse una whitelist
- * de hostnames para dar por válidas las requests que debe responder el servidor
- * de NodeJS
+ * de hostnames para dar por válidas las requests que debe responder el servidor.
+ * Fuera de producción suma el dominio de los previews de Cloudflare Workers.
  */
 export function getAllowedHosts(): string[] {
 	const hosts = ['localhost', 'cuentoneta.ar', '*.cuentoneta.ar'];
 	if (!environment.production) {
-		hosts.push('*.vercel.app');
+		hosts.push('*.workers.dev');
 	}
 	return hosts;
 }

@@ -40,7 +40,7 @@
 						"clearScreen": true,
 						"outputPath": "dist/cuentoneta/",
 						"security": {
-							"allowedHosts": ["cuentoneta-*-reset-*.vercel.app", "cuentoneta.ar", "*.cuentoneta.ar"]
+							"allowedHosts": ["cuentoneta.ar", "*.cuentoneta.ar"]
 						},
 						"index": "./src/indexFile.html",
 						"browser": "./src/main.ts",

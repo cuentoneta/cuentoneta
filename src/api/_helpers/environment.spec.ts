@@ -1,4 +1,10 @@
-import { CONSERVATIVE_READ_CACHE_S_MAXAGE, parseReadCacheSMaxAge } from './environment';
+import {
+	CONSERVATIVE_READ_CACHE_S_MAXAGE,
+	environment,
+	getAllowedHosts,
+	isProductionAppEnv,
+	parseReadCacheSMaxAge,
+} from './environment';
 
 describe('parseReadCacheSMaxAge', () => {
 	it('should return the value when it is a valid positive integer', () => {
@@ -22,5 +28,32 @@ describe('parseReadCacheSMaxAge', () => {
 	// borde deja de cachear sin avisar.
 	it('should fall back to the conservative default for a fractional value', () => {
 		expect(parseReadCacheSMaxAge('300.7')).toBe(CONSERVATIVE_READ_CACHE_S_MAXAGE);
+	});
+});
+
+describe('isProductionAppEnv', () => {
+	it('should be true only when APP_ENV is production', () => {
+		expect(isProductionAppEnv({ APP_ENV: 'production' })).toBe(true);
+		expect(isProductionAppEnv({ APP_ENV: 'staging' })).toBe(false);
+		expect(isProductionAppEnv({ APP_ENV: 'preview' })).toBe(false);
+		expect(isProductionAppEnv({})).toBe(false);
+	});
+});
+
+describe('getAllowedHosts', () => {
+	const originalProduction = environment.production;
+
+	afterEach(() => {
+		environment.production = originalProduction;
+	});
+
+	it('should allow the preview hosts outside production', () => {
+		environment.production = false;
+		expect(getAllowedHosts()).toContain('*.workers.dev');
+	});
+
+	it('should keep the preview hosts out of production', () => {
+		environment.production = true;
+		expect(getAllowedHosts()).toEqual(['localhost', 'cuentoneta.ar', '*.cuentoneta.ar']);
 	});
 });
