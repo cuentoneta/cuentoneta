@@ -28,6 +28,17 @@ function cdnCacheControl(staleWhileRevalidate: number): string {
 }
 
 /**
+ * `Cache-Control` de un archivo estático según su ruta: inmutable por un año si el nombre lleva hash
+ * de contenido, una hora para el resto. Lo aplica cada entry al servir los assets del build.
+ */
+export function staticAssetCacheControl(path: string): string {
+	if (/\.[a-f0-9]{8,}\.(js|css|png|jpg|webp|woff2?)$/.test(path)) {
+		return 'public, immutable, max-age=31536000'; // 1 año
+	}
+	return 'public, max-age=3600'; // 1 hora
+}
+
+/**
  * Decide si una respuesta es cacheable en el entorno actual. Fuera de producción no lo es (coherente con
  * `noindexNonProduction`): un preview comparte el CDN y serviría contenido de un dataset que no es
  * el público. Exportada para que el middleware corte antes de bufferizar el body, sin duplicar la

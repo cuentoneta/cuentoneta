@@ -1,5 +1,10 @@
 import { Hono } from 'hono';
-import { applyLandingPageCacheHeaders, applyReadCacheHeaders, isReadCacheEnabled } from './cache-control';
+import {
+	applyLandingPageCacheHeaders,
+	applyReadCacheHeaders,
+	isReadCacheEnabled,
+	staticAssetCacheControl,
+} from './cache-control';
 import { environment } from './environment';
 
 describe('cache-control', () => {
@@ -119,6 +124,18 @@ describe('cache-control', () => {
 
 			expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 			expect(response.headers.get('x-request-id')).toBe('the-first-request');
+		});
+	});
+
+	describe('staticAssetCacheControl', () => {
+		it('should mark content-hashed assets as immutable for a year', () => {
+			expect(staticAssetCacheControl('/main.abcdef12.js')).toBe('public, immutable, max-age=31536000');
+			expect(staticAssetCacheControl('/media/inter.0123456789.woff2')).toBe('public, immutable, max-age=31536000');
+		});
+
+		it('should cache any other file for an hour', () => {
+			expect(staticAssetCacheControl('/favicon.ico')).toBe('public, max-age=3600');
+			expect(staticAssetCacheControl('/dmca/index.html')).toBe('public, max-age=3600');
 		});
 	});
 });
