@@ -51,7 +51,6 @@ Thumbs.db
 .nx
 .wrangler
 .dev.vars*
-.vercel
 
 # Claude — se versiona la config de equipo (.claude/{references,agents,skills,settings.json}).
 # Quedan fuera los datos personales/locales y el almacenamiento interno de git worktrees.
