@@ -1,0 +1,127 @@
+# Despliegue en Cloudflare Workers
+
+La app (SSR de Angular + API Hono) corre en **Cloudflare Workers**. Este documento separa lo que
+obligatoriamente es de Cloudflare de lo que se resolvió de forma agnóstica, lista lo que el despliegue
+necesita configurado fuera del repo y describe cómo operarlo.
+
+El criterio que lo ordena: **se usa una pieza nativa de Cloudflare solo cuando no existe un sustituto
+agnóstico**. Todo lo demás funciona igual en Node y en Workers, y por eso lo cubren los tests y el e2e,
+que corren sobre Node.
+
+## Arquitectura
+
+| Archivo                         | Rol                                                                                                                                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/create-http-app.ts`        | Arma la app HTTP del sitio —API, sitemap, redirecciones, caché de las páginas SSR, estáticos y catch-all de Angular—. Agnóstica: cada entry aporta solo cómo se sirven los estáticos. |
+| `src/server.ts`                 | Entry de **Node**: `pnpm dev`, `pnpm build`, e2e y smoke SEO. Sirve los estáticos desde disco.                                                                                        |
+| `src/worker.ts`                 | Entry de **Workers**: `pnpm build:cloudflare`. Sirve los estáticos desde el binding `ASSETS`.                                                                                         |
+| `src/cloudflare/`               | Adaptadores que solo usa el entry de Workers.                                                                                                                                         |
+| `wrangler.jsonc`                | Configuración del Worker.                                                                                                                                                             |
+| `.github/workflows/deploy.yml`  | Despliega `develop` → staging y `master` → producción.                                                                                                                                |
+| `.github/workflows/preview.yml` | Publica cada PR como un Preview y lo borra al cerrarlo.                                                                                                                               |
+
+## Elementos nativos de Cloudflare (obligatorios)
+
+| Elemento                                                      | Dónde                                                   | Por qué no hay alternativa agnóstica                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wrangler` (CLI)                                              | `package.json`, workflows                               | Es la única vía para construir el bundle del Worker, desplegarlo, publicar previews y correrlo localmente en `workerd` (`wrangler dev`). Va fijo como devDependency, y `workerd` está habilitado en `allowBuilds` porque su `postinstall` instala el binario de la plataforma.                                                     |
+| `wrangler.jsonc`: `name`, `main`, `compatibility_date`        | `wrangler.jsonc`                                        | Identifican el Worker, su bundle de entrada y la versión del runtime.                                                                                                                                                                                                                                                              |
+| `compatibility_flags: ["nodejs_compat"]`                      | `wrangler.jsonc`                                        | Puebla `process.env` con las variables y los secrets del Worker, incluso al evaluar los módulos. Gracias a eso el código lee la configuración como en Node, sin un puente propio.                                                                                                                                                  |
+| Binding `ASSETS` (Workers Static Assets)                      | `wrangler.jsonc`, `src/cloudflare/assets.middleware.ts` | Un Worker no tiene sistema de archivos: el build del browser se publica como assets y se lee por este binding.                                                                                                                                                                                                                     |
+| `assets.run_worker_first: true`                               | `wrangler.jsonc`                                        | Por defecto los assets se sirven antes del Worker y salteándolo. Con esto toda request pasa por la app, así los headers de seguridad, el `noindex` fuera de producción y el `Cache-Control` de los estáticos son los mismos que en Node.                                                                                           |
+| `assets.html_handling: "none"`                                | `wrangler.jsonc`                                        | Las páginas prerenderizadas las sirve el engine de Angular. Con el valor por defecto, el binding redirigiría `/dmca` a `/dmca/` y chocaría con la canónica.                                                                                                                                                                        |
+| `alias` de `xhr2`                                             | `wrangler.jsonc`, `src/cloudflare/xhr2.stub.ts`         | Con `platform: neutral` el builder de Angular deja el import de `xhr2` sin resolver y wrangler no lo encuentra al empaquetar. La app nunca lo ejecuta: `HttpClient` usa `fetch`.                                                                                                                                                   |
+| Configuración `cloudflare` de `angular.json`                  | `angular.json`                                          | Compila `src/worker.ts` con `ssr.platform: "neutral"`: el bundle del server no puede depender de módulos de Node que Workers no provee.                                                                                                                                                                                            |
+| Workers Cache (`cache.enabled`, `cross_version_cache: false`) | `wrangler.jsonc`                                        | Cloudflare no cachea en su CDN la respuesta que **genera** un Worker. Workers Cache es lo que hace efectivo el `CDN-Cache-Control` que emite la app. Sin compartir copias entre versiones, porque un HTML cacheado por una versión anterior referencia chunks con hash que el deploy nuevo ya no sirve. Solo producción lo activa. |
+| `routes` con `custom_domain`                                  | `wrangler.jsonc`                                        | Asocian el Worker a `www.cuentoneta.ar`, `cuentoneta.ar` y `staging.cuentoneta.ar`. Exigen que la zona `cuentoneta.ar` esté activa en Cloudflare.                                                                                                                                                                                  |
+| `env.staging`, `workers_dev`, `preview_urls`                  | `wrangler.jsonc`                                        | Staging es un Worker aparte (`cuentoneta-staging`), y sus versiones alimentan los previews por PR, que necesitan URL de `workers.dev`. Producción no expone esas URLs.                                                                                                                                                             |
+| `observability`                                               | `wrangler.jsonc`                                        | Activa los logs del Worker en el dashboard.                                                                                                                                                                                                                                                                                        |
+| Previews (`wrangler preview`, open beta)                      | `.github/workflows/preview.yml`                         | Publica una versión del Worker de staging bajo una URL propia por PR. Si el comando beta deja de servir, la alternativa es `wrangler versions upload --preview-alias pr-<n>`, que no tiene borrado al cerrar el PR.                                                                                                                |
+
+## Resuelto de forma agnóstica
+
+| Necesidad                                    | Solución                                                                                                                                                                                                                                | Alternativa nativa descartada           |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| TTL de la caché de borde                     | Header `CDN-Cache-Control` (RFC 9213) con `max-age` + `stale-while-revalidate` (ver [LITERARY_WORK_DESIGN.md §8](LITERARY_WORK_DESIGN.md#8-estrategia-de-caché-de-borde)).                                                              | `Cloudflare-CDN-Cache-Control`          |
+| Ambiente de despliegue                       | Variable `APP_ENV` (`development`, `preview`, `staging`, `production`), leída por el build, el server y el Studio.                                                                                                                      | Variables propias de la plataforma      |
+| El SSR pide `/api` a su propio dominio       | `installInProcessApiFetch`: los `fetch` a `/api/*` de un host propio los atiende la app en el mismo proceso. En Workers es obligatorio —un Worker no puede hacerse una subrequest a su propio dominio— y en Node ahorra la vuelta HTTP. | Service bindings                        |
+| Dominio sin `www` y `http` → origen canónico | Middleware `canonicalHostRedirect` (308, solo en producción).                                                                                                                                                                           | Redirect Rules de la zona               |
+| Fuente del endpoint de OG                    | Import binario del `.ttf` (`loader` de esbuild en `angular.json`), en lugar de leerla del disco.                                                                                                                                        | —                                       |
+| CI/CD                                        | GitHub Actions + `pnpm exec wrangler`, versionado en el repo.                                                                                                                                                                           | Workers Builds (integración Git nativa) |
+| Secrets del Worker                           | Se suben en cada deploy desde los secrets del repo (`--secrets-file`).                                                                                                                                                                  | Cargarlos a mano en el dashboard        |
+| Jobs programados                             | GitHub Actions (`schedule`), como antes.                                                                                                                                                                                                | Cron Triggers                           |
+
+`process.env.NODE_ENV` lo fija wrangler al empaquetar: `production` en un deploy y `development` en
+`wrangler dev`. Por eso el `onError` de la app oculta el mensaje de error en un Worker desplegado sin
+configurar nada.
+
+## Limitación conocida: el endpoint de OG en Workers
+
+`/api/og/og` responde 500 en Workers. `satori` embebe HarfBuzz como wasm en base64: al cargarlo en
+`workerd` falla la detección de entorno de Emscripten, y aunque se sorteara, Workers no permite compilar
+wasm desde bytes en tiempo de ejecución. `satori/standalone` solo externaliza el wasm del layout, no el
+de HarfBuzz, y no expone un hook para proveerlo precompilado. En Node el endpoint funciona.
+
+Ninguna página del sitio usa hoy ese endpoint. Generar imágenes OG en Workers requiere un renderer que
+acepte sus wasm como módulos precompilados.
+
+## Prerrequisitos fuera del repo
+
+En Cloudflare:
+
+1. **Plan Workers Paid.** El plan gratuito limita el tiempo de CPU a 10 ms por request, y un render SSR
+   puede superarlo.
+2. **Zona `cuentoneta.ar` activa en Cloudflare** (nameservers apuntando a Cloudflare), con todos los
+   registros DNS existentes importados: correo (MX y los TXT asociados) y `storybook`. Los custom domains
+   de Workers no se pueden adjuntar a un hostname que ya tiene un registro DNS: el de `www`, el del
+   dominio pelado y el de `staging` se borran justo antes del deploy que los toma.
+3. **API token** con permisos de edición de Workers Scripts, de Workers Routes de la zona y de
+   Previews, más el **Account ID**.
+
+En GitHub (secrets del repo):
+
+| Secret                                          | Uso                                                    |
+| ----------------------------------------------- | ------------------------------------------------------ |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | Autentican a wrangler en `deploy.yml` y `preview.yml`. |
+| `SANITY_STUDIO_TOKEN`                           | Secret del Worker: lectura de Sanity.                  |
+| `CLARITY_PROJECT_ID`, `CLARITY_TOKEN`           | Secrets del Worker: API de Clarity.                    |
+| `SANITY_STUDIO_PROJECT_ID`                      | Opcional; si falta se usa el proyecto público.         |
+
+El dataset sale del ambiente: `production` para producción, `staging` para staging y `development` para
+los previews. Los environments `production`, `staging` y `preview` de GitHub se crean solos en el primer
+deploy.
+
+## Operación
+
+| Tarea                                   | Cómo                                                                                                                                                                          |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Probar el bundle de Workers en local    | `pnpm build:cloudflare` y `pnpm exec wrangler dev --var APP_ENV:development`. Toma las variables de `.env`.                                                                   |
+| Probar el modo producción en local      | Igual, con `--var APP_ENV:production --local-protocol https`. Sin `https`, el redirect canónico manda todo a `https` porque `wrangler dev` presenta las requests como `http`. |
+| Desplegar a mano                        | Disparar `deploy.yml` con `workflow_dispatch` sobre `develop` o `master`.                                                                                                     |
+| Volver a la versión anterior            | `pnpm exec wrangler rollback` (o `--env staging`), o elegir la versión en el dashboard.                                                                                       |
+| Verificar la caché de borde             | En producción, dos `GET` seguidos a una página SSR: el segundo trae `cf-cache-status: HIT`.                                                                                   |
+| Usar `GET` al verificar rutas dinámicas | Responden 405 a `HEAD`; `curl -I` da un falso negativo.                                                                                                                       |
+
+## Cutover
+
+Orden para pasar el tráfico a Cloudflare sin cortes:
+
+1. Configurar los prerrequisitos de arriba: plan, token, secrets del repo y la zona importada con todos
+   sus registros, todavía sin cambiar los nameservers.
+2. Confirmar con un preview de PR que el sitio funciona en Workers.
+3. Cambiar los nameservers de `cuentoneta.ar` a los de Cloudflare y esperar a que la zona quede activa.
+4. Mergear a `develop`: `deploy.yml` despliega staging. Borrar antes el registro DNS de `staging`.
+   Verificar `https://staging.cuentoneta.ar` con el checklist de abajo.
+5. Mergear el release a `master`: `deploy.yml` despliega producción. Borrar antes los registros de
+   `www` y del dominio pelado. Verificar con el checklist.
+6. Si algo falla, volver los registros DNS a sus valores anteriores revierte el tráfico.
+
+Checklist de verificación, siempre con `GET`:
+
+- `/api/author` devuelve JSON.
+- `/` y una obra (`/literary-work/<slug>`) traen `ng-server-context="ssr"`, título y canónica.
+- `/sitemap.xml` responde 200.
+- Un asset del build trae su `Cache-Control`.
+- `/dmca` responde 200, `/story/<slug>` responde 301 y una ruta inexistente responde 404.
+- En producción: sin `X-Robots-Tag`, con `CDN-Cache-Control`, y `https://cuentoneta.ar/` responde 308
+  a `https://www.cuentoneta.ar/`.
