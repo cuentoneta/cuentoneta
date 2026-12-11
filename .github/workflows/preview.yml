@@ -49,12 +49,11 @@ jobs:
         if: steps.credentials.outputs.configured == 'true'
         uses: ./.github/actions/setup-workspace
 
-      # Los mismos valores que recibe el build del job `build` de ci.yml.
+      # Sin token de Sanity, por la misma razón que en deploy.yml.
       - name: Build
         if: steps.credentials.outputs.configured == 'true'
         run: pnpm build:cloudflare
         env:
-          SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_STUDIO_TOKEN }}
           CLARITY_PROJECT_ID: ${{ secrets.CLARITY_PROJECT_ID }}
           CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
 
@@ -62,12 +61,11 @@ jobs:
       - name: Write Worker secrets
         if: steps.credentials.outputs.configured == 'true'
         run: >-
-          node -e 'const keys = ["SANITY_STUDIO_TOKEN", "CLARITY_PROJECT_ID", "CLARITY_TOKEN"];
+          node -e 'const keys = ["CLARITY_PROJECT_ID", "CLARITY_TOKEN"];
           const secrets = Object.fromEntries(keys.filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
           require("node:fs").writeFileSync(process.argv[1], JSON.stringify(secrets));'
           "$RUNNER_TEMP/worker-secrets.json"
         env:
-          SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_STUDIO_TOKEN }}
           CLARITY_PROJECT_ID: ${{ secrets.CLARITY_PROJECT_ID }}
           CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
 

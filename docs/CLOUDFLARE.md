@@ -119,9 +119,11 @@ Secrets del repo, compartidos por los tres:
 
 | Secret                                | Uso                                            |
 | ------------------------------------- | ---------------------------------------------- |
-| `SANITY_STUDIO_TOKEN`                 | Secret del Worker: lectura de Sanity.          |
 | `CLARITY_PROJECT_ID`, `CLARITY_TOKEN` | Secrets del Worker: API de Clarity.            |
 | `SANITY_STUDIO_PROJECT_ID`            | Opcional; si falta se usa el proyecto público. |
+
+El Worker no lleva token de Sanity: los datasets que lee el sitio son públicos, y con un token el cliente
+también vería los borradores que una query no excluya.
 
 Variable del repo, opcional: `READ_CACHE_TTL`, el TTL de la caché de borde en segundos (ver
 [LITERARY_WORK_DESIGN.md §8](LITERARY_WORK_DESIGN.md#8-estrategia-de-caché-de-borde)). Cada deploy

@@ -39,11 +39,11 @@ jobs:
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
 
-      # Los mismos valores que recibe el build del job `build` de ci.yml.
+      # Sin token de Sanity, ni acá ni en el Worker: el sitio lee datasets públicos, y con un token el
+      # cliente (perspectiva `raw`) también vería los borradores que una query no excluya.
       - name: Build
         run: pnpm build:cloudflare
         env:
-          SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_STUDIO_TOKEN }}
           CLARITY_PROJECT_ID: ${{ secrets.CLARITY_PROJECT_ID }}
           CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
 
@@ -51,12 +51,11 @@ jobs:
       # mantener a mano en Cloudflare. Un secret vacío no se sube.
       - name: Write Worker secrets
         run: >-
-          node -e 'const keys = ["SANITY_STUDIO_TOKEN", "CLARITY_PROJECT_ID", "CLARITY_TOKEN"];
+          node -e 'const keys = ["CLARITY_PROJECT_ID", "CLARITY_TOKEN"];
           const secrets = Object.fromEntries(keys.filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
           require("node:fs").writeFileSync(process.argv[1], JSON.stringify(secrets));'
           "$RUNNER_TEMP/worker-secrets.json"
         env:
-          SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_STUDIO_TOKEN }}
           CLARITY_PROJECT_ID: ${{ secrets.CLARITY_PROJECT_ID }}
           CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
 
