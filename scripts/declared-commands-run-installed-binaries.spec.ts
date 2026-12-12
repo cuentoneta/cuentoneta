@@ -25,17 +25,6 @@ function packageScripts(path: string): DeclaredCommand[] {
 	}));
 }
 
-function vercelCommands(): DeclaredCommand[] {
-	const config = JSON.parse(read('vercel.json')) as Record<string, unknown>;
-	return Object.entries(config)
-		.filter((entry): entry is [string, string] => entry[0].endsWith('Command') && typeof entry[1] === 'string')
-		.map(([name, command]) => ({
-			source: `vercel.json › ${name}`,
-			command,
-			beforeInstall: name === 'installCommand',
-		}));
-}
-
 /** Líneas de los archivos de `dir` sin sus comentarios `#`, para scripts de shell o YAML. */
 function shellLines(dir: string, recursive: boolean): DeclaredCommand[] {
 	return readdirSync(join(ROOT, dir), { recursive, encoding: 'utf8' })
@@ -72,7 +61,6 @@ function runsLatestRelease({ command, beforeInstall = false }: Omit<DeclaredComm
 const declaredCommands: DeclaredCommand[] = [
 	...packageScripts('package.json'),
 	...packageScripts('cms/package.json'),
-	...vercelCommands(),
 	...shellLines('.github/workflows', true),
 	...shellLines('.github/actions', true),
 	// Sin recursión: `.husky/_` lo genera husky al instalar y no son hooks declarados en el repo.
@@ -85,7 +73,6 @@ describe('comandos declarados en el repo', () => {
 
 		expect(sources).toContain('package.json › preinstall');
 		expect(sources).toContain('cms/package.json › typegen');
-		expect(sources).toContain('vercel.json › installCommand');
 		expect(sources).toContain('.github/workflows/ci.yml');
 		expect(sources).toContain('.github/actions/setup-workspace/action.yml');
 		expect(sources).toContain('.husky/commit-msg');

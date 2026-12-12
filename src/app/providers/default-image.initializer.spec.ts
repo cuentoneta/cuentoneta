@@ -20,9 +20,9 @@ describe('applyDefaultImage', () => {
 	});
 
 	it('should point og:image and twitter:image to the default image on the host serving the build', () => {
-		const expectedUrl = 'https://cuentoneta-git-feat-preview.vercel.app/assets/img/og-default.jpg';
+		const expectedUrl = 'https://pr-12-cuentoneta-staging.cuentoneta.workers.dev/assets/img/og-default.jpg';
 
-		applyDefaultImage(meta, 'https://cuentoneta-git-feat-preview.vercel.app/');
+		applyDefaultImage(meta, 'https://pr-12-cuentoneta-staging.cuentoneta.workers.dev/');
 
 		expect(meta.getTag('property="og:image"')?.content).toBe(expectedUrl);
 		expect(meta.getTag('name="twitter:image"')?.content).toBe(expectedUrl);

@@ -2,8 +2,8 @@ name: Release (tag + notas + deploy Studio)
 
 # Crea el tag, publica el GitHub Release con las notas del CHANGELOG y hace el
 # deploy de Sanity Studio al mergear develop → master con la versión bumpeada en
-# package.json. El deploy de la app en Vercel lo cubre la integración Git nativa
-# de Vercel — este workflow no lo toca.
+# package.json. El deploy de la app en Cloudflare Workers lo hace deploy.yml con el
+# mismo push a master — este workflow no lo toca.
 #
 # Prerequisitos (secrets del repo):
 #   - SANITY_AUTH_TOKEN: robot token de manage.sanity.io con permisos de deploy del Studio.

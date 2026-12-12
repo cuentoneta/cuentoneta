@@ -150,7 +150,8 @@ Ramificación tras la respuesta:
       mismo por la anti-recursión del `GITHUB_TOKEN`; la señal de CI está en la corrida sobre
       `develop`). Revisarlo y mergearlo a `master`
       → dispara `release.yml` (tag <x> + GitHub Release + deploy de Sanity Studio).
-      El deploy de la app lo cubre Vercel por integración Git nativa.
+      El deploy de la app a Cloudflare Workers lo hace `deploy.yml` con el mismo push a `master`;
+      verificar que su corrida quede verde.
       Si el milestone no estaba completo, el Action hace skip con warning; re-disparar
       con workflow_dispatch + force si corresponde.
    3. Correr las migraciones de Sanity pendientes contra producción, en el momento que

@@ -1,14 +1,19 @@
 import { Hono } from 'hono';
-import { applyLandingPageCacheHeaders, applyReadCacheHeaders, isReadCacheEnabled } from './cache-control';
+import {
+	applyLandingPageCacheHeaders,
+	applyReadCacheHeaders,
+	isReadCacheEnabled,
+	staticAssetCacheControl,
+} from './cache-control';
 import { environment } from './environment';
 
 describe('cache-control', () => {
 	const originalProduction = environment.production;
-	const originalSMaxAge = environment.readCacheSMaxAge;
+	const originalTtl = environment.readCacheTtl;
 
 	afterEach(() => {
 		environment.production = originalProduction;
-		environment.readCacheSMaxAge = originalSMaxAge;
+		environment.readCacheTtl = originalTtl;
 	});
 
 	function appUnderTest(): Hono {
@@ -36,15 +41,13 @@ describe('cache-control', () => {
 	});
 
 	describe('applyReadCacheHeaders', () => {
-		it('should emit the full CDN directive with the configured s-maxage', async () => {
+		it('should emit the full CDN directive with the configured TTL', async () => {
 			environment.production = true;
-			environment.readCacheSMaxAge = 900;
+			environment.readCacheTtl = 900;
 
 			const response = await appUnderTest().request('/anything');
 
-			expect(response.headers.get('Vercel-CDN-Cache-Control')).toBe(
-				'public, s-maxage=900, stale-while-revalidate=604800',
-			);
+			expect(response.headers.get('CDN-Cache-Control')).toBe('public, max-age=900, stale-while-revalidate=604800');
 		});
 
 		it('should keep the browser copy fresh so revalidation happens only at the edge', async () => {
@@ -69,7 +72,7 @@ describe('cache-control', () => {
 
 			const response = await appUnderTest().request('/anything');
 
-			expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+			expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 			expect(response.headers.get('Cache-Control')).toBeNull();
 			expect(response.headers.get('x-request-id')).toBe('the-first-request');
 		});
@@ -86,15 +89,13 @@ describe('cache-control', () => {
 			return app;
 		}
 
-		it('should emit the short revalidation window of the weekly rotation with the configured s-maxage', async () => {
+		it('should emit the short revalidation window of the weekly rotation with the configured TTL', async () => {
 			environment.production = true;
-			environment.readCacheSMaxAge = 900;
+			environment.readCacheTtl = 900;
 
 			const response = await landingAppUnderTest().request('/landing-page');
 
-			expect(response.headers.get('Vercel-CDN-Cache-Control')).toBe(
-				'public, s-maxage=900, stale-while-revalidate=86400',
-			);
+			expect(response.headers.get('CDN-Cache-Control')).toBe('public, max-age=900, stale-while-revalidate=86400');
 			expect(response.headers.get('Cache-Control')).toBe('public, max-age=0, must-revalidate');
 		});
 
@@ -113,7 +114,7 @@ describe('cache-control', () => {
 
 			const response = await landingAppUnderTest().request('/missing-week');
 
-			expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+			expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 		});
 
 		it('should emit nothing outside production', async () => {
@@ -121,8 +122,20 @@ describe('cache-control', () => {
 
 			const response = await landingAppUnderTest().request('/landing-page');
 
-			expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+			expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 			expect(response.headers.get('x-request-id')).toBe('the-first-request');
+		});
+	});
+
+	describe('staticAssetCacheControl', () => {
+		it('should mark content-hashed assets as immutable for a year', () => {
+			expect(staticAssetCacheControl('/main.abcdef12.js')).toBe('public, immutable, max-age=31536000');
+			expect(staticAssetCacheControl('/media/inter.0123456789.woff2')).toBe('public, immutable, max-age=31536000');
+		});
+
+		it('should cache any other file for an hour', () => {
+			expect(staticAssetCacheControl('/favicon.ico')).toBe('public, max-age=3600');
+			expect(staticAssetCacheControl('/dmca/index.html')).toBe('public, max-age=3600');
 		});
 	});
 });
