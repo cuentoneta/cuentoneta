@@ -72,12 +72,16 @@ jobs:
       - name: Deploy preview
         if: steps.credentials.outputs.configured == 'true'
         id: preview
+        # Con `--json`, wrangler escribe también sus errores en stdout: sin el `cat`, un fallo no dejaría rastro.
         run: |
-          pnpm exec wrangler preview --env staging --name "$PREVIEW_NAME" --json \
+          if ! pnpm exec wrangler preview --env staging --name "$PREVIEW_NAME" --json \
             --var "APP_ENV:$APP_ENV" \
             --var "SANITY_STUDIO_PROJECT_ID:$SANITY_STUDIO_PROJECT_ID" \
             --var "SANITY_STUDIO_DATASET:$SANITY_STUDIO_DATASET" \
-            --secrets-file "$RUNNER_TEMP/worker-secrets.json" > "$RUNNER_TEMP/preview.json"
+            --secrets-file "$RUNNER_TEMP/worker-secrets.json" > "$RUNNER_TEMP/preview.json"; then
+            cat "$RUNNER_TEMP/preview.json" >&2
+            exit 1
+          fi
           url=$(grep -oE 'https://[^"]+\.workers\.dev' "$RUNNER_TEMP/preview.json" | head -n 1)
           if [ -z "$url" ]; then
             echo "::error::wrangler no devolvió la URL del preview." >&2
