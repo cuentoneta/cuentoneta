@@ -37,6 +37,8 @@
 			// Los previews por PR son versiones de este Worker: necesitan sus URLs de `workers.dev`.
 			"workers_dev": true,
 			"preview_urls": true,
+			// `wrangler preview` no corre sin este bloque. Queda vacío: preview.yml le pasa las variables con `--var`.
+			"previews": {},
 			"cache": { "enabled": false },
 		},
 	},
