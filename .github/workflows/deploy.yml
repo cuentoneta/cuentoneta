@@ -33,29 +33,42 @@ jobs:
       # TTL de la caché de borde (ver LITERARY_WORK_DESIGN.md §8). Vacía, la app usa su default.
       READ_CACHE_TTL: ${{ vars.READ_CACHE_TTL }}
     steps:
+      # Un deploy de producción sin token publicaría un Worker que lee vacío el dataset privado.
+      - name: Require Sanity token
+        if: github.ref_name == 'master'
+        run: |
+          if [ -z "$SANITY_PRODUCTION_READ_TOKEN" ]; then
+            echo "::error::Falta el secret SANITY_PRODUCTION_READ_TOKEN del environment production (ver docs/CLOUDFLARE.md)."
+            exit 1
+          fi
+        env:
+          SANITY_PRODUCTION_READ_TOKEN: ${{ secrets.SANITY_PRODUCTION_READ_TOKEN }}
+
       - name: Checkout
         uses: actions/checkout@v7.0.1
 
       - name: Setup workspace
         uses: ./.github/actions/setup-workspace
 
-      # Sin token de Sanity, ni acá ni en el Worker: el sitio lee datasets públicos, y con un token el
-      # cliente (perspectiva `raw`) también vería los borradores que una query no excluya.
       - name: Build
         run: pnpm build:cloudflare
         env:
           CLARITY_PROJECT_ID: ${{ secrets.CLARITY_PROJECT_ID }}
           CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
 
-      # Los secrets del Worker salen de los del repo en cada deploy, así no hay una segunda copia que
+      # Los secrets del Worker salen de los de GitHub en cada deploy, así no hay una segunda copia que
       # mantener a mano en Cloudflare. Un secret vacío no se sube.
       - name: Write Worker secrets
         run: >-
-          node -e 'const keys = ["CLARITY_PROJECT_ID", "CLARITY_TOKEN"];
+          node -e 'const keys = ["SANITY_STUDIO_TOKEN", "CLARITY_PROJECT_ID", "CLARITY_TOKEN"];
           const secrets = Object.fromEntries(keys.filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
           require("node:fs").writeFileSync(process.argv[1], JSON.stringify(secrets));'
           "$RUNNER_TEMP/worker-secrets.json"
         env:
+          # `production` es el único dataset privado: sin token, el Worker de producción lo lee vacío.
+          # Sale de un secret propio del environment `production`, y no del `SANITY_STUDIO_TOKEN` del
+          # repo, que no alcanza ese dataset: subirlo pisaría el token bueno del Worker.
+          SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_PRODUCTION_READ_TOKEN }}
           CLARITY_PROJECT_ID: ${{ secrets.CLARITY_PROJECT_ID }}
           CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
 
