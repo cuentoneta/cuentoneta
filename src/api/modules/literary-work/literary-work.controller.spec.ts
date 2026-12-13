@@ -20,11 +20,11 @@ describe('literaryWorkController', () => {
 	const knownSlug = onoffLiteraryWorksMock[0].slug;
 	const [knownAuthor] = onoffLiteraryWorkTeasersMock[0].authors;
 	const originalProduction = environment.production;
-	const originalSMaxAge = environment.readCacheSMaxAge;
+	const originalTtl = environment.readCacheTtl;
 
 	afterEach(() => {
 		environment.production = originalProduction;
-		environment.readCacheSMaxAge = originalSMaxAge;
+		environment.readCacheTtl = originalTtl;
 	});
 
 	// Espeja el montaje real de `routes.ts`: los headers de caché no los emite el controller sino el
@@ -79,18 +79,16 @@ describe('literaryWorkController', () => {
 		const response = await appUnderTest().request('/literary-work/no%20es%20slug');
 
 		expect(response.status).toBe(404);
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+		expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 	});
 
 	it('should emit the edge cache headers on a 200 in production', async () => {
 		environment.production = true;
-		environment.readCacheSMaxAge = 900;
+		environment.readCacheTtl = 900;
 
 		const response = await appUnderTest().request(`/literary-work/${knownSlug}`);
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toBe(
-			'public, s-maxage=900, stale-while-revalidate=604800',
-		);
+		expect(response.headers.get('CDN-Cache-Control')).toBe('public, max-age=900, stale-while-revalidate=604800');
 		expect(response.headers.get('Cache-Control')).toBe('public, max-age=0, must-revalidate');
 	});
 
@@ -99,7 +97,7 @@ describe('literaryWorkController', () => {
 
 		const response = await appUnderTest().request(`/literary-work/${knownSlug}`);
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+		expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 	});
 
 	it('should not emit cache headers on a 404', async () => {
@@ -107,7 +105,7 @@ describe('literaryWorkController', () => {
 
 		const response = await appUnderTest().request('/literary-work/no-existe');
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+		expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 	});
 
 	describe('GET /', () => {
@@ -158,13 +156,11 @@ describe('literaryWorkController', () => {
 		// no cubriera el path exacto del recurso colección, este caso lo delataría.
 		it('should emit the edge cache headers on the catalogue in production', async () => {
 			environment.production = true;
-			environment.readCacheSMaxAge = 900;
+			environment.readCacheTtl = 900;
 
 			const response = await appUnderTest().request('/literary-work');
 
-			expect(response.headers.get('Vercel-CDN-Cache-Control')).toBe(
-				'public, s-maxage=900, stale-while-revalidate=604800',
-			);
+			expect(response.headers.get('CDN-Cache-Control')).toBe('public, max-age=900, stale-while-revalidate=604800');
 		});
 
 		it('should not emit cache headers on the 400 of an unknown param', async () => {
@@ -173,7 +169,7 @@ describe('literaryWorkController', () => {
 			const response = await appUnderTest().request(`/literary-work?author=${knownAuthor.slug}`);
 
 			expect(response.status).toBe(400);
-			expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+			expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 		});
 	});
 
@@ -216,13 +212,11 @@ describe('literaryWorkController', () => {
 
 		it('should emit the edge cache headers in production', async () => {
 			environment.production = true;
-			environment.readCacheSMaxAge = 900;
+			environment.readCacheTtl = 900;
 
 			const response = await appUnderTest().request(`/literary-work/teasers?author=${knownAuthor.slug}`);
 
-			expect(response.headers.get('Vercel-CDN-Cache-Control')).toBe(
-				'public, s-maxage=900, stale-while-revalidate=604800',
-			);
+			expect(response.headers.get('CDN-Cache-Control')).toBe('public, max-age=900, stale-while-revalidate=604800');
 		});
 	});
 

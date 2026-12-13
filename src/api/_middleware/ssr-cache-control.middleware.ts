@@ -13,7 +13,7 @@ const SSR_MARKER = 'ng-server-context="ssr"';
 
 /**
  * Emite los headers de caché de borde para las respuestas SSR válidas de las páginas que lo montan
- * (ver `server.ts`).
+ * (ver `create-http-app.ts`).
  *
  * Guarda anti-CSR: bufferiza e inspecciona el body (`c.res.clone().text()`) para confirmar que
  * es SSR real antes de cachear. Esto sacrifica el streaming del primer byte, pero es la única forma
@@ -21,8 +21,8 @@ const SSR_MARKER = 'ng-server-context="ssr"';
  * ninguna señal en los headers—, y cachear ese fallback serviría una página sin contenido durante
  * todo el TTL. No cachea respuestas no-200 (404/500) ni el fallback CSR.
  *
- * La cache key del CDN de Vercel incluye el query string, así que una página con variantes por query
- * cachea por variante.
+ * La cache key del CDN incluye el query string, así que una página con variantes por query cachea
+ * por variante.
  */
 export const ssrCacheControl = createMiddleware(async (c, next) => {
 	await next();

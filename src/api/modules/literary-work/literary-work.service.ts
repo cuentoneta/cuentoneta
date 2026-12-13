@@ -68,7 +68,7 @@ function slugFromReadingUrl(url: string, prefix: string): string | undefined {
 
 // La métrica registra la URL que el lector visitó, no la que el servidor sirvió, así que el prefijo
 // de lectura anterior siguió aportando mientras quedó tráfico suyo dentro de la ventana. Ya no se
-// mira porque el 301 de `src/server.ts` lleva desplegado más que esos tres días: lo que llegue hoy
+// mira porque el 301 de `src/create-http-app.ts` lleva desplegado más que esos tres días: lo que llegue hoy
 // bajo el prefijo viejo rankearía una ruta que el servidor ya no sirve.
 export async function updateMostReadLiteraryWorks(
 	contentRepository: ContentRepository = new SanityContentRepository(),
