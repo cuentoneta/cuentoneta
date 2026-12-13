@@ -49,6 +49,9 @@ Los ambientes de despliegue son los siguientes:
 - **Storybook:** [https://storybook.cuentoneta.ar](https://storybook.cuentoneta.ar)
 - **Sanity Studio:** https://cuentoneta.sanity.studio/
 
+La web corre en Cloudflare Workers: `develop` se despliega a staging, `master` a producción y cada PR a un
+preview propio. Detalle y operación en [CLOUDFLARE.md](CLOUDFLARE.md).
+
 ---
 
 ## Tech Stack

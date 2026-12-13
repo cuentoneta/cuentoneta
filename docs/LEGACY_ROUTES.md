@@ -4,7 +4,7 @@ Las URLs indexadas de la plataforma anterior (`/story`, `/storylist`) responden 
 
 ## 1. Redirecciones permanentes
 
-Viven en `src/api/_middleware/legacy-route-redirects.middleware.ts` y se montan en `src/server.ts`, antes de los estáticos y del catch-all SSR.
+Viven en `src/api/_middleware/legacy-route-redirects.middleware.ts` y se montan en `src/create-http-app.ts`, antes de los estáticos y del catch-all SSR.
 
 | Ruta vieja         | Destino                 |
 | ------------------ | ----------------------- |

@@ -1,7 +1,23 @@
 /// <reference types="vitest" />
 import angular from '@analogjs/vite-plugin-angular';
+import { readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+
+// Espejo del `loader` binario de `angular.json`: el código importa una fuente como sus bytes, y Vite la
+// resolvería en cambio a la URL de un asset.
+const binaryFontLoader: Plugin = {
+	name: 'binary-font-loader',
+	enforce: 'pre',
+	load(id) {
+		if (!id.endsWith('.ttf')) {
+			return null;
+		}
+		const base64 = readFileSync(id).toString('base64');
+		return `export default new Uint8Array(Buffer.from(${JSON.stringify(base64)}, 'base64'));`;
+	},
+};
 
 // Por encima de ~8 workers de `vmThreads` la suite no se acelera y la memoria sigue creciendo (ver
 // "Pool, workers y memoria" en testing.md). El tope no debe superar el default de Vitest, que en
@@ -22,7 +38,7 @@ export default defineConfig({
 	// entero de `tsconfig.spec.json`, aunque se pida un solo spec. Su transform deja `@Service()` e
 	// `@Injectable()` en la clase como decoradores estándar, que V8 no ejecuta. Analog apaga el paso de
 	// OXC de Vite; declarar `oxc` lo vuelve a encender, y con `legacy` baja esos decoradores.
-	plugins: [angular({ fastCompile: true })],
+	plugins: [angular({ fastCompile: true }), binaryFontLoader],
 	resolve: { tsconfigPaths: true },
 	oxc: { decorator: { legacy: true } },
 	test: {

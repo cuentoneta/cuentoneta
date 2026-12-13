@@ -1,11 +1,11 @@
 /**
- * Test e2e de regresión del deopt-a-CSR por proxy headers (Vercel).
+ * Test e2e de regresión del deopt-a-CSR por proxy headers.
  *
  * El hardening SSR de Angular (`AngularAppEngine`) descarta a client-side rendering
  * (`serveClientSidePage()` → `index.csr.html`, sin contenido ni meta por página) cuando llega
- * un header `x-forwarded-*` no declarado como confiable. Vercel termina TLS y **siempre** agrega
- * `x-forwarded-for`, así que sin `trustProxyHeaders` en `src/server.ts` toda request de producción
- * deopteaba a CSR y los crawlers recibían el shell genérico → desindexación.
+ * un header `x-forwarded-*` no declarado como confiable. El CDN que termina TLS delante del server agrega
+ * `x-forwarded-for`, así que sin `trustProxyHeaders` en `src/create-http-app.ts` toda request de producción
+ * deoptearía a CSR y los crawlers recibirían el shell genérico → desindexación.
  *
  * Este test simula ese header y verifica que el SSR igual sirve el HTML por página (título y
  * canónica de la obra, no el shell genérico de home). Si alguien quita `trustProxyHeaders: true`,
@@ -20,10 +20,8 @@ import { STABLE_SLUGS } from '../_utils/seo-fixtures';
 
 const literaryWorkPath = `/literary-work/${STABLE_SLUGS.literaryWork}`;
 
-// `x-forwarded-for` es el header que Vercel agrega a toda request y que dispara el deopt si no se
-// confía (no está en el set confiable por default de Angular). Se omite `x-forwarded-proto: https`
-// a propósito: en el dev server (http) forzaría el self-fetch del SSR a `https://localhost` y
-// fallaría por TLS — un artefacto de dev ajeno a lo que este test verifica (el deopt por proxy).
+// `x-forwarded-for` es el header de proxy que llega con las requests de producción y que dispara el deopt si
+// no se confía (no está en el set confiable por default de Angular). Alcanza con él para reproducirlo.
 const proxyHeaders = { 'x-forwarded-for': '66.249.66.1' };
 
 test('SSR con x-forwarded-for sirve el HTML por página, no el shell CSR genérico', async ({ request }) => {
