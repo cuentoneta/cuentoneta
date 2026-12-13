@@ -29,9 +29,9 @@ que corren sobre Node.
 | Staging    | Push a `develop` | Worker `cuentoneta-staging` (`env.staging`)          | `staging.cuentoneta.ar`               | `staging`     | `staging`     | No             |
 | Producción | Push a `master`  | Worker `cuentoneta` (nivel raíz de `wrangler.jsonc`) | `www.cuentoneta.ar` y `cuentoneta.ar` | `production`  | `production`  | Sí             |
 
-Los tres ambientes desplegados se construyen igual, con `pnpm build:cloudflare`, y solo difieren en
-`APP_ENV`, el dataset y el `--env` de wrangler, que el workflow deriva de la rama. El dominio pelado
-responde 308 a `www`.
+Los tres ambientes desplegados se construyen igual, con `pnpm build:cloudflare`. Solo difieren en
+`APP_ENV`, el dataset y el `--env` de wrangler, que el workflow deriva de la rama, y en el token de Sanity,
+que lleva solo producción (ver más abajo). El dominio pelado responde 308 a `www`.
 
 Solo hay dos Workers, y no se crean a mano: el primer `wrangler deploy` de cada ambiente crea el suyo
 con el nombre que sale de `wrangler.jsonc`, o el primer preview, en el caso de staging. Los previews son versiones del Worker de staging, no Workers
@@ -136,26 +136,33 @@ Secret del environment `production`: `SANITY_PRODUCTION_READ_TOKEN`, un token de
 **privado**: sin token, el Worker lo lee vacío y el sitio se queda sin contenido. `staging` y
 `development` son públicos, así que staging y los previews no llevan token. Por eso un preview o staging en
 verde no prueban que producción lea sus datos. El secret `SANITY_STUDIO_TOKEN` del repo no sirve: es el que
-`ci.yml` usa contra staging y no alcanza `production`. El deploy de producción falla si el secret falta.
+`ci.yml` usa contra staging y no alcanza `production`. Antes de buildear, el deploy de producción consulta
+`production` con el secret y falla si no obtiene autores: así cubre tanto el secret ausente como el
+inválido.
+
+Con token, el cliente de Sanity (perspectiva `raw`) también devuelve los borradores que una query no
+excluya, y solo producción lo expone: una query que no filtre `drafts.**` publica borradores en
+producción sin que staging ni los previews lo muestren.
 
 Variable del repo, opcional: `READ_CACHE_TTL`, el TTL de la caché de borde en segundos (ver
 [LITERARY_WORK_DESIGN.md §8](LITERARY_WORK_DESIGN.md#8-estrategia-de-caché-de-borde)). Cada deploy
 reemplaza las variables del Worker por las que pasa el workflow, así que un valor cargado en el dashboard
-no sobrevive.
+no sobrevive. Los secrets, en cambio, se conservan: el deploy agrega o pisa los del archivo, y un secret que
+se borra en GitHub sigue cargado en el Worker hasta quitarlo con `wrangler secret delete`.
 
 El dataset sale del ambiente: `production` para producción, `staging` para staging y `development` para
 los previews.
 
 ## Operación
 
-| Tarea                                   | Cómo                                                                                                                                                                          |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Probar el bundle de Workers en local    | `pnpm build:cloudflare` y `pnpm exec wrangler dev --var APP_ENV:development`. Toma las variables de `.env`.                                                                   |
-| Probar el modo producción en local      | Igual, con `--var APP_ENV:production --local-protocol https`. Sin `https`, el redirect canónico manda todo a `https` porque `wrangler dev` presenta las requests como `http`. |
-| Desplegar a mano                        | Disparar `deploy.yml` con `workflow_dispatch` sobre `develop` o `master`.                                                                                                     |
-| Volver a la versión anterior            | `pnpm exec wrangler rollback` (o `--env staging`), o elegir la versión en el dashboard.                                                                                       |
-| Verificar la caché de borde             | En producción, dos `GET` seguidos a una página SSR: el segundo trae `cf-cache-status: HIT`.                                                                                   |
-| Usar `GET` al verificar rutas dinámicas | Responden 405 a `HEAD`; `curl -I` da un falso negativo.                                                                                                                       |
+| Tarea                                   | Cómo                                                                                                                                                                                   |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Probar el bundle de Workers en local    | `pnpm build:cloudflare` y `pnpm exec wrangler dev --var APP_ENV:development`. Toma las variables de `.env`.                                                                            |
+| Probar el modo producción en local      | Igual, con `--var APP_ENV:production --local-protocol https`. Sin `https`, el redirect canónico manda todo a `https` porque `wrangler dev` presenta las requests como `http`.          |
+| Desplegar a mano                        | Disparar `deploy.yml` con `workflow_dispatch` sobre `develop` o `master`.                                                                                                              |
+| Volver a la versión anterior            | `pnpm exec wrangler rollback` (o `--env staging`), o elegir la versión en el dashboard. Cada versión lleva sus secrets: volver a una sin el token de Sanity deja producción sin datos. |
+| Verificar la caché de borde             | En producción, dos `GET` seguidos a una página SSR: el segundo trae `cf-cache-status: HIT`.                                                                                            |
+| Usar `GET` al verificar rutas dinámicas | Responden 405 a `HEAD`; `curl -I` da un falso negativo.                                                                                                                                |
 
 ## Cutover
 
@@ -185,4 +192,5 @@ Checklist de verificación, siempre con `GET`:
 - `/dmca` responde 200, `/story/<slug>` responde 301 y una ruta inexistente responde 404.
 - En producción: sin `X-Robots-Tag`, con `CDN-Cache-Control`, y `https://cuentoneta.ar/` y
   `http://www.cuentoneta.ar/` redirigen a `https://www.cuentoneta.ar/` **después** de haber pedido esa
-  home, ya cacheada.
+  home, ya cacheada. `http://cuentoneta.ar/` también termina en `https://www.cuentoneta.ar/`, y
+  `https://cuentoneta.ar/literary-work/<slug>?utm_source=x` redirige a la misma ruta y query en `www`.

@@ -33,12 +33,18 @@ jobs:
       # TTL de la caché de borde (ver LITERARY_WORK_DESIGN.md §8). Vacía, la app usa su default.
       READ_CACHE_TTL: ${{ vars.READ_CACHE_TTL }}
     steps:
-      # Un deploy de producción sin token publicaría un Worker que lee vacío el dataset privado.
-      - name: Require Sanity token
+      # Producción lee un dataset privado: un token ausente o que no lo alcanza publicaría un Worker sin
+      # contenido, y además pisaría el token que el Worker ya tiene. Sin token, Sanity no devuelve error:
+      # devuelve cero documentos, y por eso se exigen autores.
+      - name: Check Sanity token
         if: github.ref_name == 'master'
         run: |
-          if [ -z "$SANITY_PRODUCTION_READ_TOKEN" ]; then
-            echo "::error::Falta el secret SANITY_PRODUCTION_READ_TOKEN del environment production (ver docs/CLOUDFLARE.md)."
+          count=$(curl -sf -G -H "Authorization: Bearer $SANITY_PRODUCTION_READ_TOKEN" \
+            --data-urlencode 'query=count(*[_type == "author"])' \
+            "https://$SANITY_STUDIO_PROJECT_ID.api.sanity.io/v2021-10-21/data/query/$SANITY_STUDIO_DATASET" \
+            | grep -oE '"result":[0-9]+' | cut -d: -f2 || true)
+          if [ "${count:-0}" -eq 0 ]; then
+            echo "::error::SANITY_PRODUCTION_READ_TOKEN falta o no lee el dataset $SANITY_STUDIO_DATASET (ver docs/CLOUDFLARE.md)."
             exit 1
           fi
         env:
@@ -57,7 +63,8 @@ jobs:
           CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
 
       # Los secrets del Worker salen de los de GitHub en cada deploy, así no hay una segunda copia que
-      # mantener a mano en Cloudflare. Un secret vacío no se sube.
+      # mantener a mano en Cloudflare. Un secret vacío no se sube, y el Worker conserva el que ya tenía:
+      # el deploy solo agrega o pisa.
       - name: Write Worker secrets
         run: >-
           node -e 'const keys = ["SANITY_STUDIO_TOKEN", "CLARITY_PROJECT_ID", "CLARITY_TOKEN"];
@@ -65,10 +72,9 @@ jobs:
           require("node:fs").writeFileSync(process.argv[1], JSON.stringify(secrets));'
           "$RUNNER_TEMP/worker-secrets.json"
         env:
-          # `production` es el único dataset privado: sin token, el Worker de producción lo lee vacío.
-          # Sale de un secret propio del environment `production`, y no del `SANITY_STUDIO_TOKEN` del
-          # repo, que no alcanza ese dataset: subirlo pisaría el token bueno del Worker.
-          SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_PRODUCTION_READ_TOKEN }}
+          # Secret del environment production: el SANITY_STUDIO_TOKEN del repo no alcanza ese dataset.
+          # Staging lee un dataset público y no lleva token.
+          SANITY_STUDIO_TOKEN: ${{ github.ref_name == 'master' && secrets.SANITY_PRODUCTION_READ_TOKEN || '' }}
           CLARITY_PROJECT_ID: ${{ secrets.CLARITY_PROJECT_ID }}
           CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
 
