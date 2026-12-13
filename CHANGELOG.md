@@ -13,6 +13,22 @@ La lista de características futuras a implementar puede hallarse en la sección
 
 Los hitos futuros de desarrollo, en los cuales se detallan las funcionalidades a desarrollar y los cambios a implementar, pueden encontrarse en las secciones [milestones](https://github.com/cuentoneta/cuentoneta/milestones) y [projects](https://github.com/cuentoneta/cuentoneta/projects) del repositorio de Github del proyecto.
 
+## Versión 2.12.0 (2026-12-13)
+
+La versión 2.12.0 muda el sitio de Vercel a Cloudflare Workers. La app —el SSR de Angular y la API de Hono— sigue siendo una sola, ahora con dos puntos de entrada: Node para desarrollo, build y e2e, y Workers para staging, producción y un preview por cada PR. El despliegue deja la integración Git de Vercel y pasa a GitHub Actions con `wrangler`, y el código deja de depender de la plataforma (#316).
+
+Donde existe una opción agnóstica, se usa esa: `APP_ENV` reemplaza las variables `VERCEL_*`, la caché de borde se pide con el header estándar `CDN-Cache-Control` (RFC 9213), la API se despacha en proceso —un Worker no puede pedirse algo a su propio dominio— y la redirección a `https://www` la hace la app. Lo nativo de Cloudflare que es obligatorio —`wrangler.jsonc`, la configuración `cloudflare` del build, el alias de `xhr2` y los previews— queda inventariado con su porqué en `docs/CLOUDFLARE.md`, junto con el orden de cutover. El Worker no lleva token de Sanity, porque los datasets que lee son públicos, y el endpoint de imágenes OG responde 500 en Workers; hoy ninguna página lo usa.
+
+### Cambios completos
+
+Ver el changelog completo en [2.12.0](https://github.com/cuentoneta/cuentoneta/releases/tag/2.12.0)
+
+### Cambios
+
+#### Hosting
+
+- [#316] - Migra el despliegue de Vercel a Cloudflare Workers: pipeline HTTP compartido entre los entries de Node y de Workers, `deploy.yml` (`develop` → staging, `master` → producción), `preview.yml` (un preview por PR) y retiro de `vercel.json`, `api/index.mjs` y toda mención a Vercel (#2737).
+
 ## Versión 2.11.6 (2026-11-26)
 
 La versión 2.11.6 redefine el vocabulario de dominio del proyecto a partir de un ejercicio de diseño del catálogo y, sobre él, recorta el catálogo de obras a lo que su página usa: la respuesta del API y el estado que el servidor transfiere al navegador bajan en torno a un 80 %, y el HTML de `/literary-work` cerca de un 68 % en brotli.
