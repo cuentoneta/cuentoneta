@@ -39,16 +39,16 @@ jobs:
       - name: Check Sanity token
         if: github.ref_name == 'master'
         run: |
-          count=$(curl -sf -G -H "Authorization: Bearer $SANITY_PRODUCTION_READ_TOKEN" \
+          count=$(curl -sf -G -H "Authorization: Bearer $SANITY_READ_TOKEN" \
             --data-urlencode 'query=count(*[_type == "author"])' \
             "https://$SANITY_STUDIO_PROJECT_ID.api.sanity.io/v2021-10-21/data/query/$SANITY_STUDIO_DATASET" \
             | grep -oE '"result":[0-9]+' | cut -d: -f2 || true)
           if [ "${count:-0}" -eq 0 ]; then
-            echo "::error::SANITY_PRODUCTION_READ_TOKEN falta o no lee el dataset $SANITY_STUDIO_DATASET (ver docs/CLOUDFLARE.md)."
+            echo "::error::SANITY_READ_TOKEN falta o no lee el dataset $SANITY_STUDIO_DATASET (ver docs/CLOUDFLARE.md)."
             exit 1
           fi
         env:
-          SANITY_PRODUCTION_READ_TOKEN: ${{ secrets.SANITY_PRODUCTION_READ_TOKEN }}
+          SANITY_READ_TOKEN: ${{ secrets.SANITY_READ_TOKEN }}
 
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -72,9 +72,8 @@ jobs:
           require("node:fs").writeFileSync(process.argv[1], JSON.stringify(secrets));'
           "$RUNNER_TEMP/worker-secrets.json"
         env:
-          # Secret del environment production: el SANITY_STUDIO_TOKEN del repo no alcanza ese dataset.
-          # Staging lee un dataset público y no lleva token.
-          SANITY_STUDIO_TOKEN: ${{ github.ref_name == 'master' && secrets.SANITY_PRODUCTION_READ_TOKEN || '' }}
+          # Solo producción lleva token: staging lee un dataset público.
+          SANITY_STUDIO_TOKEN: ${{ github.ref_name == 'master' && secrets.SANITY_READ_TOKEN || '' }}
           CLARITY_PROJECT_ID: ${{ secrets.CLARITY_PROJECT_ID }}
           CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
 

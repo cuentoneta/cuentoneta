@@ -126,19 +126,19 @@ escritura, y esas personas ya pueden mergear a `develop`.
 
 Secrets del repo, compartidos por los tres:
 
-| Secret                                | Uso                                            |
-| ------------------------------------- | ---------------------------------------------- |
-| `CLARITY_PROJECT_ID`, `CLARITY_TOKEN` | Secrets del Worker: API de Clarity.            |
-| `SANITY_STUDIO_PROJECT_ID`            | Opcional; si falta se usa el proyecto público. |
+| Secret                                | Uso                                                                   |
+| ------------------------------------- | --------------------------------------------------------------------- |
+| `CLARITY_PROJECT_ID`, `CLARITY_TOKEN` | Secrets del Worker: API de Clarity.                                   |
+| `SANITY_STUDIO_PROJECT_ID`            | Opcional; si falta se usa el proyecto público.                        |
+| `SANITY_READ_TOKEN`                   | Token de Sanity de solo lectura (rol Viewer); solo lo usa producción. |
 
-Secret del environment `production`: `SANITY_PRODUCTION_READ_TOKEN`, un token de Sanity de solo lectura
-(rol Viewer) que el deploy sube al Worker como `SANITY_STUDIO_TOKEN`. El dataset `production` es
-**privado**: sin token, el Worker lo lee vacío y el sitio se queda sin contenido. `staging` y
-`development` son públicos, así que staging y los previews no llevan token. Por eso un preview o staging en
-verde no prueban que producción lea sus datos. El secret `SANITY_STUDIO_TOKEN` del repo no sirve: es el que
-`ci.yml` usa contra staging y no alcanza `production`. Antes de buildear, el deploy de producción consulta
-`production` con el secret y falla si no obtiene autores: así cubre tanto el secret ausente como el
-inválido.
+El deploy de producción sube `SANITY_READ_TOKEN` al Worker como `SANITY_STUDIO_TOKEN`, la variable que lee
+el código. El secret se nombra por su rol y no por el dataset: salvo con roles personalizados, un token de
+Sanity alcanza todos los datasets del proyecto. El dataset `production` es **privado**: sin token, el
+Worker lo lee vacío y el sitio se queda sin contenido. `staging` y `development` son públicos, así que
+staging y los previews no llevan token. Por eso un preview o staging en verde no prueban que producción lea
+sus datos. Antes de buildear, el deploy de producción consulta `production` con el secret y falla si no
+obtiene autores: así cubre tanto el secret ausente como el inválido.
 
 Con token, el cliente de Sanity (perspectiva `raw`) también devuelve los borradores que una query no
 excluya, y solo producción lo expone: una query que no filtre `drafts.**` publica borradores en
