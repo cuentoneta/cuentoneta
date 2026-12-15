@@ -49,7 +49,7 @@ jobs:
         if: steps.credentials.outputs.configured == 'true'
         uses: ./.github/actions/setup-workspace
 
-      # Sin token de Sanity, por la misma razón que en deploy.yml.
+      # Sin token de Sanity: el dataset `development` es público (ver docs/CLOUDFLARE.md).
       - name: Build
         if: steps.credentials.outputs.configured == 'true'
         run: pnpm build:cloudflare
