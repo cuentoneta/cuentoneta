@@ -19,7 +19,7 @@ El slug se traslada tal cual, sin excepciones: una ruta vieja cuya obra cambió 
 
 `public/sitemap-legacy.xml` lista las URLs viejas de las obras y colecciones migradas para que el buscador las vuelva a pedir, vea el 301 y consolide cada una en su URL nueva. Lo sirve `serveStatic` y se declara como segundo `Sitemap:` en `public/robots.txt`. El sitemap principal (`/sitemap.xml`) no cambia.
 
-Es un archivo estático porque el conjunto de URLs viejas está cerrado: son las de los documentos migrados, y no se van a sumar otras. Se generó una sola vez a partir de los slugs de los documentos de origen en `production`.
+Es un archivo estático porque el conjunto de URLs viejas está cerrado: son las de los documentos migrados, y no se van a sumar otras. Se generó una sola vez a partir de los slugs de los documentos de origen en `production`. Solo lista las rutas cuyo traslado llega a una página que existe: las de obras cuyo slug cambió después de migrar se retiraron, porque su traslado termina en 404.
 
 Todas las entradas llevan `lastmod` 2026-08-31, la fecha en que las rutas viejas pasaron a redirigir (release 2.11.0). Es la misma fecha de revisión de página que el sitemap principal usa para autores y colecciones (`sitemap.lastmod.ts`), y por el mismo motivo: Google vuelve a pedir una URL conocida cuando su `lastmod` es posterior a su última visita, y ninguna de estas URLs se rastreó después de esa fecha. No es la fecha del documento migrado, que no dice nada de la URL vieja.
 

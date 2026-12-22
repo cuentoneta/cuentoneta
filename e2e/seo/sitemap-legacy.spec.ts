@@ -10,7 +10,7 @@
  *  - C. Cada entrada lleva como `lastmod` la fecha de la mudanza.
  *  - D. Ninguna ubicación aparece repetida.
  *  - E. Sobre una muestra, cada ruta responde 301 hacia una página que responde 200.
- *  - F. Una obra que cambió de slug se traslada con el slug de su `/story/`, como cualquier otra.
+ *  - F. Una ruta vieja de obra se traslada con su slug tal cual, sin excepciones por obra.
  *  - G. `robots.txt` declara los dos sitemaps.
  */
 import { expect } from '@playwright/test';
@@ -91,9 +91,9 @@ test('sitemap-legacy — E: cada ruta de la muestra lleva con un 301 a una pági
 	}
 });
 
-// Se afirma el `Location` exacto, que es puro del path, y no se pide el destino: que responda depende
-// de que el dataset tenga la obra.
-test('sitemap-legacy — F: una obra que cambió de slug se traslada con el de su /story/', async ({ request }) => {
+// Se afirma solo el `Location`, que el middleware calcula del path sin consultar Sanity; que el destino
+// responda lo cubre E sobre su muestra.
+test('sitemap-legacy — F: una ruta vieja de obra se traslada con su slug tal cual', async ({ request }) => {
 	const path = '/story/un-dia-perfecto-para-el-pez-banana';
 	expect(locations(xml).map(pathOf)).toContain(path);
 
