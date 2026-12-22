@@ -10,7 +10,7 @@
  *  - C. Cada entrada lleva como `lastmod` la fecha de la mudanza.
  *  - D. Ninguna ubicación aparece repetida.
  *  - E. Sobre una muestra, cada ruta responde 301 hacia una página que responde 200.
- *  - F. Cada obra renombrada lleva exactamente a su obra.
+ *  - F. Una obra que cambió de slug se traslada con el slug de su `/story/`, como cualquier otra.
  *  - G. `robots.txt` declara los dos sitemaps.
  */
 import { expect } from '@playwright/test';
@@ -91,22 +91,16 @@ test('sitemap-legacy — E: cada ruta de la muestra lleva con un 301 a una pági
 	}
 });
 
-// Las obras renombradas son las únicas que no se trasladan tal cual. Se afirma el destino exacto, y no
-// solo que responda: el slug viejo de una puede ser el vigente de otra, que también responde 200.
-for (const [path, destination] of [
-	['/story/un-dia-perfecto-para-el-pez-platano', '/literary-work/la-pelota'],
-	['/story/un-dia-perfecto-para-el-pez-banana', '/literary-work/un-dia-perfecto-para-el-pez-platano'],
-	['/story/IcyFox', '/literary-work/que-seria-yo-sin-ti'],
-] as const) {
-	test(`sitemap-legacy — F: la obra renombrada ${path} lleva a ${destination}, que responde`, async ({ request }) => {
-		expect(locations(xml).map(pathOf)).toContain(path);
+// Se afirma el `Location` exacto, que es puro del path, y no se pide el destino: que responda depende
+// de que el dataset tenga la obra.
+test('sitemap-legacy — F: una obra que cambió de slug se traslada con el de su /story/', async ({ request }) => {
+	const path = '/story/un-dia-perfecto-para-el-pez-banana';
+	expect(locations(xml).map(pathOf)).toContain(path);
 
-		const redirect = await request.get(path, { maxRedirects: 0 });
-		expect(redirect.status()).toBe(301);
-		expect(redirect.headers()['location']).toBe(destination);
-		expect((await request.get(destination, { maxRedirects: 0 })).status()).toBe(200);
-	});
-}
+	const redirect = await request.get(path, { maxRedirects: 0 });
+	expect(redirect.status()).toBe(301);
+	expect(redirect.headers()['location']).toBe('/literary-work/un-dia-perfecto-para-el-pez-banana');
+});
 
 test('sitemap-legacy — G: robots.txt declara los dos sitemaps', async ({ request }) => {
 	const robots = await (await request.get('/robots.txt')).text();
