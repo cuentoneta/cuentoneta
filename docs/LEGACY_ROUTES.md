@@ -13,7 +13,7 @@ Viven en `src/api/_middleware/legacy-route-redirects.middleware.ts` y se montan 
 | `/story/:slug`     | `/literary-work/<slug>` |
 | `/storylist/:slug` | `/collection/<slug>`    |
 
-El slug se traslada tal cual, salvo el de las obras cuyo slug cambió durante la mudanza: esas excepciones están en una tabla fija en el propio middleware. La mudanza ya terminó, así que la tabla está cerrada. La query string se preserva, porque es donde viajan los parámetros de campaña.
+El slug se traslada tal cual, sin excepciones: una ruta vieja cuya obra cambió de slug termina en 404. La query string se preserva, porque es donde viajan los parámetros de campaña.
 
 ## 2. Sitemap temporal
 
