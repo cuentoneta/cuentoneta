@@ -1,14 +1,21 @@
 import { html } from 'satori-html';
 import satori from 'satori';
-import { readFileSync } from 'fs';
 import { Hono } from 'hono';
 
 import type { ReactNode } from 'react';
 
 import { resolveOgText } from './_helpers/og-text';
 import Logo from './_utils/Logo';
+import interMedium from './_utils/Inter-Medium.ttf';
 
 const ogController = new Hono();
+
+// satori pide un `ArrayBuffer` del tamaño exacto de la fuente; el `Uint8Array` importado puede ser una
+// vista sobre un buffer mayor.
+const interMediumData = interMedium.buffer.slice(
+	interMedium.byteOffset,
+	interMedium.byteOffset + interMedium.byteLength,
+) as ArrayBuffer;
 
 // Route
 ogController.get('/og', async (c) => {
@@ -30,10 +37,6 @@ ogController.get('/og', async (c) => {
 		height = 630;
 	}
 
-	// Ruta al archivo de la font family
-	const fontFilePath: string = `${process.cwd()}/src/api/_utils/Inter-Medium.ttf`;
-	const fontFile: Buffer = readFileSync(fontFilePath);
-
 	const markup = html(`
       <div
           style="height: 100%; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background-color: #e17d6b;"
@@ -49,7 +52,7 @@ ogController.get('/og', async (c) => {
 		fonts: [
 			{
 				name: 'Inter',
-				data: fontFile,
+				data: interMediumData,
 				style: 'normal',
 			},
 		],

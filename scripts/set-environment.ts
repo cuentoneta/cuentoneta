@@ -12,14 +12,14 @@
 
 // NodeJS & env
 import { writeFileSync, existsSync, mkdirSync, writeFile } from 'fs';
-import type { TEnvironmentType } from './vercel-environments.model';
+import type { TEnvironmentType } from './environments.model';
 import { join } from 'node:path';
 import type { OpsTask } from './ops/registry';
 
 type ErrnoException = NodeJS.ErrnoException;
 
 // Constantes para generar el archivo de environment
-const environment: TEnvironmentType = (process.env['VERCEL_TARGET_ENV'] as TEnvironmentType) ?? 'development';
+const environment: TEnvironmentType = (process.env['APP_ENV'] as TEnvironmentType) ?? 'development';
 const dirPath = `src/app/environments`;
 const targetPath = `${dirPath}/environment.ts`;
 
@@ -59,19 +59,16 @@ function createSanityStudioEnvFile() {
 	console.log('Creado archivo .env para Sanity Studio con variables por defecto.');
 }
 
-// Genera una ruta absoluta a la API en función del ambiente
-const generateApiUrl = (environment: TEnvironmentType): string => {
-	let url = '/';
-
+// URL de la API y del sitio por ambiente. Un preview no conoce su host antes del build y va noindex,
+// así que usa la ruta relativa, igual que development.
+export const generateApiUrl = (environment: TEnvironmentType): string => {
 	if (environment === 'staging') {
-		url = `https://staging.cuentoneta.ar/`;
-	} else if (environment === 'preview') {
-		url = `https://${process.env['VERCEL_BRANCH_URL']}/`;
-	} else if (environment === 'production') {
-		url = `https://${process.env['VERCEL_PROJECT_PRODUCTION_URL']}/` as string;
+		return 'https://staging.cuentoneta.ar/';
 	}
-
-	return url;
+	if (environment === 'production') {
+		return 'https://www.cuentoneta.ar/';
+	}
+	return '/';
 };
 
 export const task: OpsTask = {
@@ -116,9 +113,7 @@ export const task: OpsTask = {
 					return;
 				}
 				console.log(`Variables de entorno escritas en ${targetPath}`);
-				console.log('Ambiente de Vercel - VERCEL_TARGET_ENV = ', process.env['VERCEL_TARGET_ENV']);
-				console.log('Ambiente de Vercel - VERCEL_URL = ', process.env['VERCEL_URL']);
-				console.log('URL de branch de Vercel - VERCEL_BRANCH_URL = ', process.env['VERCEL_BRANCH_URL']);
+				console.log('Ambiente de despliegue - APP_ENV = ', process.env['APP_ENV']);
 				console.log('URL de API y Website = ', apiUrl);
 				resolve();
 			});
