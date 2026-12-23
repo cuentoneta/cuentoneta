@@ -23,7 +23,7 @@ const meta: Meta<LiteraryWorkTeaserHomeCard> = {
 		docs: {
 			canvas: { sourceState: 'shown' },
 			description: {
-				component: `<div><p>Utilizado para representar una vista previa de una obra en la Home. Resume la información principal del contenido, incluyendo autor(es), título, categoría, tiempo estimado de lectura, imagen asociada y accesos a archivos multimediales como video, X o Spotify.</p><p>Su objetivo es facilitar un vistazo rápido del contenido disponible y ayudar al usuario a decidir si quiere profundizar en la obra.</p><p>Derivada de ${docsRef(literaryWorkTeaserCardDocs)}, presenta un layout vertical angosto con la imagen, la numeración y los selectores de multimedia apilados sobre un contenedor gris.</p><ul><li>El título de la obra se trunca siempre a una sola línea.</li><li>Los selectores de multimedia usan siempre la variante <code>Filled</code> del MediaTag (recuadros blancos sobre el gris).</li><li>El avatar (del primer autor) y el/los nombre(s) son elementos clickeables que enlazan al perfil de cada autor; en estado hover, el nombre se subraya.</li></ul><p>Se compone de ${docsRef(coverImageDocs)} (portada), ${docsRef(authorsBylineDocs)} (avatar y nombre de los autores) y ${docsRef(mediaSelectorsDocs)} (accesos multimedia); el skeleton es <strong>LiteraryWorkTeaserHomeCardSkeleton</strong>.</p></div>`,
+				component: `<div><p>Utilizado para representar una vista previa de una obra en la Home. Resume la información principal del contenido, incluyendo autor(es), título, categoría, tiempo estimado de lectura, imagen asociada y accesos a archivos multimediales como video, X o Spotify.</p><p>Su objetivo es facilitar un vistazo rápido del contenido disponible y ayudar al usuario a decidir si quiere profundizar en la obra.</p><p>Derivada de ${docsRef(literaryWorkTeaserCardDocs)}, presenta un layout vertical angosto con la imagen, la numeración y los selectores de multimedia apilados sobre un contenedor gris.</p><ul><li>El título de la obra se trunca siempre a una sola línea.</li><li>Los selectores de multimedia usan siempre la variante <code>Filled</code> del MediaTag (recuadros blancos sobre el gris).</li><li>El avatar y el nombre de cada autor son elementos clickeables que enlazan a su propio perfil; en estado hover, el nombre se subraya.</li></ul><p>Se compone de ${docsRef(coverImageDocs)} (portada), ${docsRef(authorsBylineDocs)} (avatar y nombre de los autores) y ${docsRef(mediaSelectorsDocs)} (accesos multimedia); el skeleton es <strong>LiteraryWorkTeaserHomeCardSkeleton</strong>.</p></div>`,
 			},
 		},
 		layout: 'padded',
@@ -143,7 +143,7 @@ export const VariosAutores: Story = {
 		docs: {
 			description: {
 				story:
-					'Obra con más de un autor: cada nombre enlaza a su propio perfil, unidos con la conjunción del idioma ("A y B"). El avatar sigue mostrando solo al primer autor.',
+					'Obra con más de un autor: un chip (avatar + nombre) por autor, cada uno con su propio enlace a su perfil.',
 			},
 		},
 	},

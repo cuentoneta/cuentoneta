@@ -14,36 +14,25 @@ export interface AuthorsBylineAuthor {
 /** Tema visual del nombre (Design System v3): `on-light` para fondos claros, `on-dark` para el hero. */
 export type AuthorsBylineTheme = 'on-light' | 'on-dark';
 
-type AuthorsBylinePart = { kind: 'author'; name: string; slug: string } | { kind: 'separator'; text: string };
-
-// Localiza la unión de nombres ("A y B", "A, B y C") con la gramática del idioma en vez de un join
-// manual con coma/"y" fijos, que no generaliza a 3+ autores ni resuelve la "y"/"e" delante de vocal.
-const authorsListFormatter = new Intl.ListFormat('es', { style: 'long', type: 'conjunction' });
-
 /**
- * Bloque de autor(es) de una obra (Design System v3): avatar del primer autor + nombre(s), cada uno
- * con su propio enlace accesible a `/author/:slug`, unidos con la conjunción del idioma.
+ * Bloque de autor(es) de una obra (Design System v3): un chip (avatar + nombre) por autor, cada uno
+ * con su propio enlace accesible a `/author/:slug`.
  *
  * Reutilizado por el hero, la card-teaser y la home-card-teaser de una obra, que antes repetían el
- * mismo markup limitado a `authors[0]`. El avatar muestra solo al primer autor: con N autores no hay
- * una foto "representativa" del grupo, así que no se apilan ni se elige otra.
+ * mismo markup limitado a `authors[0]`.
  */
 @Component({
 	selector: 'cuentoneta-authors-byline',
 	imports: [RouterLink, ImageProfile],
 	template: `
-		<cuentoneta-image-profile [src]="authors()[0].imageUrl" size="small" class="shrink-0" />
-		<span [class]="nameClasses()">
-			@for (part of parts(); track $index) {
-				@if (part.kind === 'author') {
-					<a [routerLink]="['/', appRoutes.Author, part.slug]" class="hover:underline">{{ part.name }}</a>
-				} @else {
-					<ng-container>{{ part.text }}</ng-container>
-				}
-			}
-		</span>
+		@for (author of authors(); track author.slug) {
+			<a [routerLink]="['/', appRoutes.Author, author.slug]" class="group flex items-center gap-2">
+				<cuentoneta-image-profile [src]="author.imageUrl" size="small" class="shrink-0" />
+				<span [class]="nameClasses()">{{ author.name }}</span>
+			</a>
+		}
 	`,
-	host: { class: 'flex min-w-0 items-center gap-2', 'data-testid': 'author' },
+	host: { class: 'flex min-w-0 flex-wrap items-center gap-2', 'data-testid': 'author' },
 })
 export class AuthorsByline {
 	private readonly appRoutes = AppRoutes;
@@ -53,24 +42,9 @@ export class AuthorsByline {
 	public readonly theme = input<AuthorsBylineTheme>('on-light');
 
 	private readonly nameClassesByTheme: Record<AuthorsBylineTheme, string> = {
-		'on-light': 'truncate font-inter text-sm font-medium text-neutral-900',
-		'on-dark': 'font-inter text-sm font-medium text-neutral-50',
+		'on-light': 'truncate font-inter text-sm font-medium text-neutral-900 group-hover:underline',
+		'on-dark': 'font-inter text-sm font-medium text-neutral-50 group-hover:underline',
 	};
 
 	private readonly nameClasses = computed(() => this.nameClassesByTheme[this.theme()]);
-
-	// `formatToParts` conserva el orden de entrada para los elementos, así que un contador propio
-	// (y no el nombre) ata cada parte "autor" de vuelta a su autor, incluso si dos comparten nombre.
-	private readonly parts = computed<AuthorsBylinePart[]>(() => {
-		const authors = this.authors();
-		let authorIndex = 0;
-		return authorsListFormatter.formatToParts(authors.map((author) => author.name)).map((part) => {
-			if (part.type === 'literal') {
-				return { kind: 'separator', text: part.value };
-			}
-			const author = authors[authorIndex];
-			authorIndex += 1;
-			return { kind: 'author', name: author.name, slug: author.slug };
-		});
-	});
 }

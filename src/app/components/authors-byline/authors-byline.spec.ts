@@ -13,18 +13,11 @@ describe('AuthorsByline', () => {
 		expect(link).toHaveAttribute('href', expect.stringContaining(`/author/${author.slug}`));
 	});
 
-	it('should render the avatar of the first author only', async () => {
-		// El avatar es decorativo (alt vacío): su role accesible es "presentation", no "img".
+	it('should render one chip per author, each with its own avatar and link', async () => {
 		await render(AuthorsByline, { inputs: { authors: [author, secondAuthorTeaserMock] } });
-		expect(screen.getAllByRole('presentation')).toHaveLength(1);
-	});
 
-	it('should join two authors with "y", each with their own accessible link', async () => {
-		const { container } = await render(AuthorsByline, { inputs: { authors: [author, secondAuthorTeaserMock] } });
-
-		// El texto queda partido entre los <a> de cada autor y el literal " y ": se compara el
-		// textContent completo del bloque, no un único nodo de texto.
-		expect(container).toHaveTextContent(`${author.name} y ${secondAuthorTeaserMock.name}`);
+		// El avatar es decorativo (alt vacío): su role accesible es "presentation", no "img".
+		expect(screen.getAllByRole('presentation')).toHaveLength(2);
 		expect(screen.getByRole('link', { name: author.name })).toHaveAttribute(
 			'href',
 			expect.stringContaining(`/author/${author.slug}`),
@@ -35,12 +28,16 @@ describe('AuthorsByline', () => {
 		);
 	});
 
-	it('should join three or more authors with commas and a trailing "y"', async () => {
+	it('should render a chip per author regardless of how many there are, without joining their names', async () => {
 		const thirdAuthor = { ...secondAuthorTeaserMock, slug: 'tercer-autor', name: 'Tercer Autor' };
-		const { container } = await render(AuthorsByline, {
-			inputs: { authors: [author, secondAuthorTeaserMock, thirdAuthor] },
-		});
+		await render(AuthorsByline, { inputs: { authors: [author, secondAuthorTeaserMock, thirdAuthor] } });
 
-		expect(container).toHaveTextContent(`${author.name}, ${secondAuthorTeaserMock.name} y ${thirdAuthor.name}`);
+		expect(screen.getAllByRole('presentation')).toHaveLength(3);
+		for (const current of [author, secondAuthorTeaserMock, thirdAuthor]) {
+			expect(screen.getByRole('link', { name: current.name })).toHaveAttribute(
+				'href',
+				expect.stringContaining(`/author/${current.slug}`),
+			);
+		}
 	});
 });

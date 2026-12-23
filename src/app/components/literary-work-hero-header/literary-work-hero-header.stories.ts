@@ -88,7 +88,7 @@ export const VariosAutores: Story = {
 		docs: {
 			description: {
 				story:
-					'Obra con más de un autor: cada nombre enlaza a su propio perfil, unidos con la conjunción del idioma ("A y B"). El avatar sigue mostrando solo al primer autor.',
+					'Obra con más de un autor: un chip (avatar + nombre) por autor, cada uno con su propio enlace a su perfil.',
 			},
 		},
 	},

@@ -17,7 +17,7 @@ const meta: Meta<AuthorsByline> = {
 		docs: {
 			canvas: { sourceState: 'shown' },
 			description: {
-				component: `<div><p>Bloque de autor(es) de una obra del Design System v3: el avatar del primer autor y el/los nombre(s), cada uno con su propio enlace accesible a <code>/author/:slug</code>, unidos con la conjunción del idioma ("A y B", "A, B y C").</p><p>Reutilizado por el hero, la card-teaser y la home-card-teaser de una obra. El avatar muestra solo al primer autor: con N autores no hay una foto "representativa" del grupo.</p><p>Se compone de ${docsRef(imageProfileDocs)} (avatar).</p></div>`,
+				component: `<div><p>Bloque de autor(es) de una obra del Design System v3: un chip (avatar + nombre) por autor, cada uno con su propio enlace accesible a <code>/author/:slug</code>, sin conjunción entre nombres.</p><p>Reutilizado por el hero, la card-teaser y la home-card-teaser de una obra.</p><p>Se compone de ${docsRef(imageProfileDocs)} (avatar, uno por autor).</p></div>`,
 			},
 		},
 		layout: 'padded',
@@ -51,8 +51,7 @@ export const DosAutores: Story = {
 	parameters: {
 		docs: {
 			description: {
-				story:
-					'Dos autores: cada nombre enlaza a su propio perfil, unidos con "y". El avatar sigue siendo el del primero.',
+				story: 'Dos autores: un chip por autor, cada uno con su propio avatar y enlace a su perfil.',
 			},
 		},
 	},
@@ -63,7 +62,7 @@ export const TresOMasAutores: Story = {
 	args: { authors: [author, secondAuthor, thirdAuthor], theme: 'on-light' },
 	parameters: {
 		docs: {
-			description: { story: 'Tres autores: se separan con comas y el último se une con "y".' },
+			description: { story: 'Tres autores: un chip por autor, sin truncar la lista ni unir los nombres.' },
 		},
 	},
 };

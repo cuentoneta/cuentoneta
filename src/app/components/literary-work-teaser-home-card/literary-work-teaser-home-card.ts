@@ -18,7 +18,7 @@ import { LiteraryWorkTeaserHomeCardSkeleton } from './literary-work-teaser-home-
  * Decisiones de diseño tomadas del nodo de Figma:
  * - El título se trunca siempre a una línea.
  * - Los selectores de multimedia usan siempre el tema `solid` (recuadros blancos sobre el gris).
- * - El/los autor(es) (avatar del primero + nombre(s)) se muestran siempre, cada uno enlazado a su
+ * - El/los autor(es) (avatar + nombre por autor) se muestran siempre, cada uno enlazado a su propio
  *   perfil (`/author/:slug`) — ver `AuthorsByline`.
  *
  * Patrón de tarjeta clickeable (sin wrapper `<a>`): el enlace de la obra se estira con un

@@ -60,10 +60,11 @@ export const authorTeaserMock: AuthorTeaser = {
 export const embeddedAuthorTeaserMock: AuthorTeaser = { ...authorTeaserMock, tags: [] };
 
 // Segundo autor sintético, ajeno al corpus de Onoff (que es de autoría única): existe solo para
-// ejercitar el caso de una obra con más de un autor en specs y stories.
+// ejercitar el caso de una obra con más de un autor en specs y stories. El nombre replica el autor
+// ficticio usado en los borradores de Figma del caso multi-autor.
 export const secondAuthorMock: Author = {
 	_id: 'author_2',
-	slug: 'segunda-autora',
+	slug: 'william-forrester',
 	tags: [],
 	nationality: {
 		country: 'Francia',
@@ -71,7 +72,7 @@ export const secondAuthorMock: Author = {
 	},
 	resources: [],
 	imageUrl: onoffImageAssets.francoisOnoffPortrait.path,
-	name: 'Segunda Autora',
+	name: 'William Forrester',
 	biography: markdownToSanitizedHtml(createMarkdown('Biografía de prueba.')),
 };
 
