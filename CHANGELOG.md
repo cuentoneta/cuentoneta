@@ -13,6 +13,33 @@ La lista de características futuras a implementar puede hallarse en la sección
 
 Los hitos futuros de desarrollo, en los cuales se detallan las funcionalidades a desarrollar y los cambios a implementar, pueden encontrarse en las secciones [milestones](https://github.com/cuentoneta/cuentoneta/milestones) y [projects](https://github.com/cuentoneta/cuentoneta/projects) del repositorio de Github del proyecto.
 
+## Versión 2.12.1 (2026-12-24)
+
+La versión 2.12.1 corrige lo que el cutover a Cloudflare Workers de la 2.12.0 dejó desalineado entre el repositorio y lo que se arregló a mano en producción, y ajusta las redirecciones de las URLs viejas de obras.
+
+El primer cambio es el **cutover a Cloudflare**. El dataset `production` de Sanity es privado, al contrario de lo que suponía la 2.12.0, así que el Worker de producción necesita un token: `deploy.yml` sube en cada deploy de producción un token de solo lectura (`SANITY_READ_TOKEN`) y antes de buildear verifica que con él se lean autores, porque Sanity responde con cero documentos, y no con un error, ante un token ausente o inválido. Staging y los previews siguen sin token. `docs/CLOUDFLARE.md` incorpora las dos reglas de zona que hacen falta porque la caché de Workers no distingue host ni esquema —Always Use HTTPS y la redirección del dominio pelado a `www`—, completa el rollback, que antes de recrear los registros DNS exige quitar los custom domains del Worker, y endurece el checklist de verificación (#2744).
+
+El segundo son las **redirecciones de `/story/`**, que pasan a trasladar siempre el slug tal cual a `/literary-work/`. Se quita la tabla de slugs renombrados: su entrada para la obra de Salinger terminaba en 404 después del cambio de slug, y las otras dos ya no tenían tráfico de búsqueda, así que salen también del sitemap temporal (#2751).
+
+### Cambios completos
+
+Ver el changelog completo en [2.12.1](https://github.com/cuentoneta/cuentoneta/releases/tag/2.12.1)
+
+### Cambios
+
+#### Hosting
+
+- [#2744] - Sube un token de lectura de Sanity al Worker de producción y verifica que lea el dataset antes del deploy; documenta las reglas de zona, el rollback y el checklist del cutover en `docs/CLOUDFLARE.md` (#2745).
+
+#### Rutas heredadas
+
+- [#2751] - Quita la tabla de slugs renombrados de las redirecciones de `/story/` y retira del sitemap temporal las rutas que quedan sin destino (#2752).
+
+#### Dependencias
+
+- [#2733] - Actualiza `@analogjs/vitest-angular` a 3.0.0.
+- [#2734] - Actualiza `actions/setup-node` a 7.2.0.
+
 ## Versión 2.12.0 (2026-12-13)
 
 La versión 2.12.0 muda el sitio de Vercel a Cloudflare Workers. La app —el SSR de Angular y la API de Hono— sigue siendo una sola, ahora con dos puntos de entrada: Node para desarrollo, build y e2e, y Workers para staging, producción y un preview por cada PR. El despliegue deja la integración Git de Vercel y pasa a GitHub Actions con `wrangler`, y el código deja de depender de la plataforma (#316).
