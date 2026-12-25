@@ -58,3 +58,22 @@ export const authorTeaserMock: AuthorTeaser = {
 
 // El teaser de autor tal como lo embebe el teaser de una obra: la proyección tampoco le trae etiquetas.
 export const embeddedAuthorTeaserMock: AuthorTeaser = { ...authorTeaserMock, tags: [] };
+
+// Segundo autor sintético, ajeno al corpus de Onoff (que es de autoría única): existe solo para
+// ejercitar el caso de una obra con más de un autor en specs y stories. El nombre replica el autor
+// ficticio usado en los borradores de Figma del caso multi-autor.
+export const secondAuthorMock: Author = {
+	_id: 'author_2',
+	slug: 'william-forrester',
+	tags: [],
+	nationality: {
+		country: 'Francia',
+		flag: onoffImageAssets.franceFlag.path,
+	},
+	resources: [],
+	imageUrl: onoffImageAssets.francoisOnoffPortrait.path,
+	name: 'William Forrester',
+	biography: markdownToSanitizedHtml(createMarkdown('Biografía de prueba.')),
+};
+
+export const secondAuthorTeaserMock: AuthorTeaser = { ...secondAuthorMock, resources: [] };
