@@ -29,9 +29,9 @@ que corren sobre Node.
 | Staging    | Push a `develop` | Worker `cuentoneta-staging` (`env.staging`)          | `staging.cuentoneta.ar`               | `staging`     | `staging`     | No             |
 | Producción | Push a `master`  | Worker `cuentoneta` (nivel raíz de `wrangler.jsonc`) | `www.cuentoneta.ar` y `cuentoneta.ar` | `production`  | `production`  | Sí             |
 
-Los tres ambientes desplegados se construyen igual, con `pnpm build:cloudflare`, y solo difieren en
-`APP_ENV`, el dataset y el `--env` de wrangler, que el workflow deriva de la rama. El dominio pelado
-responde 308 a `www`.
+Los tres ambientes desplegados se construyen igual, con `pnpm build:cloudflare`. Solo difieren en
+`APP_ENV`, el dataset y el `--env` de wrangler, que el workflow deriva de la rama, y en el token de Sanity,
+que lleva solo producción (ver más abajo). El dominio pelado responde 308 a `www`.
 
 Solo hay dos Workers, y no se crean a mano: el primer `wrangler deploy` de cada ambiente crea el suyo
 con el nombre que sale de `wrangler.jsonc`, o el primer preview, en el caso de staging. Los previews son versiones del Worker de staging, no Workers
@@ -53,6 +53,7 @@ Builds, que desplegaría cada push en paralelo con `deploy.yml`.
 | Workers Cache (`cache.enabled`, `cross_version_cache: false`) | `wrangler.jsonc`                                        | Cloudflare no cachea en su CDN la respuesta que **genera** un Worker. Workers Cache es lo que hace efectivo el `CDN-Cache-Control` que emite la app. Sin compartir copias entre versiones, porque un HTML cacheado por una versión anterior referencia chunks con hash que el deploy nuevo ya no sirve. Solo producción lo activa. |
 | `routes` con `custom_domain`                                  | `wrangler.jsonc`                                        | Asocian el Worker a `www.cuentoneta.ar`, `cuentoneta.ar` y `staging.cuentoneta.ar`. Exigen que la zona `cuentoneta.ar` esté activa en Cloudflare.                                                                                                                                                                                  |
 | `env.staging`, `workers_dev`, `preview_urls`, `previews`      | `wrangler.jsonc`                                        | Staging es un Worker aparte (`cuentoneta-staging`), y sus versiones alimentan los previews por PR, que necesitan URL de `workers.dev`. Producción no expone esas URLs. `wrangler preview` exige el bloque `previews` aunque esté vacío.                                                                                            |
+| Always Use HTTPS y Redirect Rule del dominio pelado           | Dashboard de la zona `cuentoneta.ar`                    | La clave de Workers Cache no distingue host ni esquema: una página cacheada para `https://www` se sirve también para `https://cuentoneta.ar` y para `http://`, antes de que corra la redirección de la app. Las reglas de zona se evalúan antes que el Worker y su caché. No viven en el repo: ver los prerrequisitos.             |
 | `observability`                                               | `wrangler.jsonc`                                        | Activa los logs del Worker en el dashboard.                                                                                                                                                                                                                                                                                        |
 | Previews (`wrangler preview`, open beta)                      | `.github/workflows/preview.yml`                         | Publica una versión del Worker de staging bajo una URL propia por PR. Si el comando beta deja de servir, la alternativa es `wrangler versions upload --preview-alias pr-<n>`, que no tiene borrado al cerrar el PR.                                                                                                                |
 
@@ -63,10 +64,10 @@ Builds, que desplegaría cada push en paralelo con `deploy.yml`.
 | TTL de la caché de borde                     | Header `CDN-Cache-Control` (RFC 9213) con `max-age` + `stale-while-revalidate` (ver [LITERARY_WORK_DESIGN.md §8](LITERARY_WORK_DESIGN.md#8-estrategia-de-caché-de-borde)).                                                              | `Cloudflare-CDN-Cache-Control`          |
 | Ambiente de despliegue                       | Variable `APP_ENV` (`development`, `preview`, `staging`, `production`), leída por el build, el server y el Studio.                                                                                                                      | Variables propias de la plataforma      |
 | El SSR pide `/api` a su propio dominio       | `installInProcessApiFetch`: los `fetch` a `/api/*` de un host propio los atiende la app en el mismo proceso. En Workers es obligatorio —un Worker no puede hacerse una subrequest a su propio dominio— y en Node ahorra la vuelta HTTP. | Service bindings                        |
-| Dominio sin `www` y `http` → origen canónico | Middleware `canonicalHostRedirect` (308, solo en producción).                                                                                                                                                                           | Redirect Rules de la zona               |
+| Dominio sin `www` y `http` → origen canónico | Middleware `canonicalHostRedirect` (308, solo en producción). En Workers no alcanza solo: lo cubren las reglas de zona de la tabla anterior, y el middleware queda para Node y para las respuestas que no salen de la caché.            | —                                       |
 | Fuente del endpoint de OG                    | Import binario del `.ttf` (`loader` de esbuild en `angular.json`), en lugar de leerla del disco.                                                                                                                                        | —                                       |
 | CI/CD                                        | GitHub Actions + `pnpm exec wrangler`, versionado en el repo.                                                                                                                                                                           | Workers Builds (integración Git nativa) |
-| Secrets del Worker                           | Se suben en cada deploy desde los secrets del repo (`--secrets-file`).                                                                                                                                                                  | Cargarlos a mano en el dashboard        |
+| Secrets del Worker                           | Se suben en cada deploy desde los secrets de GitHub (`--secrets-file`).                                                                                                                                                                 | Cargarlos a mano en el dashboard        |
 | Jobs programados                             | GitHub Actions (`schedule`), como antes.                                                                                                                                                                                                | Cron Triggers                           |
 
 `process.env.NODE_ENV` lo fija wrangler al empaquetar: `production` en un deploy y `development` en
@@ -95,6 +96,14 @@ En Cloudflare:
    dominio pelado y el de `staging` se borran justo antes del deploy que los toma.
 3. **API token** con permisos de edición de Workers Scripts, de Workers Routes de la zona y de
    Previews, más el **Account ID**.
+4. **Reglas de redirección de la zona:**
+   - **SSL/TLS → Edge Certificates → Always Use HTTPS**, encendido.
+   - **Rules → Redirect Rules**, una regla:
+     - condición `(http.host eq "cuentoneta.ar")`;
+     - URL dinámica `concat("https://www.cuentoneta.ar", http.request.uri.path)`;
+     - código 308;
+     - **Preserve query string** activado.
+   - No sirve la plantilla "Redirect from WWW to root": redirige al revés y, combinada con la app, arma un loop.
 
 En GitHub, tres **environments** con sus credenciales de Cloudflare (`CLOUDFLARE_API_TOKEN` y
 `CLOUDFLARE_ACCOUNT_ID` como secrets **del environment**, no del repo):
@@ -117,32 +126,43 @@ escritura, y esas personas ya pueden mergear a `develop`.
 
 Secrets del repo, compartidos por los tres:
 
-| Secret                                | Uso                                            |
-| ------------------------------------- | ---------------------------------------------- |
-| `CLARITY_PROJECT_ID`, `CLARITY_TOKEN` | Secrets del Worker: API de Clarity.            |
-| `SANITY_STUDIO_PROJECT_ID`            | Opcional; si falta se usa el proyecto público. |
+| Secret                                | Uso                                                                   |
+| ------------------------------------- | --------------------------------------------------------------------- |
+| `CLARITY_PROJECT_ID`, `CLARITY_TOKEN` | Secrets del Worker: API de Clarity.                                   |
+| `SANITY_STUDIO_PROJECT_ID`            | Opcional; si falta se usa el proyecto público.                        |
+| `SANITY_READ_TOKEN`                   | Token de Sanity de solo lectura (rol Viewer); solo lo usa producción. |
 
-El Worker no lleva token de Sanity: los datasets que lee el sitio son públicos, y con un token el cliente
-también vería los borradores que una query no excluya.
+El deploy de producción sube `SANITY_READ_TOKEN` al Worker como `SANITY_STUDIO_TOKEN`, la variable que lee
+el código. El secret se nombra por su rol y no por el dataset: salvo con roles personalizados, un token de
+Sanity alcanza todos los datasets del proyecto. El dataset `production` es **privado**: sin token, el
+Worker lo lee vacío y el sitio se queda sin contenido. `staging` y `development` son públicos, así que
+staging y los previews no llevan token. Por eso un preview o staging en verde no prueban que producción lea
+sus datos. Antes de buildear, el deploy de producción consulta `production` con el secret y falla si no
+obtiene autores: así cubre tanto el secret ausente como el inválido.
+
+Con token, el cliente de Sanity (perspectiva `raw`) también devuelve los borradores que una query no
+excluya, y solo producción lo expone: una query que no filtre `drafts.**` publica borradores en
+producción sin que staging ni los previews lo muestren.
 
 Variable del repo, opcional: `READ_CACHE_TTL`, el TTL de la caché de borde en segundos (ver
 [LITERARY_WORK_DESIGN.md §8](LITERARY_WORK_DESIGN.md#8-estrategia-de-caché-de-borde)). Cada deploy
 reemplaza las variables del Worker por las que pasa el workflow, así que un valor cargado en el dashboard
-no sobrevive.
+no sobrevive. Los secrets, en cambio, se conservan: el deploy agrega o pisa los del archivo, y un secret que
+se borra en GitHub sigue cargado en el Worker hasta quitarlo con `wrangler secret delete`.
 
 El dataset sale del ambiente: `production` para producción, `staging` para staging y `development` para
 los previews.
 
 ## Operación
 
-| Tarea                                   | Cómo                                                                                                                                                                          |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Probar el bundle de Workers en local    | `pnpm build:cloudflare` y `pnpm exec wrangler dev --var APP_ENV:development`. Toma las variables de `.env`.                                                                   |
-| Probar el modo producción en local      | Igual, con `--var APP_ENV:production --local-protocol https`. Sin `https`, el redirect canónico manda todo a `https` porque `wrangler dev` presenta las requests como `http`. |
-| Desplegar a mano                        | Disparar `deploy.yml` con `workflow_dispatch` sobre `develop` o `master`.                                                                                                     |
-| Volver a la versión anterior            | `pnpm exec wrangler rollback` (o `--env staging`), o elegir la versión en el dashboard.                                                                                       |
-| Verificar la caché de borde             | En producción, dos `GET` seguidos a una página SSR: el segundo trae `cf-cache-status: HIT`.                                                                                   |
-| Usar `GET` al verificar rutas dinámicas | Responden 405 a `HEAD`; `curl -I` da un falso negativo.                                                                                                                       |
+| Tarea                                   | Cómo                                                                                                                                                                                   |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Probar el bundle de Workers en local    | `pnpm build:cloudflare` y `pnpm exec wrangler dev --var APP_ENV:development`. Toma las variables de `.env`.                                                                            |
+| Probar el modo producción en local      | Igual, con `--var APP_ENV:production --local-protocol https`. Sin `https`, el redirect canónico manda todo a `https` porque `wrangler dev` presenta las requests como `http`.          |
+| Desplegar a mano                        | Disparar `deploy.yml` con `workflow_dispatch` sobre `develop` o `master`.                                                                                                              |
+| Volver a la versión anterior            | `pnpm exec wrangler rollback` (o `--env staging`), o elegir la versión en el dashboard. Cada versión lleva sus secrets: volver a una sin el token de Sanity deja producción sin datos. |
+| Verificar la caché de borde             | En producción, dos `GET` seguidos a una página SSR: el segundo trae `cf-cache-status: HIT`.                                                                                            |
+| Usar `GET` al verificar rutas dinámicas | Responden 405 a `HEAD`; `curl -I` da un falso negativo.                                                                                                                                |
 
 ## Cutover
 
@@ -158,14 +178,19 @@ Orden para pasar el tráfico a Cloudflare sin cortes:
    Verificar `https://staging.cuentoneta.ar` con el checklist de abajo.
 5. Mergear el release a `master`: `deploy.yml` despliega producción. Borrar antes los registros de
    `www` y del dominio pelado. Verificar con el checklist.
-6. Si algo falla, volver los registros DNS a sus valores anteriores revierte el tráfico.
+6. Si algo falla, el tráfico se revierte en dos pasos:
+   1. quitar los custom domains del Worker (Settings → Domains & Routes), porque mientras existan Cloudflare
+      no deja crear registros con esos nombres;
+   2. volver a crear los registros DNS con sus valores anteriores.
 
 Checklist de verificación, siempre con `GET`:
 
-- `/api/author` devuelve JSON.
-- `/` y una obra (`/literary-work/<slug>`) traen `ng-server-context="ssr"`, título y canónica.
+- `/api/author` devuelve JSON **con autores**: un `[]` significa que el Worker no alcanza su dataset.
+- `/` y una obra (`/literary-work/<slug>`) responden 200 y traen `ng-server-context="ssr"`, título y canónica.
 - `/sitemap.xml` responde 200.
 - Un asset del build trae su `Cache-Control`.
 - `/dmca` responde 200, `/story/<slug>` responde 301 y una ruta inexistente responde 404.
-- En producción: sin `X-Robots-Tag`, con `CDN-Cache-Control`, y `https://cuentoneta.ar/` responde 308
-  a `https://www.cuentoneta.ar/`.
+- En producción: sin `X-Robots-Tag`, con `CDN-Cache-Control`, y `https://cuentoneta.ar/` y
+  `http://www.cuentoneta.ar/` redirigen a `https://www.cuentoneta.ar/` **después** de haber pedido esa
+  home, ya cacheada. `http://cuentoneta.ar/` también termina en `https://www.cuentoneta.ar/`, y
+  `https://cuentoneta.ar/literary-work/<slug>?utm_source=x` redirige a la misma ruta y query en `www`.
