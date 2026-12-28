@@ -86,7 +86,7 @@ jobs:
             cat "$RUNNER_TEMP/preview.json" >&2
             exit 1
           fi
-          url=$(grep -oE 'https://[^"]+\.workers\.dev' "$RUNNER_TEMP/preview.json" | head -n 1)
+          url=$(grep -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/preview.json" | head -n 1)
           if [ -z "$url" ]; then
             echo "::error::wrangler no devolvió la URL del preview." >&2
             cat "$RUNNER_TEMP/preview.json" >&2
