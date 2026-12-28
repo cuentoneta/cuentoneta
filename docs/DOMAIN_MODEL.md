@@ -922,9 +922,11 @@ La arquitectura de La Cuentoneta sigue un modelo de capas explícito:
 - `modules/*/` - Servicios de negocio (capa de aplicación/dominio)
 - `_queries/` - Consultas GROQ (capa de infraestructura)
 - `_utils/functions.ts` - Mapeo (capa anti-corrupción)
-- `_helpers/sanity.ts` - Cliente Sanity (capa de infraestructura)
+- `_helpers/sanity-connector.ts` - Cliente Sanity (capa de infraestructura)
 
 ---
+
+## Referencias
 
 ### Conceptos Clave
 
