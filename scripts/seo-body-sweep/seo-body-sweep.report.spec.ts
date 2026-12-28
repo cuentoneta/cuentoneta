@@ -18,14 +18,14 @@ function reportOf(emptyPaths: string[], unmeasured: { path: string; reason: stri
 describe('buildReport', () => {
 	it('separa vacías de no medidas y cuenta lo barrido', () => {
 		const results: PageResult[] = [
-			{ path: '/story/ok', outcome: { kind: 'ok' } },
+			{ path: '/literary-work/ok', outcome: { kind: 'ok' } },
 			{ path: '/author/b', outcome: { kind: 'empty', violations: [] } },
 			{ path: '/author/a', outcome: { kind: 'empty', violations: [] } },
-			{ path: '/story/caida', outcome: { kind: 'unmeasured', reason: 'HTTP 503' } },
+			{ path: '/literary-work/caida', outcome: { kind: 'unmeasured', reason: 'HTTP 503' } },
 		];
 		expect(buildReport(results)).toEqual({
 			emptyPaths: ['/author/a', '/author/b'],
-			unmeasured: [{ path: '/story/caida', reason: 'HTTP 503' }],
+			unmeasured: [{ path: '/literary-work/caida', reason: 'HTTP 503' }],
 			scanned: 4,
 		});
 	});
@@ -47,9 +47,9 @@ describe('fingerprint', () => {
 
 describe('groupByPrefix', () => {
 	it('agrupa por tipo de página y ordena por cantidad', () => {
-		expect(groupByPrefix(['/author/a', '/story/x', '/author/b', '/author/c'])).toEqual([
+		expect(groupByPrefix(['/author/a', '/literary-work/x', '/author/b', '/author/c'])).toEqual([
 			{ prefix: '/author', paths: ['/author/a', '/author/b', '/author/c'] },
-			{ prefix: '/story', paths: ['/story/x'] },
+			{ prefix: '/literary-work', paths: ['/literary-work/x'] },
 		]);
 	});
 });
@@ -103,8 +103,8 @@ describe('decideAction', () => {
 
 describe('previouslyReportedPaths', () => {
 	it('recupera las rutas de la huella del cuerpo', () => {
-		const body = formatReportBody(reportOf(['/author/a', '/story/x']));
-		expect(previouslyReportedPaths(body)).toEqual(['/author/a', '/story/x']);
+		const body = formatReportBody(reportOf(['/author/a', '/literary-work/x']));
+		expect(previouslyReportedPaths(body)).toEqual(['/author/a', '/literary-work/x']);
 	});
 
 	it('devuelve vacío ante un cuerpo sin huella', () => {
@@ -114,8 +114,8 @@ describe('previouslyReportedPaths', () => {
 
 describe('formatReportBody', () => {
 	it('lista las no medidas sin contarlas como vacías', () => {
-		const body = formatReportBody(reportOf(['/author/a'], [{ path: '/story/x', reason: 'HTTP 503' }]));
-		expect(body).toContain('/story/x');
+		const body = formatReportBody(reportOf(['/author/a'], [{ path: '/literary-work/x', reason: 'HTTP 503' }]));
+		expect(body).toContain('/literary-work/x');
 		expect(body).toContain('**No** cuentan como páginas sin contenido');
 		expect(body).toContain(`${'<!-- huella:'} ${fingerprint(['/author/a'])} -->`);
 	});
@@ -131,15 +131,15 @@ describe('formatConsoleReport', () => {
 	});
 
 	it('lista las rutas cuando son pocas: de un puñado se quiere ir a mirarlas', () => {
-		const line = formatConsoleReport(reportOf(['/author/a', '/story/x']));
+		const line = formatConsoleReport(reportOf(['/author/a', '/literary-work/x']));
 		expect(line).toContain('2 sin contenido');
 		expect(line).toContain('/author/a');
-		expect(line).toContain('/story/x');
+		expect(line).toContain('/literary-work/x');
 	});
 
 	it('desglosa por tipo cuando son demasiadas para listar', () => {
 		const many = Array.from({ length: 12 }, (_, index) => `/author/a${index}`);
-		const line = formatConsoleReport(reportOf([...many, '/story/x']));
+		const line = formatConsoleReport(reportOf([...many, '/literary-work/x']));
 		expect(line).toContain('13 sin contenido');
 		expect(line).toContain('/author — 12');
 		expect(line).not.toContain('/author/a0\n');

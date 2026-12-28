@@ -11,7 +11,7 @@ import { classify, type ClassifiedRow, type DiffBaseline, type InspectionSnapsho
 const CHECKED_AT = '2026-08-17T07:23:00Z';
 
 function row(overrides: Partial<InspectionSnapshot> = {}): ClassifiedRow {
-	return classify({ url: 'https://www.cuentoneta.ar/story/a-la-deriva', ...overrides });
+	return classify({ url: 'https://www.cuentoneta.ar/literary-work/a-la-deriva', ...overrides });
 }
 
 const indexed = (url: string) => row({ url, verdict: 'PASS', lastCrawlTime: '2026-08-10T00:00:00Z' });

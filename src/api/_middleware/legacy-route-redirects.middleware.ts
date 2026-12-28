@@ -11,6 +11,8 @@ import type { BlankEnv } from 'hono/types';
  * resto de esta carpeta.
  *
  * Los destinos van como literales porque `src/api/**` no importa `AppRoutes`, que es del frontend.
+ *
+ * La tabla de rutas viejas y sus destinos está en `docs/LEGACY_ROUTES.md`.
  */
 
 /**

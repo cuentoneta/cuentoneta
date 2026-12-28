@@ -4,7 +4,7 @@ export const contentCampaignMock: ContentCampaign[] = [
 	{
 		title: 'Diez tapas, una sola obra',
 		slug: 'coleccion-completa-onoff',
-		url: '../author/francois-onoff',
+		url: '/author/francois-onoff',
 		contents: {
 			xs: {
 				imageUrl: onoffImageAssets.coleccionCompletaBannerMobile.path,
@@ -21,7 +21,7 @@ export const contentCampaignMock: ContentCampaign[] = [
 	{
 		title: 'El palacio de las nueve fronteras',
 		slug: 'el-palacio-de-las-nueve-fronteras',
-		url: '../story/el-palacio-de-las-nueve-fronteras',
+		url: '/literary-work/el-palacio-de-las-nueve-fronteras',
 		contents: {
 			xs: {
 				imageUrl: onoffImageAssets.elPalacioBannerMobile.path,

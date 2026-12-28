@@ -165,10 +165,12 @@ describe('markdownToSanitizedHtml', () => {
 	});
 
 	it('preserves legitimate external and relative links', () => {
-		const html = markdownToSanitizedHtml(createMarkdown('[externo](https://example.com) y [interno](/story/algo)'));
+		const html = markdownToSanitizedHtml(
+			createMarkdown('[externo](https://example.com) y [interno](/literary-work/algo)'),
+		);
 
 		expect(html).toContain('href="https://example.com"');
-		expect(html).toContain('href="/story/algo"');
+		expect(html).toContain('href="/literary-work/algo"');
 	});
 
 	it('enriches Sanity CDN images with dimensions, srcset and loading hints', () => {
