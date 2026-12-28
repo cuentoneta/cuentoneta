@@ -86,7 +86,7 @@ El documento `rotatingContent` está diseñado para ser **extensible**. La estru
 
 ### Frecuencia de Ejecución
 
-El cron job que actualiza el contenido rotativo se ejecuta de manera diaria a las 02:15 UTC (23:15 GMT -3 del día anterior, horario de Buenos Aires, Argentina), agendado por `.github/workflows/update-most-read.yml`, que corre `pnpm ops most-read:update` contra `production` con los secrets `SANITY_AUTH_TOKEN`, `CLARITY_TOKEN` y `CLARITY_PROJECT_ID`. Un disparo manual del workflow o el mismo comando a mano también escriben.
+El cron job que actualiza el contenido rotativo se ejecuta de manera diaria a las 02:15 UTC (23:15 GMT -3 del día anterior, horario de Buenos Aires, Argentina), agendado por `.github/workflows/update-most-read.yml`, que corre `pnpm ops most-read:update` contra `production` con los secrets `SANITY_WRITE_TOKEN` (rol Editor, ver [Tokens de Sanity](./CLOUDFLARE.md#tokens-de-sanity)), `CLARITY_TOKEN` y `CLARITY_PROJECT_ID`. Un disparo manual del workflow o el mismo comando a mano también escriben.
 
 ---
 
@@ -185,7 +185,7 @@ La función `addNextWeeksLandingPageContent(weeksInTheFuture)` ejecuta el siguie
 
 ### Frecuencia de Ejecución
 
-La definición para la ejecución de este cronjob se encuentra en el workflow `.github/workflows/add-next-weeks-landing-page-content.yml`, que corre `pnpm ops landing-pages:add-next-weeks` contra `production` con el secret `SANITY_AUTH_TOKEN`:
+La definición para la ejecución de este cronjob se encuentra en el workflow `.github/workflows/add-next-weeks-landing-page-content.yml`, que corre `pnpm ops landing-pages:add-next-weeks` contra `production` con el secret `SANITY_WRITE_TOKEN` (rol Editor, ver [Tokens de Sanity](./CLOUDFLARE.md#tokens-de-sanity)):
 
 - **Frecuencia**: Semanalmente
 - **Día y hora**: Sábados a las 15:17 UTC (12:17 GMT -3). Es el primer paso de la cadena semanal de actualización y sincronización de contenido: al terminar la corrida programada arranca el sync de datasets (`.github/workflows/sync-datasets.yml`, por `workflow_run`, sin cron propio), para que `staging` y `development` repliquen ya la semana que empieza el lunes. El orden lo garantiza el encadenado, no el reloj: GitHub demora los `schedule` por horas

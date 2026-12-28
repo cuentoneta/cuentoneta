@@ -149,17 +149,15 @@ escritura, y esas personas ya pueden mergear a `develop`.
 
 Secrets del repo, compartidos por los tres:
 
-| Secret                                | Uso                                                                   |
-| ------------------------------------- | --------------------------------------------------------------------- |
-| `CLARITY_PROJECT_ID`, `CLARITY_TOKEN` | Secrets del Worker: API de Clarity.                                   |
-| `SANITY_STUDIO_PROJECT_ID`            | Opcional; si falta se usa el proyecto público.                        |
-| `SANITY_READ_TOKEN`                   | Token de Sanity de solo lectura (rol Viewer); solo lo usa producción. |
+| Secret                                | Uso                                                                                                                           |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `CLARITY_PROJECT_ID`, `CLARITY_TOKEN` | Secrets del Worker: API de Clarity.                                                                                           |
+| `SANITY_STUDIO_PROJECT_ID`            | Opcional; si falta se usa el proyecto público.                                                                                |
+| `SANITY_READ_TOKEN`                   | Token de Sanity de solo lectura (rol Viewer); en el deploy solo lo usa producción. Ver [Tokens de Sanity](#tokens-de-sanity). |
 
 El deploy de producción sube `SANITY_READ_TOKEN` al Worker como `SANITY_STUDIO_TOKEN`, la variable que lee
-el código. El secret se nombra por su rol y no por el dataset: salvo con roles personalizados, un token de
-Sanity alcanza todos los datasets del proyecto. El dataset `production` es **privado**: sin token, el
-Worker lo lee vacío y el sitio se queda sin contenido. `staging` y `development` son públicos, así que
-staging y los previews no llevan token. Por eso un preview o staging en verde no prueban que producción lea
+el código. El dataset `production` es **privado**: sin token, el Worker lo lee vacío y el sitio se queda
+sin contenido. `staging` y `development` son públicos, así que staging y los previews no llevan token. Por eso un preview o staging en verde no prueban que producción lea
 sus datos. Antes de buildear, el deploy de producción consulta `production` con el secret y falla si no
 obtiene autores: así cubre tanto el secret ausente como el inválido.
 
@@ -175,6 +173,33 @@ se borra en GitHub sigue cargado en el Worker hasta quitarlo con `wrangler secre
 
 El dataset sale del ambiente: `production` para producción, `staging` para staging y `development` para
 los previews.
+
+### Tokens de Sanity
+
+El código lee una sola variable, `SANITY_STUDIO_TOKEN`, y cada workflow decide qué credencial le pasa: la
+mapea explícita en su bloque `env:` desde el secret del rol que su tarea necesita. Ningún secret del repo
+se llama `SANITY_STUDIO_TOKEN`.
+
+| Secret               | Rol en Sanity | Workflows                                                                                      |
+| -------------------- | ------------- | ---------------------------------------------------------------------------------------------- |
+| `SANITY_READ_TOKEN`  | Viewer        | `deploy.yml` (Worker de producción), `required-fields-sweep.yml`, `field-shape-sweep.yml`      |
+| `SANITY_WRITE_TOKEN` | Editor        | `update-most-read.yml`, `add-next-weeks-landing-page-content.yml`, `backfill-reading-time.yml` |
+| `SANITY_AUTH_TOKEN`  | Administrator | `release.yml` (deploy del Studio), `sync-datasets.yml`                                         |
+
+- **El nombre dice el rol, no el dataset.** Salvo con roles personalizados, un token de Sanity alcanza
+  todos los datasets del proyecto. `SANITY_AUTH_TOKEN` es la excepción al patrón: conserva el nombre que
+  lee el CLI de Sanity, que lo toma directo del entorno sin pasar por `SANITY_STUDIO_TOKEN`.
+- **Cada workflow usa el de menor rol que le alcanza.** Lo que solo lee `production` usa Viewer, el mínimo
+  que lo lee porque es privado; lo que escribe documentos usa Editor; solo lo que despliega el Studio o
+  administra datasets usa Administrator.
+- **Lo que lee un dataset público no lleva token.** `staging` y `development` son públicos: CI, los
+  previews y staging corren sin credencial de Sanity.
+- **Un token sin alcance no falla: devuelve cero documentos.** Por eso el paso `Check Sanity token` de
+  `deploy.yml` exige autores, y los barridos abortan ante un dataset vacío.
+
+`scripts/workflow-sanity-tokens.spec.ts` fija la tabla: falla si un workflow referencia un token distinto
+del de su rol, o si uno que no figura en ella referencia alguno. Un workflow nuevo que necesite Sanity se
+suma a la tabla del spec y a la de arriba.
 
 ## Operación
 
