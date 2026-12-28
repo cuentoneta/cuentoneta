@@ -84,15 +84,18 @@ el despliegue tal como está armado:
   sobre el mismo Worker y quedaría el último en terminar.
 - **Variables borradas.** Corre `wrangler deploy` sin los `--var` de `deploy.yml`, y `wrangler.jsonc` no
   declara variables: el Worker quedaría sin `APP_ENV`, `SANITY_STUDIO_PROJECT_ID`, `SANITY_STUDIO_DATASET`
-  ni `READ_CACHE_TTL`. Sin `APP_ENV`, producción sale con `noindex` y canónica relativa.
+  ni `READ_CACHE_TTL`: la API no podría leer Sanity y producción respondería con `X-Robots-Tag: noindex`.
 - **Configuración fuera del repo.** Las variables de build (`APP_ENV`, Clarity) y los secrets tendrían que
-  cargarse en el dashboard, en vez de salir versionados del workflow.
+  cargarse en el dashboard, en vez de salir versionados del workflow. Sin `APP_ENV` en el build, el HTML
+  sale además con `noindex` y canónica relativa.
 - **Sin la verificación del token.** Se pierde el paso de `deploy.yml` que, antes de buildear producción,
   comprueba que `SANITY_READ_TOKEN` lea el dataset privado.
 
 Por eso el pipeline sigue en GitHub Actions y la identidad de Cloudflare va por nombre: el job del preview
 figura como `Cloudflare preview` en los checks del PR, y su URL queda en un comentario del PR que se
-actualiza en cada push.
+actualiza en cada deploy exitoso. Conectarla solo como check, sin desplegar, tampoco conviene: duplicaría
+el build de CI únicamente para cambiarle el nombre al check, y sumaría configuración en el dashboard fuera
+del repo.
 
 ## Limitación conocida: el endpoint de OG en Workers
 
