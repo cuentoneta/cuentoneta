@@ -103,7 +103,7 @@ jobs:
           body: |
             **Preview de Cloudflare:** ${{ steps.preview.outputs.url }}
 
-            Desplegado desde ${{ github.event.pull_request.head.sha }}.
+            Corresponde a ${{ github.event.pull_request.head.sha }}, fusionado con la base del PR.
 
   delete-preview:
     name: Cloudflare preview cleanup
