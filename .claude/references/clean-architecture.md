@@ -119,10 +119,9 @@ El **archivo** sigue siendo `<dominio>.mock.ts` y la **factory** `provide<X>ApiM
 > intermedia.
 >
 > † Mismo patrón que la fila anterior, aplicado a `Collection`: puerto, adaptador de Sanity con la ACL
-> en privados, y doble en memoria. Se distingue con otra marca porque es un agregado con contrato
-> propio. El adaptador expone dos lecturas —la colección por slug, que
-> transporta sus obras, y el catálogo, que devuelve teasers— y levanta un error propio ante datos que
-> no permiten construir el agregado, distinto del de "no encontrado".
+> en privados, y doble en memoria. Se distingue con otra marca por lo que expone: dos lecturas —la
+> colección por slug, que transporta sus obras, y el catálogo, que devuelve teasers— y un error propio
+> ante datos que no permiten construir el agregado, distinto del de "no encontrado".
 >
 > ‡ Mismo patrón otra vez, aplicado a `content` (la landing page y el contenido rotativo). Se
 > distingue con su propia marca porque, además de tener la ACL en privados, es el único de los tres
