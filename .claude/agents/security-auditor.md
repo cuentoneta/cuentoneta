@@ -61,7 +61,7 @@ Contrato contra el que se audita (allow-list, variantes, reglas de bypass): `doc
 - [ ] Todo uso de `bypassSecurityTrustHtml` / `bypassSecurityTrustResourceUrl` (los componentes de la tabla de render de `docs/MARKDOWN_PIPELINE.md` y `spotify-podcast-episode-widget.ts`) está justificado y la fuente del HTML/URL es confiable (contenido del CMS controlado por editores, no input arbitrario de usuario)
 - [ ] El contenido en Markdown se renderiza a través del pipeline (`createMarkdown` → `markdownToSanitizedHtml`), no inyectado crudo como `innerHTML` sin pasar por el sanitizador
 - [ ] No hay `eval()`, `Function()` ni ejecución dinámica de código
-- [ ] Cualquier dato del CMS que termine en el DOM como HTML pasa por el pipe de sanitización o el pipeline de Markdown
+- [ ] Cualquier dato del CMS que termine en el DOM como HTML pasa por el pipeline de Markdown
 
 ### Validación de inputs (Warning)
 
