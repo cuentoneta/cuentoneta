@@ -272,7 +272,7 @@ describe('updateMostReadLiteraryWorks', () => {
 	});
 
 	// La lista es un ranking: el orden lo define Clarity, y la query que resuelve los identificadores
-	// filtra por pertenencia y devuelve en orden de documento. Se pide al revés del orden de
+	// filtra por pertenencia y devuelve ordenado por título. Se pide al revés del orden de
 	// almacenamiento justamente para que una implementación que no reordene no pueda pasar.
 	it('preserves the ranking order of the metrics, not the storage order', async () => {
 		const ranked = [...onoffLiteraryWorkNavigationTeasersWithAuthorsMock].reverse().slice(0, 3);

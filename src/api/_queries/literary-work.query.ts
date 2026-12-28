@@ -167,8 +167,8 @@ export const readingTimeBackfillCandidatesQuery = defineQuery(`
 //
 // `$author == null` cubre la llamada sin filtro; con filtro se recorre `authors[]` porque una obra
 // admite varios, así que la condición es de inclusión en un conjunto y no una igualdad. `$slugs` sigue
-// la misma forma y devuelve en orden de documento, así que un consumidor que pase un lote ordenado
-// repone el orden por su cuenta.
+// la misma forma, y el resultado sale ordenado por título y no en el orden del lote: un consumidor que
+// pase un lote ordenado repone el orden por su cuenta.
 //
 // La proyección repite literal la que `collectionBySlugQuery` usa para las obras de una colección
 // —`defineQuery` exige literales para que el typegen las lea, así que no se puede extraer—, incluido

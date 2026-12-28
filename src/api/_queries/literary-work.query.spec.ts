@@ -67,10 +67,10 @@ describe('literaryWorkTeasers', () => {
 		expect(openingSection.body.startsWith(excerpt.body)).toBe(true);
 	});
 
-	// El lote se pide desordenado a propósito: el filtro es de pertenencia y entrega en orden de
-	// documento, así que una implementación que devolviera el orden pedido no podría pasar. Quien
+	// El lote se pide desordenado a propósito: el filtro es de pertenencia y el resultado sale ordenado
+	// por título, así que una implementación que devolviera el orden pedido no podría pasar. Quien
 	// necesite ese orden lo repone del lado del consumidor.
-	it('should return the batch of works in document order, not in the order asked for', async () => {
+	it('should return the batch of works in title order, not in the order asked for', async () => {
 		const catalog = await run(literaryWorkTeasers, dataset, { author: null, slugs: null });
 		const [first, , third] = catalog;
 

@@ -334,8 +334,8 @@ describe('SanityContentRepository.fetchLatestLandingPageReferences', () => {
 });
 
 describe('SanityContentRepository.updateMostReadLiteraryWorks', () => {
-	// El content lake devuelve en orden de documento, así que el doble responde al revés del orden
-	// pedido: una implementación que escribiera lo que la query devolvió no podría pasar.
+	// La query no devuelve en el orden pedido, así que el doble responde al revés de ese orden: una
+	// implementación que escribiera lo que la query devolvió no podría pasar.
 	const storedOutOfOrder = [
 		{ _id: 'work-tercera', slug: 'tercera' },
 		{ _id: 'work-primera', slug: 'primera' },
