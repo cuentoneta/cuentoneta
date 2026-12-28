@@ -195,7 +195,7 @@ interface LiteraryWork {
 
 	// Metadatos
 	totalReadingTime: ReadingTime; // Derivado: suma de los readingTime de sus secciones
-	sectionCount: number; // Derivado: total real de secciones (en proyecciones parciales puede superar a content.length)
+	sectionCount: number; // Derivado: total real de secciones (en la vista completa, content.length)
 	badLanguage?: boolean; // Advertencia de lenguaje explícito
 	originalPublication: string; // Atribución/publicación original
 	publishedAt: IsoDateTime; // Fecha ISO de publicación en la plataforma
@@ -238,8 +238,8 @@ interface AttributedText {
 - El `title` no puede estar vacío
 - La obra debe tener al menos una sección de contenido
 - `totalReadingTime` es la suma de los `readingTime` de sus secciones (derivado en la factory); a nivel schema es un campo editable/persistido que el backend materializa (ver [Tiempo de lectura](#tiempo-de-lectura))
-- `sectionCount` es el número real de secciones (derivado en la factory; en proyecciones parciales lo provee el mapper)
-- Las posiciones de sección son contiguas desde 0 en el agregado completo (`content[i].position === i`); las proyecciones parciales conservan el `position` de origen
+- `sectionCount` es el número real de secciones (derivado en la factory; en las vistas que no transportan secciones lo provee la query)
+- Las posiciones de sección son contiguas desde 0 en el agregado completo (`content[i].position === i`)
 - `authors` exige al menos un autor (1..N) — la **obra anónima** referencia explícitamente al author "Anónimo" (slug `anonimo`, valor bien conocido del dominio; policy `isAnonymous` compara por slug, nunca por `_id`; ver [Autoría y obra anónima](#autoría-y-obra-anónima))
 - `resources` nunca contiene un ítem con `url` ausente o vacía (ver [Resource](#resource-recurso-externo))
 
