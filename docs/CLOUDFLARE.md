@@ -197,9 +197,11 @@ se llama `SANITY_STUDIO_TOKEN`.
 - **Un token sin alcance no falla: devuelve cero documentos.** Por eso el paso `Check Sanity token` de
   `deploy.yml` exige autores, y los barridos abortan ante un dataset vacío.
 
-`scripts/workflow-sanity-tokens.spec.ts` fija la tabla: falla si un workflow referencia un token distinto
-del de su rol, o si uno que no figura en ella referencia alguno. Un workflow nuevo que necesite Sanity se
-suma a la tabla del spec y a la de arriba.
+`scripts/workflow-sanity-tokens.spec.ts` fija la tabla sobre los workflows y las acciones locales de
+`.github/actions/`: falla si uno lee un secret de Sanity distinto del de su rol, si uno que no figura en
+ella lee alguno, o si alguno expone todos los secrets a la vez (`secrets: inherit`, `toJSON(secrets)`). El
+único secret `SANITY_*` exento es `SANITY_STUDIO_PROJECT_ID`, que no da acceso a nada. Un workflow nuevo
+que necesite Sanity se suma a la tabla del spec y a la de arriba.
 
 ## Operación
 
