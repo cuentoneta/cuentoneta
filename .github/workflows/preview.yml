@@ -46,6 +46,8 @@ jobs:
       - name: Checkout
         if: steps.credentials.outputs.configured == 'true'
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup workspace
         if: steps.credentials.outputs.configured == 'true'
@@ -126,6 +128,8 @@ jobs:
       - name: Checkout
         if: steps.credentials.outputs.configured == 'true'
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup workspace
         if: steps.credentials.outputs.configured == 'true'
