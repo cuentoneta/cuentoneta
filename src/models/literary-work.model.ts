@@ -16,8 +16,8 @@ interface LiteraryWorkBase {
 	readonly title: string;
 	readonly coverImage: string;
 	readonly totalReadingTime: ReadingTime;
-	// Total real de secciones de la obra: en los teasers lo cuenta la query y puede ser mayor que
-	// las secciones transportadas.
+	// Total real de secciones de la obra. En la vista completa coincide con content.length; las vistas
+	// que no transportan secciones (avance, navegación) lo reciben contado por la query.
 	readonly sectionCount: number;
 	readonly tags: readonly Tag[];
 }
