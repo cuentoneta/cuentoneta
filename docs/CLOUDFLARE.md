@@ -18,7 +18,7 @@ que corren sobre Node.
 | `src/cloudflare/`               | Adaptadores que solo usa el entry de Workers.                                                                                                                                         |
 | `wrangler.jsonc`                | Configuración del Worker.                                                                                                                                                             |
 | `.github/workflows/deploy.yml`  | Despliega `develop` → staging y `master` → producción.                                                                                                                                |
-| `.github/workflows/preview.yml` | Publica cada PR como un Preview y lo borra al cerrarlo.                                                                                                                               |
+| `.github/workflows/preview.yml` | Publica cada PR como un Preview, anuncia su URL en un comentario único del PR y lo borra al cerrarlo. En los checks del PR figura como `Cloudflare preview`.                          |
 
 ## Ambientes
 
@@ -36,7 +36,8 @@ que lleva solo producción (ver más abajo). El dominio pelado responde 308 a `w
 Solo hay dos Workers, y no se crean a mano: el primer `wrangler deploy` de cada ambiente crea el suyo
 con el nombre que sale de `wrangler.jsonc`, o el primer preview, en el caso de staging. Los previews son versiones del Worker de staging, no Workers
 propios. No hay que conectar el repo desde el dashboard ("Import a repository"): eso activa Workers
-Builds, que desplegaría cada push en paralelo con `deploy.yml`.
+Builds, que desplegaría cada push en paralelo con `deploy.yml` y sin sus variables (ver
+[Por qué no Workers Builds](#por-qué-no-workers-builds)).
 
 ## Elementos nativos de Cloudflare (obligatorios)
 
@@ -73,6 +74,28 @@ Builds, que desplegaría cada push en paralelo con `deploy.yml`.
 `process.env.NODE_ENV` lo fija wrangler al empaquetar: `production` en un deploy y `development` en
 `wrangler dev`. Por eso el `onError` de la app oculta el mensaje de error en un Worker desplegado sin
 configurar nada.
+
+### Por qué no Workers Builds
+
+Workers Builds, la integración Git nativa, publicaría su propio check en los PRs, pero conectarla rompe
+el despliegue tal como está armado:
+
+- **Deploy doble.** Despliega en cada push a la rama asignada, igual que `deploy.yml`: los dos publicarían
+  sobre el mismo Worker y quedaría el último en terminar.
+- **Variables borradas.** Corre `wrangler deploy` sin los `--var` de `deploy.yml`, y `wrangler.jsonc` no
+  declara variables: el Worker quedaría sin `APP_ENV`, `SANITY_STUDIO_PROJECT_ID`, `SANITY_STUDIO_DATASET`
+  ni `READ_CACHE_TTL`: la API no podría leer Sanity y producción respondería con `X-Robots-Tag: noindex`.
+- **Configuración fuera del repo.** Las variables de build (`APP_ENV`, Clarity) y los secrets tendrían que
+  cargarse en el dashboard, en vez de salir versionados del workflow. Sin `APP_ENV` en el build, el HTML
+  sale además con `noindex` y canónica relativa.
+- **Sin la verificación del token.** Se pierde el paso de `deploy.yml` que, antes de buildear producción,
+  comprueba que `SANITY_READ_TOKEN` lea el dataset privado.
+
+Por eso el pipeline sigue en GitHub Actions y la identidad de Cloudflare va por nombre: el job del preview
+figura como `Cloudflare preview` en los checks del PR, y su URL queda en un comentario del PR que se
+actualiza en cada deploy exitoso. Conectarla solo como check, sin desplegar, tampoco conviene: duplicaría
+el build de CI únicamente para cambiarle el nombre al check, y sumaría configuración en el dashboard fuera
+del repo.
 
 ## Limitación conocida: el endpoint de OG en Workers
 

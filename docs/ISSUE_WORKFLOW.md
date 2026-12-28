@@ -90,7 +90,7 @@ flowchart TD
 
     subgraph F6 ["Fase 6 · Ship"]
         direction TB
-        F6A["Verificar que los diez checks del borrador estén verdes"] --> F6B["Completar el cuerpo y marcar listo (gh pr ready)"]
+        F6A["Verificar que todos los checks del borrador estén verdes"] --> F6B["Completar el cuerpo y marcar listo (gh pr ready)"]
         F6B --> F6C["Escanear ítems fuera de alcance"]
         F6C --> F6D["Resumen final"]
     end

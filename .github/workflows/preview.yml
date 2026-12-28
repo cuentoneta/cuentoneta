@@ -1,8 +1,9 @@
 name: Preview
 
-# Despliega cada PR como un Preview del Worker de staging, con su propia URL de `workers.dev`, y lo borra
-# al cerrarse el PR. Los PRs de forks no reciben secrets, así que no tienen preview. Las credenciales de
-# Cloudflare las toma del environment `preview` (ver docs/CLOUDFLARE.md).
+# Despliega cada PR como un Preview del Worker de staging, con su propia URL de `workers.dev` anunciada en
+# un comentario del PR, y lo borra al cerrarse el PR. Los PRs de forks no reciben secrets, así que no
+# tienen preview. Las credenciales de Cloudflare las toma del environment `preview` (ver
+# docs/CLOUDFLARE.md).
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
@@ -16,10 +17,12 @@ env:
 
 jobs:
   deploy-preview:
+    name: Cloudflare preview
     if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: write
     environment:
       name: preview
       url: ${{ steps.preview.outputs.url }}
@@ -44,6 +47,8 @@ jobs:
       - name: Checkout
         if: steps.credentials.outputs.configured == 'true'
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup workspace
         if: steps.credentials.outputs.configured == 'true'
@@ -82,7 +87,7 @@ jobs:
             cat "$RUNNER_TEMP/preview.json" >&2
             exit 1
           fi
-          url=$(grep -oE 'https://[^"]+\.workers\.dev' "$RUNNER_TEMP/preview.json" | head -n 1)
+          url=$(grep -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/preview.json" | head -n 1)
           if [ -z "$url" ]; then
             echo "::error::wrangler no devolvió la URL del preview." >&2
             cat "$RUNNER_TEMP/preview.json" >&2
@@ -94,11 +99,22 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
+      - name: Comment preview URL
+        if: steps.credentials.outputs.configured == 'true'
+        uses: ./.github/actions/preview-comment
+        with:
+          body: |
+            **Preview de Cloudflare:** ${{ steps.preview.outputs.url }}
+
+            Corresponde a ${{ github.event.pull_request.head.sha }}, fusionado con la base del PR.
+
   delete-preview:
+    name: Cloudflare preview cleanup
     if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: write
     environment: preview
     steps:
       - name: Check Cloudflare credentials
@@ -113,6 +129,8 @@ jobs:
       - name: Checkout
         if: steps.credentials.outputs.configured == 'true'
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup workspace
         if: steps.credentials.outputs.configured == 'true'
@@ -124,3 +142,10 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Mark preview as deleted
+        if: steps.credentials.outputs.configured == 'true'
+        uses: ./.github/actions/preview-comment
+        with:
+          create: 'false'
+          body: '**Preview de Cloudflare:** eliminado al cerrar el PR.'
