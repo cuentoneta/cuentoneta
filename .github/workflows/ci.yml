@@ -136,7 +136,6 @@ jobs:
           SEO_INDEXABLE: 'true'
           SANITY_STUDIO_DATASET: staging
           SANITY_STUDIO_PROJECT_ID: ${{ secrets.SANITY_STUDIO_PROJECT_ID || 's4dbqkc5' }}
-          SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_STUDIO_TOKEN }}
           CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
           CLARITY_PROJECT_ID: ${{ secrets.CLARITY_PROJECT_ID }}
 
@@ -189,13 +188,12 @@ jobs:
       - name: Run build
         run: pnpm build
         env:
-          # Sanity / terceros. En PRs de forks los secrets llegan vacíos: para projectId/dataset
-          # (públicos, ya son los defaults de set-environment.ts) caemos a esos valores para que el
-          # build compile contra el dataset público de desarrollo. El token y los de terceros quedan
-          # vacíos a propósito — no se exponen credenciales reales a un fork.
-          SANITY_STUDIO_DATASET: ${{ secrets.SANITY_STUDIO_DATASET || 'development' }}
+          # El build no consulta Sanity —solo prerenderiza rutas estáticas—, así que corre contra el
+          # dataset público de desarrollo y sin token, igual en un PR propio que en uno de un fork.
+          # En un fork los secrets llegan vacíos: el projectId cae al default de set-environment.ts y
+          # los de terceros quedan vacíos.
+          SANITY_STUDIO_DATASET: development
           SANITY_STUDIO_PROJECT_ID: ${{ secrets.SANITY_STUDIO_PROJECT_ID || 's4dbqkc5' }}
-          SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_STUDIO_TOKEN }}
           CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
           CLARITY_PROJECT_ID: ${{ secrets.CLARITY_PROJECT_ID }}
 
@@ -249,14 +247,15 @@ jobs:
       # `sanity build` (bundler Vite/Rollup) es el gate autoritativo del *bundling* del Studio: Babel
       # transpila sin chequear tipos, así que cubre una capa distinta de la del step de type-check.
       # `--ignore-scripts` en el install saltea el postinstall que genera cms/.env (set-environment.ts),
-      # así que las vars que lee sanity.cli.ts se pasan acá explícitas, con fallback a los valores
-      # públicos por defecto (s4dbqkc5/development) para que corra igual en PRs de forks sin secrets.
+      # así que las vars que lee sanity.cli.ts se pasan acá explícitas: el dataset público de
+      # desarrollo, y el projectId con fallback al público por defecto para que corra igual en PRs de
+      # forks sin secrets.
       - name: Build Sanity Studio
         working-directory: cms
         run: pnpm exec sanity build
         env:
           SANITY_STUDIO_PROJECT_ID: ${{ secrets.SANITY_STUDIO_PROJECT_ID || 's4dbqkc5' }}
-          SANITY_STUDIO_DATASET: ${{ secrets.SANITY_STUDIO_DATASET || 'development' }}
+          SANITY_STUDIO_DATASET: development
           # El CLI de Sanity corre desatendido cuando CI=true (Actions ya lo setea;
           # explícito por robustez, mismo patrón que el job deploy-studio de release.yml).
           CI: 'true'
