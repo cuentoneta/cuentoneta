@@ -230,7 +230,7 @@ interface AttributedText {
 
 `AttributedText` nombra la **forma** —un bloque de texto con atribución opcional— y no un rol: la comparten el epígrafe de una sección (cita a un tercero) y `editorialNote` de `LiteraryWork` (comentario de la redacción, no cita a nadie; en el dominio es un `SanitizedHtml` plano, no un `AttributedText`, y el frontend lo adapta al construir el binding del componente que lo renderiza). No está brandeado: su factory `createAttributedText` es composición pura sin invariante propia, la sostienen los `SanitizedHtml` de sus campos.
 
-`editorialNote` es opcional y no suma ninguna invariante a `createLiteraryWork`: su ausencia es un estado válido del agregado, que se expresa como campo ausente y nunca como un string vacío. Vive solo en la vista completa: las tarjetas de listado y la navegación no lo muestran ni deben transportarlo.
+`editorialNote` es opcional y no suma ninguna invariante a `createLiteraryWork`: su ausencia es un estado válido del agregado, que se expresa como campo ausente y nunca como un string vacío.
 
 **Invariantes de Negocio (hechas cumplir por `createLiteraryWork`, que lanza ante una violación; la de `resources` la sostiene el mapeo):**
 
