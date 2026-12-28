@@ -33,7 +33,7 @@ Antes de auditar, leé estas referencias para tener el contexto completo. Cargal
 1. **Identificar cambios** — Usá `git diff develop...HEAD` para ver todo lo modificado en la rama
 2. **Escanear secrets** — Buscar tokens de Sanity/Clarity, API keys o connection strings hardcodeados; verificar que solo se accedan vía `process.env[...]`
 3. **Inyección en GROQ** — Confirmar que toda query parametriza sus inputs (`client.fetch(query, { ... })`), sin interpolación de strings de usuario dentro de la query
-4. **XSS / sanitización de HTML** — Revisar todo uso de `bypassSecurityTrust*` (pipe `bypass-html-sanitizer` y widgets) y el pipeline Markdown → `SanitizedHtml`
+4. **XSS / sanitización de HTML** — Revisar todo uso de `bypassSecurityTrust*` (los componentes dueños de un `[innerHTML]` del pipeline y el widget de Spotify) y el pipeline Markdown → `SanitizedHtml`
 5. **Validación de inputs** — Verificar que los path/query params de cada controller Hono se validen con `zValidator` (zod) antes de llegar al service
 6. **SSRF / fetch externo** — Revisar URLs construidas a partir de datos del CMS que terminen en `<iframe>`, `fetch()` o `bypassSecurityTrustResourceUrl` (widget de Spotify)
 7. **Dependencias** — Paquetes con CVEs conocidos (`pnpm audit`)
@@ -58,7 +58,7 @@ Antes de auditar, leé estas referencias para tener el contexto completo. Cargal
 
 Contrato contra el que se audita (allow-list, variantes, reglas de bypass): `docs/MARKDOWN_PIPELINE.md`.
 
-- [ ] Todo uso de `bypassSecurityTrustHtml` / `bypassSecurityTrustResourceUrl` (p. ej. `bypass-html-sanitizer.pipe.ts`, `spotify-podcast-episode-widget.ts`) está justificado y la fuente del HTML/URL es confiable (contenido del CMS controlado por editores, no input arbitrario de usuario)
+- [ ] Todo uso de `bypassSecurityTrustHtml` / `bypassSecurityTrustResourceUrl` (los componentes de la tabla de render de `docs/MARKDOWN_PIPELINE.md` y `spotify-podcast-episode-widget.ts`) está justificado y la fuente del HTML/URL es confiable (contenido del CMS controlado por editores, no input arbitrario de usuario)
 - [ ] El contenido en Markdown se renderiza a través del pipeline (`createMarkdown` → `markdownToSanitizedHtml`), no inyectado crudo como `innerHTML` sin pasar por el sanitizador
 - [ ] No hay `eval()`, `Function()` ni ejecución dinámica de código
 - [ ] Cualquier dato del CMS que termine en el DOM como HTML pasa por el pipe de sanitización o el pipeline de Markdown
