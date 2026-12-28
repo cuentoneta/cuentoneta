@@ -2,9 +2,9 @@ name: Preview comment
 description: Crea o actualiza el comentario único del PR con el estado de su preview de Cloudflare.
 
 # El comentario se reconoce por un marcador al comienzo del cuerpo y por su autor, el bot de Actions:
-# un comentario humano que cite el marcador no se adopta. El marcador se define solo acá para que los
-# dos jobs que escriben el comentario no dejen de encontrar el del otro, que es como se terminaría con
-# un comentario por push en lugar de uno por PR.
+# un comentario humano que cite el marcador no se adopta. El marcador se define solo acá porque los dos
+# jobs tienen que compartirlo: si divergieran, el cleanup no encontraría el comentario del deploy y el PR
+# cerrado seguiría anunciando una URL que ya no existe.
 
 inputs:
   body:
@@ -28,8 +28,10 @@ runs:
       run: |
         marker='<!-- cloudflare-preview -->'
         full="$marker"$'\n'"$BODY"
-        id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
-          --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+        # Sin `head`: bajo `pipefail`, cerrar la tubería antes de que `gh` termine de paginar corta el paso.
+        ids=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+          --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")
+        id=${ids%%$'\n'*}
         if [ -n "$id" ]; then
           gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$full" > /dev/null
         elif [ "$CREATE" = 'true' ]; then
