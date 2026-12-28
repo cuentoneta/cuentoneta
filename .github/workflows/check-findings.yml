@@ -4,7 +4,8 @@
 # Vive aparte de `ci.yml` por el tipo `edited`. Editar el cuerpo de un PR emite `pull_request.edited`,
 # que no está entre los tipos por defecto; sin declararlo, corregir el cuerpo no re-evalúa el check y el
 # gate queda rojo de forma permanente. Los tipos se declaran por workflow, así que sumarlo a `ci.yml`
-# haría re-correr los diez gates —build, e2e, storybook— cada vez que alguien edita una descripción.
+# haría re-correr todos los gates requeridos de `ci.yml` —build, e2e, storybook— cada vez que alguien
+# edita una descripción.
 #
 # Usa `pull_request` y no `pull_request_target`: no necesita secrets ni el token privilegiado. El cuerpo
 # llega en el payload del evento y los commits salen de la API pública. La vía de evasión —que un fork
