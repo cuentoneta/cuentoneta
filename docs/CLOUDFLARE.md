@@ -61,7 +61,7 @@ Builds, que desplegaría cada push en paralelo con `deploy.yml`.
 
 | Necesidad                                    | Solución                                                                                                                                                                                                                                | Alternativa nativa descartada           |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| TTL de la caché de borde                     | Header `CDN-Cache-Control` (RFC 9213) con `max-age` + `stale-while-revalidate` (ver [LITERARY_WORK_DESIGN.md §8](LITERARY_WORK_DESIGN.md#8-estrategia-de-caché-de-borde)).                                                              | `Cloudflare-CDN-Cache-Control`          |
+| TTL de la caché de borde                     | Header `CDN-Cache-Control` (RFC 9213) con `max-age` + `stale-while-revalidate` (ver [API.md → Caché de borde](API.md#caché-de-borde)).                                                                                                  | `Cloudflare-CDN-Cache-Control`          |
 | Ambiente de despliegue                       | Variable `APP_ENV` (`development`, `preview`, `staging`, `production`), leída por el build, el server y el Studio.                                                                                                                      | Variables propias de la plataforma      |
 | El SSR pide `/api` a su propio dominio       | `installInProcessApiFetch`: los `fetch` a `/api/*` de un host propio los atiende la app en el mismo proceso. En Workers es obligatorio —un Worker no puede hacerse una subrequest a su propio dominio— y en Node ahorra la vuelta HTTP. | Service bindings                        |
 | Dominio sin `www` y `http` → origen canónico | Middleware `canonicalHostRedirect` (308, solo en producción). En Workers no alcanza solo: lo cubren las reglas de zona de la tabla anterior, y el middleware queda para Node y para las respuestas que no salen de la caché.            | —                                       |
@@ -145,7 +145,7 @@ excluya, y solo producción lo expone: una query que no filtre `drafts.**` publi
 producción sin que staging ni los previews lo muestren.
 
 Variable del repo, opcional: `READ_CACHE_TTL`, el TTL de la caché de borde en segundos (ver
-[LITERARY_WORK_DESIGN.md §8](LITERARY_WORK_DESIGN.md#8-estrategia-de-caché-de-borde)). Cada deploy
+[API.md → Caché de borde](API.md#caché-de-borde)). Cada deploy
 reemplaza las variables del Worker por las que pasa el workflow, así que un valor cargado en el dashboard
 no sobrevive. Los secrets, en cambio, se conservan: el deploy agrega o pisa los del archivo, y un secret que
 se borra en GitHub sigue cargado en el Worker hasta quitarlo con `wrangler secret delete`.

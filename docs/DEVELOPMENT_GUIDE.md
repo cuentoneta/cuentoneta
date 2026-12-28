@@ -270,7 +270,7 @@ Acceder con este usuario te permitirá crear y editar documentos en el entorno d
 
 ## Documentación de la API
 
-La API de La Cuentoneta está documentada utilizando Bruno, un cliente de API de código abierto y Git-friendly. Los archivos de la colección se encuentran en `/docs/api/bruno/`.
+El contrato de la API —convenciones, endpoints y caché de borde— está en [`API.md`](./API.md). Para ejercitarlo a mano usamos Bruno, un cliente de API de código abierto y Git-friendly. Los archivos de la colección se encuentran en `/docs/api/bruno/`.
 
 ### ¿Por qué Bruno?
 
