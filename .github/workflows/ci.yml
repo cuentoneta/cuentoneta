@@ -188,10 +188,11 @@ jobs:
       - name: Run build
         run: pnpm build
         env:
-          # El build no consulta Sanity —solo prerenderiza rutas estáticas—, así que corre contra el
-          # dataset público de desarrollo y sin token, igual en un PR propio que en uno de un fork.
-          # En un fork los secrets llegan vacíos: el projectId cae al default de set-environment.ts y
-          # los de terceros quedan vacíos.
+          # El build no consulta Sanity —solo prerenderiza rutas estáticas— y ningún paso lee hoy el
+          # dataset ni el projectId, así que no lleva token. Los dos se fijan igual con los valores
+          # públicos para que, si un paso llegara a leerlos, apunte a un dataset público y no dependa
+          # de un secret: así el job es idéntico en un PR propio y en uno de un fork. En un fork los
+          # secrets llegan vacíos: el projectId cae al literal de abajo y los de Clarity quedan vacíos.
           SANITY_STUDIO_DATASET: development
           SANITY_STUDIO_PROJECT_ID: ${{ secrets.SANITY_STUDIO_PROJECT_ID || 's4dbqkc5' }}
           CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
