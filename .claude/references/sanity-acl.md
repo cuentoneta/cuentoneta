@@ -288,7 +288,10 @@ Patrones que se repiten:
   `resources: []`/`tags: []` porque sus queries no proyectan esos campos completos.
 - **Markdown → `SanitizedHtml`:** `markdownToSanitizedHtml(createMarkdown(raw))` (`@utils/markdown-pipeline.utils`)
   es el pipeline que usa `mapAuthor` para `biography`. Es el mismo pipeline que consume el módulo
-  `literary-work` para su contenido en Markdown (ver la nota de divergencia arriba).
+  `literary-work` para su contenido en Markdown (ver la nota de divergencia arriba). Un mapper elige
+  entre tres funciones: `markdownToSanitizedHtml` para el caso general, `markdownToLinklessSanitizedHtml`
+  para la prosa que se pinta dentro de una tarjeta —sin enlaces— y `markdownToExcerptHtml` para el
+  extracto recortado. Contrato del pipeline: `docs/MARKDOWN_PIPELINE.md`.
 
 Mappers principales (no exhaustivo): `mapAuthor`, `mapAuthorProfile`, `mapAuthorTeaser`,
 `mapResources`, `mapTags`, `mapContentCampaigns`. Los mappers de

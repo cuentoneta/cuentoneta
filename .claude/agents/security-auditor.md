@@ -56,6 +56,8 @@ Antes de auditar, leé estas referencias para tener el contexto completo. Cargal
 
 ### XSS y sanitización de HTML (Crítico)
 
+Contrato contra el que se audita (allow-list, variantes, reglas de bypass): `docs/MARKDOWN_PIPELINE.md`.
+
 - [ ] Todo uso de `bypassSecurityTrustHtml` / `bypassSecurityTrustResourceUrl` (p. ej. `bypass-html-sanitizer.pipe.ts`, `spotify-podcast-episode-widget.ts`) está justificado y la fuente del HTML/URL es confiable (contenido del CMS controlado por editores, no input arbitrario de usuario)
 - [ ] El contenido en Markdown se renderiza a través del pipeline (`createMarkdown` → `markdownToSanitizedHtml`), no inyectado crudo como `innerHTML` sin pasar por el sanitizador
 - [ ] No hay `eval()`, `Function()` ni ejecución dinámica de código

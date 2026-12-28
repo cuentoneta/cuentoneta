@@ -145,7 +145,9 @@ La biografía del autor es hoy el caso que no cumple esa regla: se pinta con byp
 
 ### Enlaces del HTML inyectado
 
-Los enlaces que emite el pipeline no llevan clases, y el subrayado de todo el HTML que se inyecta por `[innerHTML]` cuelga del atributo `data-markdown` desde `src/assets/css/markdown-links.css`: la regla es `[data-markdown] a`, anclada al atributo y no a los componentes que poseen el HTML. Todo contenedor de un `[innerHTML]` del pipeline lleva `data-markdown`, y una superficie nueva suma el atributo sin tocar CSS.
+Los `<a>` que emite el pipeline salen sin clases, así que ninguna utilidad los alcanza. El preflight de Tailwind, además, quita el subrayado de todo enlace, y por accesibilidad el color solo no alcanza como indicador de que un fragmento es interactivo.
+
+Por eso el subrayado vive en `src/assets/css/markdown-links.css` y cuelga del atributo `data-markdown` (`[data-markdown] a`), anclado al atributo y no a los componentes que poseen el HTML: una misma regla cubre todas las superficies. Todo contenedor de un `[innerHTML]` del pipeline lleva `data-markdown`, y una superficie nueva suma el atributo sin tocar CSS.
 
 ## Cambiar la allow-list
 
