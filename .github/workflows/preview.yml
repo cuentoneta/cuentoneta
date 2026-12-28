@@ -1,8 +1,9 @@
 name: Preview
 
 # Despliega cada PR como un Preview del Worker de staging, con su propia URL de `workers.dev` anunciada en
-# un comentario del PR, y lo borra al cerrarse el PR. Los PRs de forks no reciben secrets, así que no tienen preview. Las credenciales de
-# Cloudflare las toma del environment `preview` (ver docs/CLOUDFLARE.md).
+# un comentario del PR, y lo borra al cerrarse el PR. Los PRs de forks no reciben secrets, así que no
+# tienen preview. Las credenciales de Cloudflare las toma del environment `preview` (ver
+# docs/CLOUDFLARE.md).
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
