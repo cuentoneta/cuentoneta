@@ -39,13 +39,13 @@ Un campo nuevo que lleve prosa de editor entra por una de las tres funciones: nu
 
 ## Variantes
 
-Las tres funciones públicas comparten la cadena y la allow-list, y cada una está construida una sola vez a nivel de módulo, porque armar el procesador `unified` es costoso y el pipeline no cambia.
+Las tres funciones públicas comparten la cadena, y su allow-list es la general o su derivación sin enlaces. Cada una está construida una sola vez a nivel de módulo, porque armar el procesador `unified` es costoso y el pipeline no cambia.
 
-| Función                           | Para qué                                                                                                      |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `markdownToSanitizedHtml`         | El caso general: el HTML completo de un campo, enlaces incluidos.                                             |
-| `markdownToExcerptHtml`           | El arranque de una obra para una tarjeta, recortado a un largo visible máximo. Ver [Extracto](#extracto).     |
-| `markdownToLinklessSanitizedHtml` | La prosa que se pinta dentro de algo que ya es un destino. Ver [Variante sin enlaces](#variante-sin-enlaces). |
+| Función                           | Para qué                                                                                                                |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `markdownToSanitizedHtml`         | El caso general: el HTML completo de un campo, enlaces incluidos.                                                       |
+| `markdownToExcerptHtml`           | El arranque de una obra para una tarjeta, sin enlaces y recortado a un largo visible máximo. Ver [Extracto](#extracto). |
+| `markdownToLinklessSanitizedHtml` | La prosa que se pinta dentro de algo que ya es un destino. Ver [Variante sin enlaces](#variante-sin-enlaces).           |
 
 ### Variante sin enlaces
 
@@ -53,7 +53,7 @@ Las tres funciones públicas comparten la cadena y la allow-list, y cada una est
 
 Se implementa sacando `a` de los tags de la allow-list. Eso no descarta el contenido del enlace: el sanitizador desanida el elemento y conserva sus hijos, incluido el énfasis que lleve adentro (`[**énfasis**](…)` queda como `<strong>énfasis</strong>`). Los autolinks (`<https://…>` y direcciones sueltas) quedan como texto sin enlace. Todo lo demás sale idéntico al pipeline general.
 
-Hoy la usa el ACL del teaser de colección, mientras que la vista completa de la colección conserva los enlaces: ahí la prosa no se pinta dentro de nada.
+Hoy la usan el ACL del teaser de colección y, a través de `markdownToExcerptHtml`, el extracto de obra. La vista completa de la colección conserva los enlaces: ahí la prosa no se pinta dentro de nada.
 
 ## Allow-list de sanitización
 
@@ -115,13 +115,11 @@ Lo emite `remark-breaks`, entre `remark-parse` y `remark-rehype`, porque opera s
 | Cierre               | El `…` va dentro del último texto que quedó, no en un nodo suelto, y nunca después de un `<br>`.                                          |
 | Lo que queda después | Se descarta entero, imágenes incluidas. Una imagen anterior al corte se conserva.                                                         |
 | Marcación            | El resultado sigue bien formado: el recorte cierra los elementos anidados. Las entidades cuentan como un carácter y se vuelven a escapar. |
-| Texto que ya cabe    | Sale idéntico a `markdownToSanitizedHtml`.                                                                                                |
+| Texto que ya cabe    | Sale idéntico a `markdownToLinklessSanitizedHtml`.                                                                                        |
 
-El recorte no quita enlaces: es la variante general, acotada en largo. La query del repository ya acota el origen al primer bloque de la sección de apertura; el pipeline pone el tope de largo.
+Es la [variante sin enlaces](#variante-sin-enlaces), acotada en largo: `LiteraryWorkTeaserCard` pinta el extracto dentro del enlace de la tarjeta, así que un enlace propio anidaría anclas. El saneado corre antes del recorte, de modo que el texto del enlace cuenta para el tope igual que cualquier otro. La query del repository ya acota el origen al primer bloque de la sección de apertura; el pipeline pone el tope de largo.
 
-Esto contradice hoy la [variante sin enlaces](#variante-sin-enlaces): `LiteraryWorkTeaserCard` pinta el extracto dentro del enlace de la tarjeta, así que una apertura con un enlace anida anclas (#2764).
-
-El tipo `LiteraryWorkExcerpt` no verifica el tope: lo garantiza esta función.
+El tipo `LiteraryWorkExcerpt` no verifica el tope ni la ausencia de enlaces: los garantiza esta función.
 
 ## Render en el frontend
 
