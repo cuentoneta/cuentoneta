@@ -24,8 +24,8 @@
 		"sanity"
 	],
 	"dependencies": {
-		"@sanity/icons": "^5.4.0",
-		"@sanity/ui": "^4.4.12",
+		"@sanity/icons": "^5.4.1",
+		"@sanity/ui": "^4.4.16",
 		"@sanity/vision": "^6.24.0",
 		"date-fns": "^4.4.0",
 		"prop-types": "^15.8.1",
@@ -36,16 +36,16 @@
 		"sanity": "^6.24.0",
 		"sanity-plugin-markdown": "^9.0.19",
 		"sanity-plugin-singleton-management": "^1.1.2",
-		"styled-components": "^6.6.0"
+		"styled-components": "^6.7.0"
 	},
 	"devDependencies": {
-		"@sanity/import": "^7.1.1",
-		"@types/node": "^24.19.2",
-		"@types/react": "^19.3.0",
+		"@sanity/import": "^7.1.2",
+		"@types/node": "^24.19.5",
+		"@types/react": "^19.3.4",
 		"@types/react-dom": "^19.3.0",
-		"groq-js": "^2.0.3",
-		"tsx": "^4.23.15",
+		"groq-js": "^2.0.4",
+		"tsx": "^4.23.16",
 		"typescript": "6.0.3",
-		"vitest": "^5.1.1"
+		"vitest": "^5.1.2"
 	}
 }
