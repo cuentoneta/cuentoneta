@@ -1,0 +1,37 @@
+name: Preview comment
+description: Crea o actualiza el comentario único del PR con el estado de su preview de Cloudflare.
+
+# El comentario se reconoce por un marcador al comienzo del cuerpo y por su autor, el bot de Actions:
+# un comentario humano que cite el marcador no se adopta. El marcador se define solo acá para que los
+# dos jobs que escriben el comentario no dejen de encontrar el del otro, que es como se terminaría con
+# un comentario por push en lugar de uno por PR.
+
+inputs:
+  body:
+    description: Markdown del comentario, sin el marcador.
+    required: true
+  create:
+    description: Si es 'true', crea el comentario cuando todavía no existe; si no, solo actualiza uno existente.
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Upsert preview comment
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        PR: ${{ github.event.pull_request.number }}
+        BODY: ${{ inputs.body }}
+        CREATE: ${{ inputs.create }}
+      run: |
+        marker='<!-- cloudflare-preview -->'
+        full="$marker"$'\n'"$BODY"
+        id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+          --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+        if [ -n "$id" ]; then
+          gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$full" > /dev/null
+        elif [ "$CREATE" = 'true' ]; then
+          gh api -X POST "repos/$REPO/issues/$PR/comments" -f body="$full" > /dev/null
+        fi
