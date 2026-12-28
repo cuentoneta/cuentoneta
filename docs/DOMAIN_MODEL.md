@@ -180,7 +180,7 @@ Un **Agregado** es un cluster de objetos de dominio (entidades y objetos de valo
 
 **Raíz de Agregado:** `LiteraryWork`
 
-> Contratos completos y decisiones de diseño en [`LITERARY_WORK_DESIGN.md`](LITERARY_WORK_DESIGN.md). `LiteraryWork` es el agregado que sirve todo el contenido narrativo del Acervo, con **invariantes implementadas en código** (factory `createLiteraryWork` + value objects brandeados en `src/models/`).
+> El shape de sección y su traducción desde el CMS están en [`SANITY.md`](SANITY.md#shape-de-sección-de-literarywork); el repository, en [`SANITY.md`](SANITY.md#repository-de-literarywork); los endpoints, en [`API.md`](API.md#literarywork); el pipeline de Markdown, en [`MARKDOWN_PIPELINE.md`](MARKDOWN_PIPELINE.md#contrato-del-pipeline). `LiteraryWork` es el agregado que sirve todo el contenido narrativo del Acervo, con **invariantes implementadas en código** (factory `createLiteraryWork` + value objects brandeados en `src/models/`, ver [Objetos de valor brandeados](#objetos-de-valor-brandeados)).
 
 ```typescript
 interface LiteraryWork {
@@ -191,6 +191,7 @@ interface LiteraryWork {
 	// Contenido
 	title: string; // Título de la obra
 	content: LiteraryWorkSection[]; // Secciones/capítulos (nunca vacío)
+	editorialNote?: SanitizedHtml; // Paratexto editorial de la redacción; opcional, solo en la vista completa
 
 	// Metadatos
 	totalReadingTime: ReadingTime; // Derivado: suma de los readingTime de sus secciones
@@ -229,14 +230,17 @@ interface AttributedText {
 
 `AttributedText` nombra la **forma** —un bloque de texto con atribución opcional— y no un rol: la comparten el epígrafe de una sección (cita a un tercero) y `editorialNote` de `LiteraryWork` (comentario de la redacción, no cita a nadie; en el dominio es un `SanitizedHtml` plano, no un `AttributedText`, y el frontend lo adapta al construir el binding del componente que lo renderiza). No está brandeado: su factory `createAttributedText` es composición pura sin invariante propia, la sostienen los `SanitizedHtml` de sus campos.
 
-**Invariantes de Negocio:**
+`editorialNote` es opcional y no suma ninguna invariante a `createLiteraryWork`: su ausencia es un estado válido del agregado, que se expresa como campo ausente y nunca como un string vacío. Vive solo en la vista completa: las tarjetas de listado y la navegación no lo muestran ni deben transportarlo.
+
+**Invariantes de Negocio (hechas cumplir por `createLiteraryWork`, que lanza ante una violación; la de `resources` la sostiene el mapeo):**
 
 - El slug debe ser único (garantizado por Sanity) y con formato válido (validado por el value object `Slug`)
+- El `title` no puede estar vacío
 - La obra debe tener al menos una sección de contenido
-- `totalReadingTime` es la suma de los `readingTime` de sus secciones (derivado en la factory); a nivel schema es un campo editable/persistido que el backend materializa (ver [`LITERARY_WORK_DESIGN.md`](LITERARY_WORK_DESIGN.md) §5)
+- `totalReadingTime` es la suma de los `readingTime` de sus secciones (derivado en la factory); a nivel schema es un campo editable/persistido que el backend materializa (ver [Tiempo de lectura](#tiempo-de-lectura))
 - `sectionCount` es el número real de secciones (derivado en la factory; en proyecciones parciales lo provee el mapper)
 - Las posiciones de sección son contiguas desde 0 en el agregado completo (`content[i].position === i`); las proyecciones parciales conservan el `position` de origen
-- `authors` exige al menos un autor (1..N) — la **obra anónima** referencia explícitamente al author "Anónimo" (slug `anonimo`, valor bien conocido del dominio; policy `isAnonymous` compara por slug, nunca por `_id`)
+- `authors` exige al menos un autor (1..N) — la **obra anónima** referencia explícitamente al author "Anónimo" (slug `anonimo`, valor bien conocido del dominio; policy `isAnonymous` compara por slug, nunca por `_id`; ver [Autoría y obra anónima](#autoría-y-obra-anónima))
 - `resources` nunca contiene un ítem con `url` ausente o vacía (ver [Resource](#resource-recurso-externo))
 
 **Ciclo de Vida:**
@@ -245,14 +249,53 @@ interface AttributedText {
 Borrador en el Acervo → Publicado en el Acervo → Entrada del catálogo + destino en Lectura (/literary-work/:slug)
 ```
 
-**Vistas Polimórficas:**
+#### Vistas de LiteraryWork
+
+La interfaz de arriba es la vista completa, aplanada. En `src/models/literary-work.model.ts` las vistas comparten una base, `LiteraryWorkBase`, con lo que toda vista de una obra transporta: `_id`, `slug`, `title`, `coverImage`, `totalReadingTime`, `sectionCount` y `tags`. Cada vista declara por su cuenta lo que su proyección sí trae, `authors` y `mediaSources` con el tipo de su vista. Solo la vista completa transporta `content`, `resources`, `badLanguage`, `originalPublication`, `publishedAt` y `editorialNote`: las tarjetas y la navegación no los muestran ni deben transportarlos.
 
 - `LiteraryWork` - Vista completa (todas las secciones, autores completos)
 - `LiteraryWorkTeaser` - Avance — vista para selecciones y para las listas de obras dentro de un destino (perfil del autor, página de colección): expone un **extracto** del arranque de la obra (`excerpt`), que no declara tiempo de lectura ni posición porque su cuerpo va recortado, a lo sumo a `LITERARY_WORK_EXCERPT_MAX_LENGTH` caracteres visibles
 - `LiteraryWorkNavigationTeaser` - Vista mínima para navegación
 - `LiteraryWorkNavigationTeaserWithAuthors` - Vista mínima con autores resumidos
+- `LiteraryWorkCatalogEntry` - Entrada del catálogo. Es la vista del contexto Catálogo y no del Acervo, así que no extiende `LiteraryWorkBase`: no transporta `_id`, `coverImage` ni `sectionCount`. Qué propiedades lleva y por qué, en [Criterios de una entrada](#patrón-criterios-de-una-entrada)
 
 `mediaSources` lo exponen **todas** las vistas, cada una con el tipo de su vista: `LiteraryWork` transporta `Media[]` (la vista completa, con la carga del recurso); `LiteraryWorkTeaser`, `LiteraryWorkNavigationTeaser` y `LiteraryWorkNavigationTeaserWithAuthors` transportan `MediaTeaser[]` (solo el `type`), que es lo único que el avance necesita para pintar el ícono de la plataforma — ver [Media](#media-contenido-multimedia).
+
+#### Tiempo de lectura
+
+El tiempo de lectura se deriva del texto de la obra y se persiste una sola vez.
+
+**La regla.** `countWords` cuenta las palabras del texto legible de la sección sobre el AST de `remark-parse`, sin el HTML crudo ni el `alt` de las imágenes; `deriveReadingTime` las convierte en minutos a 200 palabras por minuto, con un mínimo de 1; y `sumReadingTimes` suma las secciones para obtener el total. El texto de una obra es inmutable una vez creada, así que el valor es **write-once**: se computa una vez y se guarda en `section.readingTime`, para cada sección, y en `totalReadingTime`, en el documento, en vez de recalcularse en cada lectura. Los dos campos son opcionales en el schema y arrancan vacíos. `deriveSectionReadingTime` y `deriveTotalReadingTime` (`src/models/reading-time-derivation.model.ts`) son la fuente única del algoritmo, y viven aparte del value object `ReadingTime` para que quien solo necesita la aritmética no arrastre el parser al bundle del navegador.
+
+**El fallback.** La obra completa deriva el valor que falte sin escribirlo: la sección, desde su cuerpo, y el total, sumando las secciones. Mientras la obra no tenga lo persistido, cada lectura vuelve a derivar. La entrada del catálogo no puede hacerlo, porque su proyección no trae los cuerpos: sin `totalReadingTime` persistido, la obra queda mal formada y el catálogo la excluye. Lo mismo vale para el avance.
+
+**Obras recitadas o audiovisuales.** Cuando el contenido principal es un recitado o un audiovisual, la duración relevante es la del medio y no la del texto. No hay un campo aparte: `totalReadingTime` es editable, el editor lo carga con la duración del medio y nunca se pisa, porque un valor persistido manda sobre la suma de las secciones. El `readingTime` de cada sección siempre se deriva del texto.
+
+**Obras solo recitado.** Una obra sin versión textual mantiene la invariante de al menos una sección y se publica con:
+
+1. Una **sección editorial mínima**, de presentación o contexto curatorial del recitado. Le da a `/literary-work/:slug` el cuerpo SSR indexable que exige la estrategia SEO, y mantiene válidos el extracto y `sectionCount`.
+2. El medio en `mediaSources`.
+3. `totalReadingTime` cargado a mano con la duración real del medio.
+
+Una obra con `content: []` quedó descartada: degeneraría `totalReadingTime`, que tendría un mínimo de 1 falso; el extracto, que pasaría a opcional en cascada; y la premisa de un documento SSR indexable.
+
+> **Transitorio.** Hoy los persiste la tarea `reading-time:backfill` de `pnpm ops`, agendada a diario, con `setIfMissing`. El issue #2714 la reemplaza por el cálculo desde el Studio y una precondición de publicación; al cerrarlo, este párrafo se reescribe.
+
+#### Autoría y obra anónima
+
+**"Anónimo" es un Author real del Acervo.** La obra anónima referencia explícitamente al author de slug `anonimo`, en el CMS y en el dominio por igual. No existe el estado "sin autores": una obra tiene siempre al menos un autor.
+
+- **En el CMS**, `authors` exige al menos uno y no admite duplicados, así que el array vacío no es un estado válido y existe una única representación del anonimato, la referencia explícita. El alta arranca con Anónimo precargado (`initialValue` del schema): el editor parte de una atribución válida y la reemplaza cuando la obra tiene autoría real.
+- **El orden expresa prioridad.** El primer autor es el principal.
+- **En el dominio no hay normalización.** El ACL no filtra la referencia: el dominio recibe `authors: [Author('Anónimo')]` como cualquier otra autoría, y el mapeo es directo, sin caso especial.
+- **Se compara por slug, con `every` y no con `some`.** Si una obra referencia a Anónimo y a un autor real, tiene autoría real y no es anónima. El caso esperado de anonimato es exactamente `[Anónimo]`.
+- **El costo aceptado** es que el dominio conoce un valor especial, el slug `anonimo`. A cambio, la atribución "Anónimo" es visible y navegable como la de cualquier autor.
+
+Consecuencias:
+
+- **UI:** el byline sale natural del modelo, y la página del autor Anónimo existe y lista las obras anónimas: es un comportamiento aceptado y deseado.
+- **JSON-LD:** la obra anónima emite `author` como una `Person` "Anónimo", la representación real del Acervo, y una obra con varios autores emite un arreglo de `Person`.
+- **Carga editorial:** las obras anónimas se consultan por referencia al autor `anonimo`, con GROQ estándar y sin queries especiales por array vacío.
 
 ---
 
@@ -489,6 +532,32 @@ El tope de seis rige la edición en el Studio y no lo ya persistido, así que el
 
 Los **Objetos de Valor** son objetos sin identidad propia que representan conceptos del dominio. Son inmutables y se comparan por su contenido, no por su referencia.
 
+### Objetos de valor brandeados
+
+Los value objects de `LiteraryWork` siguen el patrón _branded type_ + factory: un tipo primitivo con una marca que solo produce una factory `create*`, que valida y lanza si no se cumple la invariante. Viven en `src/models/*.model.ts`. `Author` todavía usa tipos primitivos para estos conceptos: promoverlos es roadmap (#1503).
+
+| VO              | Tipo                          | Invariante (la factory lanza si no se cumple)                                                                                                                                                                                                          | Archivo                   |
+| --------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
+| `Slug`          | `string & Brand`              | Formato `/^[a-z0-9]+(?:-[a-z0-9]+)*$/`                                                                                                                                                                                                                 | `slug.model.ts`           |
+| `WordCount`     | `number & Brand`              | Entero `>= 0`. **Interno**: lo produce `countWords` y lo consume `deriveReadingTime`; no forma parte de ninguna interfaz de dominio pública                                                                                                            | `word-count.model.ts`     |
+| `ReadingTime`   | `number & Brand`              | Entero `>= 1` (minutos)                                                                                                                                                                                                                                | `reading-time.model.ts`   |
+| `Markdown`      | `string & Brand`              | No vacío (`trim() !== ''`). Marca la **frontera CMS**: markdown crudo validado                                                                                                                                                                         | `markdown.model.ts`       |
+| `SanitizedHtml` | `string & Brand`              | No vacío, y sin las construcciones que el pipeline nunca emite (`<script>`, handlers `on…=`, `javascript:`). **No sanea**: la garantía de que el HTML es seguro la da el [pipeline](MARKDOWN_PIPELINE.md#contrato-del-pipeline), que brandea este tipo | `sanitized-html.model.ts` |
+| `SectionTitle`  | `{ value; toAnchor(): Slug }` | No vacío; `toAnchor()` deriva un `Slug` válido vía `slugify`                                                                                                                                                                                           | `section-title.model.ts`  |
+
+`IsoDateTime` es el tipo de `publishedAt`, definido en `src/utils/date.utils.ts`. No es un brand sino un tipo de plantilla (`YYYY-MM-DDT…`), y su factory validadora `createIsoDateTime` lanza si el valor no tiene esa forma.
+
+#### Anclas de sección
+
+`SectionTitle.toAnchor()` normaliza el título de la sección con `slugify` (`lower: true, strict: true`: quita tildes y signos, en kebab-case) y valida el resultado con `createSlug`: `createSectionTitle('¡Capítulo Uno!').toAnchor()` devuelve `'capitulo-uno'`, tipado como `Slug`. Sirve a la **navegación dentro del documento** de `/literary-work/:slug`: anclas estables para una tabla de contenidos y deep-links (`/literary-work/la-obra#capitulo-uno`), que consumirá la navegación multi-sección (#1854). Es complementaria de la obtención de una sección puntual ([API.md](API.md#lectura-de-una-sección-puntual)): el ancla desplaza dentro del documento ya cargado, mientras que traer una porción por request no está implementado.
+
+Dos casos quedan abiertos hasta que se construya esa navegación (#1854):
+
+- **Títulos duplicados** producen anclas duplicadas. La deduplicación, por ejemplo con un sufijo `-2`, es responsabilidad de la capa que renderiza la navegación.
+- **Secciones sin `title`** no tienen un ancla derivable del título. El fallback natural es un ancla posicional construida desde `position` (como `#seccion-3`), y su formato exacto se decide al construir la navegación.
+
+---
+
 ### Media (Contenido Multimedia)
 
 **Propósito:** Encapsular diferentes tipos de contenido multimedia.
@@ -678,6 +747,8 @@ Propiedades de cada entrada (la de obra está implementada y la sirve `GET /api/
 | `AuthorCatalogEntry`       | `slug`, `name`, `nationality{flag, country}`, `bornOnYear`, `diedOnYear`, `tags{slug, title}`                     |
 | `CollectionCatalogEntry`   | `slug`, `title`, `description`, `imagery`, `count`, `tags{slug, title}` (todas las etiquetas, no solo la primera) |
 
+La factory de la entrada **proyecta** autores y etiquetas campo por campo, en lugar de esparcirlos: el tipado estructural dejaría pasar un `Author` o un `Tag` completo, y la entrada transportaría campos que su contrato excluye.
+
 ### Patrón: Faceta (Faceted Navigation)
 
 **Descripción:** una **faceta** es una etiqueta acompañada de cuántas entidades del resultado **visible** la llevan, más si está elegida como filtro. No es la etiqueta: `Tag` es un documento del CMS que existe con independencia de que algo lo use, mientras que una faceta solo existe contra un conjunto de resultados concreto y su número cambia cada vez que ese conjunto cambia.
@@ -794,6 +865,8 @@ Frontend / API Client
 ```
 
 **Ubicación:** `src/api/_utils/functions.ts`
+
+`LiteraryWork` es la excepción: su ACL vive dentro del repository, no en `_utils/`. Ver [`SANITY.md`](SANITY.md#repository-de-literarywork).
 
 **Funciones Clave:**
 

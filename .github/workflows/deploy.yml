@@ -30,7 +30,7 @@ jobs:
       # `wrangler.jsonc` describe producción en el nivel raíz y staging en `env.staging`. La condición va
       # en positivo porque `''` es falsy en una expresión: `master && '' || 'staging'` daría `staging`.
       WRANGLER_ENV: ${{ github.ref_name != 'master' && 'staging' || '' }}
-      # TTL de la caché de borde (ver LITERARY_WORK_DESIGN.md §8). Vacía, la app usa su default.
+      # TTL de la caché de borde (ver docs/API.md#caché-de-borde). Vacía, la app usa su default.
       READ_CACHE_TTL: ${{ vars.READ_CACHE_TTL }}
     steps:
       # Producción lee un dataset privado: un token ausente o que no lo alcanza publicaría un Worker sin

@@ -5,8 +5,7 @@ import type { SanitizedHtml } from './sanitized-html.model';
 
 export interface LiteraryWorkSection {
 	// Identidad numérica de la sección en la obra: 0-based, igual al índice del array en el CMS
-	// (sin transformación 0↔1 en el flujo). Estable ante respuestas parciales del endpoint —
-	// ver LITERARY_WORK_DESIGN.md §3/§7.
+	// (sin transformación 0↔1 en el flujo); la numeración humana es de presentación.
 	readonly position: number;
 	readonly title?: SectionTitle;
 	readonly epigraphs?: readonly AttributedText[];

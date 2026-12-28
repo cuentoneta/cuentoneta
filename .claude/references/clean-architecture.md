@@ -108,7 +108,7 @@ El **archivo** sigue siendo `<dominio>.mock.ts` y la **factory** `provide<X>ApiM
 
 > Nota sobre el estado actual: hoy `author`, `contributor` y `sitemap` exponen funciones (`getAuthorBySlug`, `fetchAllAuthors`) más que clases con interfaz explícita, así que **los nombres de esta tabla son ilustrativos de la convención, no símbolos existentes para esas filas** — las clases llegan con #1503. La convención rige al introducir abstracciones de repository/service o sus dobles de test, y es la dirección a la que tienden los `*.service.spec.ts`.
 >
-> \* Contrato cerrado en `docs/LITERARY_WORK_DESIGN.md` §6. `LiteraryWork` es la primera fila con
+> \* Contrato en `docs/SANITY.md` (Repository de LiteraryWork). `LiteraryWork` es la primera fila con
 > clases reales: `SanityLiteraryWorkRepository`/`InMemoryLiteraryWorkRepository` implementan el puerto
 > `LiteraryWorkRepository` (`src/api/modules/literary-work/literary-work.repository.ts`). Divergencia
 > intencional respecto del resto de la tabla: acá la ACL (traducción raw Sanity → dominio) no es un
@@ -119,8 +119,8 @@ El **archivo** sigue siendo `<dominio>.mock.ts` y la **factory** `provide<X>ApiM
 > intermedia.
 >
 > † Mismo patrón que la fila anterior, aplicado a `Collection`: puerto, adaptador de Sanity con la ACL
-> en privados, y doble en memoria. Se distingue con otra marca porque su contrato no vive en el
-> documento de diseño de `LiteraryWork`. El adaptador expone dos lecturas —la colección por slug, que
+> en privados, y doble en memoria. Se distingue con otra marca porque es un agregado con contrato
+> propio. El adaptador expone dos lecturas —la colección por slug, que
 > transporta sus obras, y el catálogo, que devuelve teasers— y levanta un error propio ante datos que
 > no permiten construir el agregado, distinto del de "no encontrado".
 >
@@ -143,7 +143,7 @@ El **archivo** sigue siendo `<dominio>.mock.ts` y la **factory** `provide<X>ApiM
 
 > Los dobles de API son **`Stub*`** (devuelven canned, ignoran la entrada) salvo `InMemoryCollectionApi`, que consulta las colecciones que recibe por slug y responde 404 ante una que no tiene, como el endpoint: sustituye el almacén del backend, no solo la respuesta. El de `LayoutService` es un **`Fake*` de entorno**, calificado `Controllable*` porque el viewport lo fija el test (`simulateViewport()`), no `window` como en el real (`WindowLayoutService`). No es `InMemory*`: no sustituye almacenamiento, sustituye el navegador. La diferencia no es de capa sino de qué sustituye el doble — ver la taxonomía de arriba.
 >
-> \* Contrato en `docs/LITERARY_WORK_DESIGN.md` §7: el transporte es `LiteraryWorkDto` y `HttpLiteraryWorkApi` lo **rehidrata** al dominio con las mismas factories de dominio que el backend (`createLiteraryWork`, `createReadingTime`, …; el backend llega a `SanitizedHtml` desde Markdown, vía `markdownToSanitizedHtml`). Es un ACL de frontend simétrico al del repository: un DTO inválido lanza en el provider, no en un template.
+> \* Contrato en `docs/API.md` (consumo desde el frontend): el transporte es `LiteraryWorkDto` y `HttpLiteraryWorkApi` lo **rehidrata** al dominio con las mismas factories de dominio que el backend (`createLiteraryWork`, `createReadingTime`, …; el backend llega a `SanitizedHtml` desde Markdown, vía `markdownToSanitizedHtml`). Es un ACL de frontend simétrico al del repository: un DTO inválido lanza en el provider, no en un template.
 
 - Prefijo **`Http*`** para implementaciones de servicios de API basadas en HTTP.
 - Un service **con doble de test** usa el par interfaz + `InjectionToken` homónimo, igual que los API providers: real y doble son dos implementaciones intercambiables del mismo contrato. `LayoutService` es el caso — interfaz + token `LayoutService`, real `WindowLayoutService` (prefijo de mecanismo), doble `ControllableLayoutService` (`layout.mock.ts`). Un service de **implementación única sin doble** (`SchemaOrgService`) no necesita ni interfaz ni token: se inyecta la clase directamente.

@@ -56,7 +56,7 @@ export function isReadCacheEnabled(): boolean {
  * El TTL es único para todas las rutas cacheadas, salvo la landing (ver
  * `applyLandingPageCacheHeaders`). La frescura la da su vencimiento, no una
  * invalidación explícita: una edición del CMS se ve en la visita siguiente al vencimiento.
- * Ver LITERARY_WORK_DESIGN.md §8.
+ * Ver docs/API.md#caché-de-borde.
  */
 export function applyReadCacheHeaders(c: Context): void {
 	if (!isReadCacheEnabled()) {

@@ -52,8 +52,8 @@ function rehypeSanityImages() {
 	};
 }
 
-// Única fuente de verdad del allow-list (docs/LITERARY_WORK_DESIGN.md §9): cambiarla exige
-// actualizar los tests de XSS, y deja stale a la caché de borde hasta que revalide.
+// Única fuente de verdad del allow-list (docs/MARKDOWN_PIPELINE.md#allow-list-de-sanitización):
+// cambiarla exige actualizar los tests de XSS, y deja stale a la caché de borde hasta que revalide.
 // Privada hasta que exista otro consumidor real.
 const literaryWorkSanitizationSchema: Options = {
 	...defaultSchema,
@@ -77,7 +77,7 @@ function buildPipeline(schema: Options, maxVisibleLength = Infinity) {
 		unified()
 			.use(remarkParse)
 			// Va antes de remarkRehype: opera sobre mdast. El porqué del salto duro, en
-			// docs/LITERARY_WORK_DESIGN.md §9.
+			// docs/MARKDOWN_PIPELINE.md#saltos-de-línea.
 			.use(remarkBreaks)
 			.use(remarkRehype)
 			.use(rehypeSanityImages)

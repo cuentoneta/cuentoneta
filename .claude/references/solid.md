@@ -89,7 +89,7 @@ interface ResourceRenderer {
 
 - No sobreescribas métodos de forma que viole las expectativas de la clase base.
 - Si una subclase no puede soportar plenamente un método de la base, la jerarquía está mal.
-- En cuentoneta esto aplica a las implementaciones intercambiables de un repositorio: un `SanityLiteraryWorkRepository` y un `InMemoryLiteraryWorkRepository` (usado en tests) deben honrar el mismo contrato — mismas garantías de retorno y de error — para ser sustituibles sin que el `service` lo note. Ese patrón ya está implementado: `SanityLiteraryWorkRepository` e `InMemoryLiteraryWorkRepository` implementan el puerto `LiteraryWorkRepository`, y los specs de service y controller inyectan el doble en memoria en lugar del adaptador de Sanity — contrato en `docs/LITERARY_WORK_DESIGN.md` §6.
+- En cuentoneta esto aplica a las implementaciones intercambiables de un repositorio: un `SanityLiteraryWorkRepository` y un `InMemoryLiteraryWorkRepository` (usado en tests) deben honrar el mismo contrato — mismas garantías de retorno y de error — para ser sustituibles sin que el `service` lo note. Ese patrón ya está implementado: `SanityLiteraryWorkRepository` e `InMemoryLiteraryWorkRepository` implementan el puerto `LiteraryWorkRepository`, y los specs de service y controller inyectan el doble en memoria en lugar del adaptador de Sanity — contrato en `docs/SANITY.md` (Repository de LiteraryWork).
 
 ---
 

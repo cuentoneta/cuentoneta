@@ -43,7 +43,7 @@ queda contenido en el mapper; el dominio y el frontend no se enteran.
 > constructor con un default, que es el seam por el que los specs pasan un doble sin mockear el módulo.
 >
 > El módulo `literary-work` está completo de punta a punta (repository → service → controller), con
-> el contrato en [`docs/LITERARY_WORK_DESIGN.md`](../../docs/LITERARY_WORK_DESIGN.md) §6.
+> el contrato en [`docs/SANITY.md`](../../docs/SANITY.md#repository-de-literarywork).
 > `collection` y `content` también, con la misma forma: la ACL vive dentro de su repository, y el
 > service y el controller quedan del lado del dominio. Los ejemplos de código de abajo se conservan
 > sobre `author`, que sigue vigente para ese patrón.
@@ -288,7 +288,10 @@ Patrones que se repiten:
   `resources: []`/`tags: []` porque sus queries no proyectan esos campos completos.
 - **Markdown → `SanitizedHtml`:** `markdownToSanitizedHtml(createMarkdown(raw))` (`@utils/markdown-pipeline.utils`)
   es el pipeline que usa `mapAuthor` para `biography`. Es el mismo pipeline que consume el módulo
-  `literary-work` para su contenido en Markdown (ver la nota de divergencia arriba).
+  `literary-work` para su contenido en Markdown (ver la nota de divergencia arriba). Un mapper elige
+  entre tres funciones: `markdownToSanitizedHtml` para el caso general, `markdownToLinklessSanitizedHtml`
+  para la prosa que se pinta dentro de una tarjeta —sin enlaces— y `markdownToExcerptHtml` para el
+  extracto recortado. Contrato del pipeline: `docs/MARKDOWN_PIPELINE.md`.
 
 Mappers principales (no exhaustivo): `mapAuthor`, `mapAuthorProfile`, `mapAuthorTeaser`,
 `mapResources`, `mapTags`, `mapContentCampaigns`. Los mappers de
@@ -378,7 +381,7 @@ repositorio ni DI salvo que el issue lo pida.
 
 `LiteraryWork` ya adoptó esta dirección — puerto (`LiteraryWorkRepository`) + adaptador
 (`SanityLiteraryWorkRepository`) + doble (`InMemoryLiteraryWorkRepository`), ver
-`docs/LITERARY_WORK_DESIGN.md` §6 —, pero con una divergencia adicional respecto de este patrón:
+`docs/SANITY.md` (Repository de LiteraryWork) —, pero con una divergencia adicional respecto de este patrón:
 la ACL (traducción raw → dominio) no queda en `_utils/functions.ts`, sino **dentro del repository**,
 como métodos privados de `SanityLiteraryWorkRepository`. El service (`getLiteraryWorkBySlug`) recibe
 el dominio ya mapeado y elige la implementación del repository por parámetro (default: la de

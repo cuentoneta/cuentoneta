@@ -16,8 +16,8 @@ interface LiteraryWorkBase {
 	readonly title: string;
 	readonly coverImage: string;
 	readonly totalReadingTime: ReadingTime;
-	// Total real de secciones de la obra: en la respuesta parcial del endpoint (?section=N)
-	// y en los teasers puede ser mayor que las secciones transportadas — ver LITERARY_WORK_DESIGN.md §7.
+	// Total real de secciones de la obra: en los teasers lo cuenta la query y puede ser mayor que
+	// las secciones transportadas.
 	readonly sectionCount: number;
 	readonly tags: readonly Tag[];
 }
@@ -42,8 +42,7 @@ export interface LiteraryWork extends LiteraryWorkBase {
 }
 
 // El teaser expone un extracto del arranque de la obra, no una sección: su cuerpo va recortado, así
-// que no puede prometer el tiempo de lectura ni la posición que una sección declara — ver
-// docs/LITERARY_WORK_DESIGN.md §2.
+// que no puede prometer el tiempo de lectura ni la posición que una sección declara.
 export interface LiteraryWorkTeaser extends LiteraryWorkBase {
 	readonly authors: readonly AuthorTeaser[];
 	readonly mediaSources: readonly MediaTeaser[];
@@ -141,7 +140,7 @@ export function createLiteraryWorkCatalogEntry(
 }
 
 // "Anónimo" es un author real del Acervo: la obra anónima lo referencia explícitamente
-// en todas las capas (sin normalización en el ACL) — ver docs/LITERARY_WORK_DESIGN.md §10.
+// en todas las capas (sin normalización en el ACL) — ver docs/DOMAIN_MODEL.md#autoría-y-obra-anónima.
 // Se compara por slug (clave de negocio), nunca por _id (infraestructura).
 export const ANONYMOUS_AUTHOR_SLUG = 'anonimo';
 
