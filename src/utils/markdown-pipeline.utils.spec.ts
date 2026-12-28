@@ -243,10 +243,34 @@ describe('markdownToLinklessSanitizedHtml', () => {
 describe('markdownToExcerptHtml', () => {
 	const longProse = `Un párrafo de prosa que sigue ${'y sigue '.repeat(40)}hasta pasarse del tope.`;
 
-	it('returns exactly the shared pipeline output when the text fits', () => {
-		const markdown = createMarkdown('Un arranque **breve** que entra entero.');
+	it('returns exactly the linkless pipeline output when the text fits', () => {
+		const markdown = createMarkdown('Un arranque **breve** con [un enlace](https://x.test) que entra entero.');
 
-		expect(markdownToExcerptHtml(markdown)).toBe(markdownToSanitizedHtml(markdown));
+		expect(markdownToExcerptHtml(markdown)).toBe(markdownToLinklessSanitizedHtml(markdown));
+	});
+
+	// El enlace va antes del corte: después, lo descartaría el recorte y no la allow-list.
+	it('drops a link that comes before the cut and keeps its text', () => {
+		const html = markdownToExcerptHtml(createMarkdown(`[texto del enlace](https://x.test) ${longProse}`));
+
+		expect(html).not.toContain('<a');
+		expect(visibleText(html).startsWith('texto del enlace')).toBe(true);
+		expect(visibleText(html).length).toBeLessThanOrEqual(LITERARY_WORK_EXCERPT_MAX_LENGTH);
+		expect(html.endsWith('…</p>')).toBe(true);
+	});
+
+	it('leaves autolinks as plain text', () => {
+		const html = markdownToExcerptHtml(createMarkdown('Escribinos a <https://www.cuentoneta.ar>.'));
+
+		expect(html).not.toContain('<a');
+		expect(visibleText(html)).toContain('https://www.cuentoneta.ar');
+	});
+
+	it('keeps the markup nested inside a dropped link', () => {
+		const html = markdownToExcerptHtml(createMarkdown('Con [**énfasis** adentro](https://x.test) y más.'));
+
+		expect(html).toContain('<strong>énfasis</strong>');
+		expect(html).not.toContain('<a');
 	});
 
 	it('cuts a long paragraph at a word boundary and ends it with an ellipsis', () => {
@@ -312,7 +336,7 @@ describe('markdownToExcerptHtml', () => {
 		const markdown = createMarkdown(poem);
 
 		expect(poem).toHaveLength(LITERARY_WORK_EXCERPT_MAX_LENGTH);
-		expect(markdownToExcerptHtml(markdown)).toBe(markdownToSanitizedHtml(markdown));
+		expect(markdownToExcerptHtml(markdown)).toBe(markdownToLinklessSanitizedHtml(markdown));
 	});
 
 	it('cuts a single word longer than the limit at the limit', () => {

@@ -89,16 +89,17 @@ function buildPipeline(schema: Options, maxVisibleLength = Infinity) {
 
 const pipeline = buildPipeline(literaryWorkSanitizationSchema);
 const linklessPipeline = buildPipeline(linklessSanitizationSchema);
-const excerptPipeline = buildPipeline(literaryWorkSanitizationSchema, LITERARY_WORK_EXCERPT_MAX_LENGTH);
+const excerptPipeline = buildPipeline(linklessSanitizationSchema, LITERARY_WORK_EXCERPT_MAX_LENGTH);
 
 export function markdownToSanitizedHtml(markdown: Markdown): SanitizedHtml {
 	return createSanitizedHtml(String(pipeline.processSync(markdown)));
 }
 
 /**
- * Igual que `markdownToSanitizedHtml`, recortado a `LITERARY_WORK_EXCERPT_MAX_LENGTH` caracteres visibles en
- * límite de palabra y terminado en `…`. Un texto que ya cabe sale idéntico a `markdownToSanitizedHtml`.
- * Lo que queda después del corte se descarta entero, imágenes incluidas.
+ * Igual que `markdownToLinklessSanitizedHtml`, recortado a `LITERARY_WORK_EXCERPT_MAX_LENGTH` caracteres
+ * visibles en límite de palabra y terminado en `…`. Un texto que ya cabe sale idéntico a
+ * `markdownToLinklessSanitizedHtml`. Lo que queda después del corte se descarta entero, imágenes incluidas.
+ * Va sin enlaces porque el extracto se pinta dentro del enlace de su tarjeta.
  */
 export function markdownToExcerptHtml(markdown: Markdown): SanitizedHtml {
 	return createSanitizedHtml(String(excerptPipeline.processSync(markdown)));
