@@ -108,7 +108,7 @@ El **archivo** sigue siendo `<dominio>.mock.ts` y la **factory** `provide<X>ApiM
 
 > Nota sobre el estado actual: hoy `author`, `contributor` y `sitemap` exponen funciones (`getAuthorBySlug`, `fetchAllAuthors`) más que clases con interfaz explícita, así que **los nombres de esta tabla son ilustrativos de la convención, no símbolos existentes para esas filas** — las clases llegan con #1503. La convención rige al introducir abstracciones de repository/service o sus dobles de test, y es la dirección a la que tienden los `*.service.spec.ts`.
 >
-> \* Contrato cerrado en `docs/LITERARY_WORK_DESIGN.md` §6. `LiteraryWork` es la primera fila con
+> \* Contrato en `docs/SANITY.md` (Repository de LiteraryWork). `LiteraryWork` es la primera fila con
 > clases reales: `SanityLiteraryWorkRepository`/`InMemoryLiteraryWorkRepository` implementan el puerto
 > `LiteraryWorkRepository` (`src/api/modules/literary-work/literary-work.repository.ts`). Divergencia
 > intencional respecto del resto de la tabla: acá la ACL (traducción raw Sanity → dominio) no es un
@@ -119,8 +119,8 @@ El **archivo** sigue siendo `<dominio>.mock.ts` y la **factory** `provide<X>ApiM
 > intermedia.
 >
 > † Mismo patrón que la fila anterior, aplicado a `Collection`: puerto, adaptador de Sanity con la ACL
-> en privados, y doble en memoria. Se distingue con otra marca porque su contrato no vive en el
-> documento de diseño de `LiteraryWork`. El adaptador expone dos lecturas —la colección por slug, que
+> en privados, y doble en memoria. Se distingue con otra marca porque es un agregado con contrato
+> propio. El adaptador expone dos lecturas —la colección por slug, que
 > transporta sus obras, y el catálogo, que devuelve teasers— y levanta un error propio ante datos que
 > no permiten construir el agregado, distinto del de "no encontrado".
 >

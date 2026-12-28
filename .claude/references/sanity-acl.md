@@ -43,7 +43,7 @@ queda contenido en el mapper; el dominio y el frontend no se enteran.
 > constructor con un default, que es el seam por el que los specs pasan un doble sin mockear el módulo.
 >
 > El módulo `literary-work` está completo de punta a punta (repository → service → controller), con
-> el contrato en [`docs/LITERARY_WORK_DESIGN.md`](../../docs/LITERARY_WORK_DESIGN.md) §6.
+> el contrato en [`docs/SANITY.md`](../../docs/SANITY.md#repository-de-literarywork).
 > `collection` y `content` también, con la misma forma: la ACL vive dentro de su repository, y el
 > service y el controller quedan del lado del dominio. Los ejemplos de código de abajo se conservan
 > sobre `author`, que sigue vigente para ese patrón.
@@ -381,7 +381,7 @@ repositorio ni DI salvo que el issue lo pida.
 
 `LiteraryWork` ya adoptó esta dirección — puerto (`LiteraryWorkRepository`) + adaptador
 (`SanityLiteraryWorkRepository`) + doble (`InMemoryLiteraryWorkRepository`), ver
-`docs/LITERARY_WORK_DESIGN.md` §6 —, pero con una divergencia adicional respecto de este patrón:
+`docs/SANITY.md` (Repository de LiteraryWork) —, pero con una divergencia adicional respecto de este patrón:
 la ACL (traducción raw → dominio) no queda en `_utils/functions.ts`, sino **dentro del repository**,
 como métodos privados de `SanityLiteraryWorkRepository`. El service (`getLiteraryWorkBySlug`) recibe
 el dominio ya mapeado y elige la implementación del repository por parámetro (default: la de
