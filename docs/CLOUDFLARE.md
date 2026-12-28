@@ -157,9 +157,10 @@ Secrets del repo, compartidos por los tres:
 
 El deploy de producción sube `SANITY_READ_TOKEN` al Worker como `SANITY_STUDIO_TOKEN`, la variable que lee
 el código. El dataset `production` es **privado**: sin token, el Worker lo lee vacío y el sitio se queda
-sin contenido. `staging` y `development` son públicos, así que staging y los previews no llevan token. Por eso un preview o staging en verde no prueban que producción lea
-sus datos. Antes de buildear, el deploy de producción consulta `production` con el secret y falla si no
-obtiene autores: así cubre tanto el secret ausente como el inválido.
+sin contenido. `staging` y `development` son públicos, así que staging y los previews no llevan token.
+Por eso un preview o staging en verde no prueban que producción lea sus datos. Antes de buildear, el
+deploy de producción consulta `production` con el secret y falla si no obtiene autores: así cubre tanto
+el secret ausente como el inválido.
 
 Con token, el cliente de Sanity (perspectiva `raw`) también devuelve los borradores que una query no
 excluya, y solo producción lo expone: una query que no filtre `drafts.**` publica borradores en
@@ -190,8 +191,8 @@ se llama `SANITY_STUDIO_TOKEN`.
   todos los datasets del proyecto. `SANITY_AUTH_TOKEN` es la excepción al patrón: conserva el nombre que
   lee el CLI de Sanity, que lo toma directo del entorno sin pasar por `SANITY_STUDIO_TOKEN`.
 - **Cada workflow usa el de menor rol que le alcanza.** Lo que solo lee `production` usa Viewer, el mínimo
-  que lo lee porque es privado; lo que escribe documentos usa Editor; solo lo que despliega el Studio o
-  administra datasets usa Administrator.
+  que lo lee porque es privado; lo que escribe documentos usa Editor; solo lo que crea y borra datasets
+  usa Administrator. `release.yml` comparte ese token para el deploy del Studio.
 - **Lo que lee un dataset público no lleva token.** `staging` y `development` son públicos: CI, los
   previews y staging corren sin credencial de Sanity.
 - **Un token sin alcance no falla: devuelve cero documentos.** Por eso el paso `Check Sanity token` de

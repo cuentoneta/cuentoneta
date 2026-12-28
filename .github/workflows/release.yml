@@ -6,9 +6,10 @@ name: Release (tag + notas + deploy Studio)
 # mismo push a master — este workflow no lo toca.
 #
 # Prerequisitos (secrets del repo):
-#   - SANITY_AUTH_TOKEN: robot token de rol Administrator, el que puede desplegar el Studio. Solo lo
-#     comparte con sync-datasets.yml (ver docs/CLOUDFLARE.md#tokens-de-sanity).
-#   - SANITY_STUDIO_PROJECT_ID: id del proyecto Sanity (s4dbqkc5). Ya existe.
+#   - SANITY_AUTH_TOKEN: robot token de rol Administrator, que sync-datasets.yml necesita para crear
+#     y borrar datasets; el deploy del Studio corre con ese mismo token, y solo lo usan estos dos
+#     workflows (ver docs/CLOUDFLARE.md#tokens-de-sanity).
+#   - SANITY_STUDIO_PROJECT_ID: id del proyecto Sanity. Ya existe.
 
 on:
   push:
