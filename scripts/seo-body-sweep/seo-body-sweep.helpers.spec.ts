@@ -206,11 +206,11 @@ describe('particiones del reporte', () => {
 	const results: PageResult[] = [
 		{ path: '/ok', outcome: { kind: 'ok' } },
 		{ path: '/author/vacio', outcome: { kind: 'empty', violations: [] } },
-		{ path: '/story/caido', outcome: { kind: 'unmeasured', reason: 'HTTP 503' } },
+		{ path: '/literary-work/caido', outcome: { kind: 'unmeasured', reason: 'HTTP 503' } },
 	];
 
 	it('separa los vacíos de los no medidos', () => {
 		expect(emptyPathsOf(results)).toEqual(['/author/vacio']);
-		expect(unmeasuredOf(results)).toEqual([{ path: '/story/caido', reason: 'HTTP 503' }]);
+		expect(unmeasuredOf(results)).toEqual([{ path: '/literary-work/caido', reason: 'HTTP 503' }]);
 	});
 });

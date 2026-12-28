@@ -110,7 +110,7 @@ export function formatReport({ rows, previous, retries }: ReportInput): string[]
 	if (mismatches.length > 0) {
 		lines.push('', `Canónica distinta de la declarada (${mismatches.length}):`);
 		// Se imprimen LAS DOS, alineadas: el caso real difiere en un solo carácter (una doble barra
-		// `.ar//story/…`), y mostrando solo la de Google el hallazgo se lee como dos URLs idénticas.
+		// tras el host), y mostrando solo la de Google el hallazgo se lee como dos URLs idénticas.
 		lines.push(
 			...mismatches.map(
 				(row) => `  ${row.url}\n      declarada:     ${row.userCanonical}\n      Google eligió: ${row.googleCanonical}`,
