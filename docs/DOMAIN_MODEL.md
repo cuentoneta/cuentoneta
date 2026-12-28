@@ -939,7 +939,7 @@ La arquitectura de La Cuentoneta sigue un modelo de capas explícito:
 
 - [Guía de Desarrollo](./DEVELOPMENT_GUIDE.md) - Setup y proceso de desarrollo
 - [Sanity CMS Integration](./SANITY.md) - Detalles de CMS y tipado
-- [Documentación de Arquitectura](./DEVELOPMENT_GUIDE.md#arquitectura) - Visión general técnica
+- [Tech Stack](./DEVELOPMENT_GUIDE.md#tech-stack) - Visión general técnica
 - [Estrategias de Actualización de Contenido](./CONTENT_UPDATE_STRATEGIES.md) - cron jobs y generación automática de configuraciones
 
 ### Comunidad y Aprendizaje
