@@ -12,4 +12,13 @@ describe('el corpus de dominio de ContentCampaign coincide con el mapeo del ACL'
 		// `undefined` y la otra omita, así que comparar también las claves de más sale gratis.
 		expect(mapContentCampaigns(onoffRawContentCampaignsMock, stubImageUrlResolver)).toStrictEqual(contentCampaignMock);
 	});
+
+	// Misma condición que la validación del Studio sobre el campo, que este proyecto no puede importar: el
+	// canon no debe afirmar una forma de URL que el CMS rechaza y que producción ya no tiene.
+	it('links every campaign to a root-relative site path', () => {
+		const urls = onoffRawContentCampaignsMock.map((campaign) => campaign.url);
+
+		expect(urls.length).toBeGreaterThan(0);
+		expect(urls.filter((url) => !url.startsWith('/') || url.startsWith('//'))).toEqual([]);
+	});
 });
