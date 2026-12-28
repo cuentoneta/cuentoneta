@@ -6,8 +6,8 @@ name: Release (tag + notas + deploy Studio)
 # mismo push a master — este workflow no lo toca.
 #
 # Prerequisitos (secrets del repo):
-#   - SANITY_AUTH_TOKEN: robot token de manage.sanity.io con permisos de deploy del Studio.
-#     Mismo token que usa sync-datasets.yml; ya existe.
+#   - SANITY_AUTH_TOKEN: robot token de rol Administrator, el que puede desplegar el Studio. Solo lo
+#     comparte con sync-datasets.yml (ver docs/CLOUDFLARE.md#tokens-de-sanity).
 #   - SANITY_STUDIO_PROJECT_ID: id del proyecto Sanity (s4dbqkc5). Ya existe.
 
 on:

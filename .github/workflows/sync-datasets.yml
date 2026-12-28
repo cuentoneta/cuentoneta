@@ -3,9 +3,10 @@ name: Sync datasets (production → staging + development)
 # Replica el dataset `production` de Sanity hacia `staging` y `development` como espejo exacto
 # (wipe + import), para que los entornos no acumulen documentos huérfanos.
 #
-# Prerequisitos (secrets del repo — se configuran una sola vez, ver el PR del issue #1493):
-#   - SANITY_AUTH_TOKEN: robot token de manage.sanity.io con permisos para administrar datasets
-#     (crear/borrar/importar) y leer `production` (que es privado).
+# Prerequisitos (secrets del repo):
+#   - SANITY_AUTH_TOKEN: robot token de rol Administrator, el único que puede crear, borrar e
+#     importar datasets; también lee `production`, que es privado. Solo lo comparte con release.yml
+#     (ver docs/CLOUDFLARE.md#tokens-de-sanity).
 #   - SANITY_STUDIO_PROJECT_ID: id del proyecto Sanity (s4dbqkc5). Ya existe (lo usa ci.yml).
 
 on:
