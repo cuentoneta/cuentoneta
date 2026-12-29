@@ -291,7 +291,7 @@ Patrones que se repiten:
   `literary-work` para su contenido en Markdown (ver la nota de divergencia arriba). Un mapper elige
   entre tres funciones: `markdownToSanitizedHtml` para el caso general, `markdownToLinklessSanitizedHtml`
   para la prosa que se pinta dentro de una tarjeta —sin enlaces— y `markdownToExcerptHtml` para el
-  extracto recortado. Contrato del pipeline: `docs/MARKDOWN_PIPELINE.md`.
+  extracto, que es esa misma variante sin enlaces, recortada. Contrato del pipeline: `docs/MARKDOWN_PIPELINE.md`.
 
 Mappers principales (no exhaustivo): `mapAuthor`, `mapAuthorProfile`, `mapAuthorTeaser`,
 `mapResources`, `mapTags`, `mapContentCampaigns`. Los mappers de
