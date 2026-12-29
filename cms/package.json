@@ -33,7 +33,7 @@
 		"react-dom": "^19.3.1",
 		"react-icons": "^5.7.0",
 		"react-is": "^19.3.1",
-		"sanity": "^6.24.0",
+		"sanity": "^6.28.2",
 		"sanity-plugin-markdown": "^9.0.19",
 		"sanity-plugin-singleton-management": "^1.1.2",
 		"styled-components": "^6.7.0"
