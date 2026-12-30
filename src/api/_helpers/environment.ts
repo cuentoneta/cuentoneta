@@ -8,8 +8,8 @@ try {
 	);
 }
 
-// Los tokens faltan donde el dataset es público (staging, development, CI, previews). Cada uno sale de
-// la variable con el nombre de su secret y su rol en Sanity; ver docs/CLOUDFLARE.md#tokens-de-sanity.
+// Cada token sale de la variable con el nombre de su secret, y solo llega adonde corre código de su rol:
+// sin él, el cliente correspondiente accede como anónimo. Ver docs/CLOUDFLARE.md#tokens-de-sanity.
 export interface SanityConfig {
 	projectId: string;
 	dataset: string;

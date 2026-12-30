@@ -52,6 +52,13 @@ describe('sanityConfigFrom', () => {
 	it('should not fall back to the read token when the write token is missing', () => {
 		expect(sanityConfigFrom({ SANITY_READ_TOKEN: 'read' }).writeToken).toBeUndefined();
 	});
+
+	it('should not take a token from any other Sanity variable', () => {
+		const config = sanityConfigFrom({ SANITY_AUTH_TOKEN: 'admin', SANITY_STUDIO_API_TOKEN: 'studio' });
+
+		expect(config.readToken).toBeUndefined();
+		expect(config.writeToken).toBeUndefined();
+	});
 });
 
 describe('getAllowedHosts', () => {
