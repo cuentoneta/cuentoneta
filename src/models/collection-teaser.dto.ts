@@ -15,8 +15,8 @@ export const collectionImageryDtoSchema = z.discriminatedUnion('kind', [
 	z.object({ kind: z.literal('sample'), images: z.tuple([z.string(), z.string(), z.string()]) }),
 ]);
 
-// El teaser no transporta obras, y el `count` que sí transporta es lo que la factory usa en su lugar.
-export const collectionTeaserDtoSchema = z.object({
+// Lo común a las dos vistas de la colección; la completa lo extiende con sus obras.
+export const collectionBaseDtoSchema = z.object({
 	_id: z.string(),
 	slug: z.string(),
 	title: z.string(),
@@ -27,6 +27,9 @@ export const collectionTeaserDtoSchema = z.object({
 	mediaSources: z.array(opaqueDomainObject<Media>()),
 	count: z.number(),
 });
+
+// El teaser no transporta obras, y el `count` que sí transporta es lo que la factory usa en su lugar.
+export const collectionTeaserDtoSchema = collectionBaseDtoSchema;
 
 // El listado se valida por su propio schema en vez de encadenar `.array()` sobre el del teaser: mini
 // no expone ese encadenamiento, y declararlo acá mantiene el vocabulario de schemas en el módulo de

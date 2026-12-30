@@ -1,8 +1,8 @@
 import * as z from 'zod/mini';
-import { collectionTeaserDtoSchema } from './collection-teaser.dto';
+import { collectionBaseDtoSchema } from './collection-teaser.dto';
 import { literaryWorkTeaserDtoSchema } from './literary-work.dto';
 
-export const collectionDtoSchema = z.extend(collectionTeaserDtoSchema, {
+export const collectionDtoSchema = z.extend(collectionBaseDtoSchema, {
 	literaryWorks: z.array(literaryWorkTeaserDtoSchema),
 });
 
