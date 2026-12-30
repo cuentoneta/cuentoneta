@@ -2,10 +2,7 @@ import * as z from 'zod/mini';
 import type { Media } from './media.model';
 import type { Tag } from './tag.model';
 import { literaryWorkTeaserDtoSchema } from './literary-work.dto';
-
-// Mismo criterio que el DTO de obra literaria: los tipos de dominio anémicos anidados se validan como
-// opacos, porque su contrato de wire es responsabilidad de sus propios módulos.
-const opaqueDomainObject = <T>() => z.custom<T>((value) => value !== null && typeof value === 'object');
+import { opaqueDomainObject } from './opaque-domain-object.dto';
 
 // La unión discriminada viaja tal cual: validarla acá es lo que evita que un abanico incompleto o un
 // `kind` desconocido llegue al componente que lo discrimina.
