@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import type { Observable } from 'rxjs';
 import type { CollectionDto, CollectionTeaserDto } from '@models/collection.dto';
+import { respondWith, toWire } from '@testing/http-wire';
 import {
 	onoffCollectionsMock,
 	onoffCollectionsWithSampleImageryMock,
@@ -12,12 +12,6 @@ import { environment } from '../environments/environment';
 import { Endpoints } from './endpoints';
 import { CollectionApi, HttpCollectionApi } from './collection.provider';
 import { provideCollectionApiMock, InMemoryCollectionApi } from './collection.mock';
-
-// El DTO de wire es la serialización JSON del agregado: los brands se pierden y queda el shape plano
-// que el endpoint emite. Se deriva del canon en vez de escribir un objeto paralelo a mano.
-function toWire<T>(value: unknown): T {
-	return JSON.parse(JSON.stringify(value)) as T;
-}
 
 const [canon] = onoffCollectionsMock;
 const [sampleCanon] = onoffCollectionsWithSampleImageryMock;
@@ -39,19 +33,10 @@ describe('HttpCollectionApi', () => {
 		http.verify();
 	});
 
-	// Se suscribe antes de responder, que es el orden que el cliente de test necesita.
-	function request<T>(source: Observable<T>, path: string, body: object): Promise<T> {
-		const result = new Promise<T>((resolve, reject) => {
-			source.subscribe({ next: resolve, error: reject });
-		});
-		http.expectOne(path).flush(body);
-		return result;
-	}
-
 	it('rebuilds the aggregate from the wire payload', async () => {
 		const dto = toWire<CollectionDto>(canon);
 
-		const collection = await request(api.getBySlug(dto.slug), `${url}/${dto.slug}`, dto);
+		const collection = await respondWith(http, api.getBySlug(dto.slug), `${url}/${dto.slug}`, dto);
 
 		expect(collection.slug).toBe(canon?.slug);
 		expect(collection.title).toBe(canon?.title);
@@ -74,7 +59,7 @@ describe('HttpCollectionApi', () => {
 			],
 		};
 
-		const collection = await request(api.getBySlug(dto.slug), `${url}/${dto.slug}`, tampered);
+		const collection = await respondWith(http, api.getBySlug(dto.slug), `${url}/${dto.slug}`, tampered);
 		const [work] = collection.literaryWorks;
 
 		expect(work.excerpt.bodyHtml).toBe(canon?.literaryWorks[0]?.excerpt.bodyHtml);
@@ -86,7 +71,7 @@ describe('HttpCollectionApi', () => {
 	it('derives the count instead of trusting the payload', async () => {
 		const dto = { ...toWire<CollectionDto>(canon), count: 99 };
 
-		const collection = await request(api.getBySlug(dto.slug), `${url}/${dto.slug}`, dto);
+		const collection = await respondWith(http, api.getBySlug(dto.slug), `${url}/${dto.slug}`, dto);
 
 		expect(collection.count).toBe(canon?.literaryWorks.length);
 	});
@@ -95,7 +80,7 @@ describe('HttpCollectionApi', () => {
 	it('rebuilds the listing as teasers', async () => {
 		const dto = toWire<CollectionTeaserDto[]>(onoffCollectionTeasersMock);
 
-		const teasers = await request(api.getAll(), url, dto);
+		const teasers = await respondWith(http, api.getAll(), url, dto);
 
 		expect(teasers).toHaveLength(onoffCollectionTeasersMock.length);
 		expect(teasers.map(({ slug }) => slug)).toEqual(onoffCollectionTeasersMock.map(({ slug }) => slug));
@@ -112,7 +97,7 @@ describe('HttpCollectionApi', () => {
 		const [teaser] = toWire<CollectionTeaserDto[]>(onoffCollectionTeasersMock);
 		const dto = [{ ...teaser, count: 'muchas' }];
 
-		await expect(request(api.getAll(), url, dto)).rejects.toThrow();
+		await expect(respondWith(http, api.getAll(), url, dto)).rejects.toThrow();
 	});
 
 	// La unión discriminada cruza el wire como datos: sin validarla, el componente que la discrimina
@@ -120,7 +105,7 @@ describe('HttpCollectionApi', () => {
 	it('rejects a sample of imagery without three covers', async () => {
 		const dto = { ...toWire<CollectionDto>(sampleCanon), imagery: { kind: 'sample', images: ['a.png', 'b.png'] } };
 
-		await expect(request(api.getBySlug(dto.slug), `${url}/${dto.slug}`, dto)).rejects.toThrow();
+		await expect(respondWith(http, api.getBySlug(dto.slug), `${url}/${dto.slug}`, dto)).rejects.toThrow();
 	});
 
 	// El largo del abanico es una garantía de dos lados y solo se cubría el corto. Con el schema vigente
@@ -133,13 +118,13 @@ describe('HttpCollectionApi', () => {
 			imagery: { kind: 'sample', images: ['a.png', 'b.png', 'c.png', 'd.png'] },
 		};
 
-		await expect(request(api.getBySlug(dto.slug), `${url}/${dto.slug}`, dto)).rejects.toThrow();
+		await expect(respondWith(http, api.getBySlug(dto.slug), `${url}/${dto.slug}`, dto)).rejects.toThrow();
 	});
 
 	it('rejects a payload whose imagery kind is unknown', async () => {
 		const dto = { ...toWire<CollectionDto>(canon), imagery: { kind: 'mosaic', image: 'a.png' } };
 
-		await expect(request(api.getBySlug(dto.slug), `${url}/${dto.slug}`, dto)).rejects.toThrow();
+		await expect(respondWith(http, api.getBySlug(dto.slug), `${url}/${dto.slug}`, dto)).rejects.toThrow();
 	});
 
 	// El HTML llega del servidor ya saneado, pero el tipo lo exige y rehidratarlo por la factory es lo
@@ -147,7 +132,7 @@ describe('HttpCollectionApi', () => {
 	it('rehydrates the description as sanitized html', async () => {
 		const dto = toWire<CollectionDto>(canon);
 
-		const collection = await request(api.getBySlug(dto.slug), `${url}/${dto.slug}`, dto);
+		const collection = await respondWith(http, api.getBySlug(dto.slug), `${url}/${dto.slug}`, dto);
 
 		expect(collection.description).toBe(canon?.description);
 	});

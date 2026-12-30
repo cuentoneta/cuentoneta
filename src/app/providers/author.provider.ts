@@ -1,13 +1,14 @@
 // Core
 import { inject, InjectionToken, Service } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import type { Observable } from 'rxjs';
+import { map, type Observable } from 'rxjs';
 
 // Environment
 import { environment } from '../environments/environment';
 
 // Models
 import type { AuthorProfile, AuthorTeaser } from '@models/author.model';
+import { authorProfileDtoSchema, toAuthorProfile } from '@models/author.dto';
 import { Endpoints, type ApiUrl } from './endpoints';
 
 export interface AuthorApi {
@@ -25,7 +26,9 @@ export class HttpAuthorApi implements AuthorApi {
 	}
 
 	public getBySlug(slug: string): Observable<AuthorProfile> {
-		return this.http.get<AuthorProfile>(`${this.url}/${slug}`);
+		return this.http
+			.get<unknown>(`${this.url}/${slug}`)
+			.pipe(map((response) => toAuthorProfile(authorProfileDtoSchema.parse(response))));
 	}
 }
 

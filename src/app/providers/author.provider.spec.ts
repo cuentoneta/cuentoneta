@@ -1,25 +1,84 @@
 import { TestBed } from '@angular/core/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import type { AuthorProfileDto } from '@models/author.dto';
+import { authorMock } from '@mocks/author.mock';
+import { respondWith, toWire } from '@testing/http-wire';
+import { environment } from '../environments/environment';
+import { Endpoints } from './endpoints';
 
 // Services
 import { AuthorApi, HttpAuthorApi } from './author.provider';
 
 // Providers
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideAuthorApiMock, StubAuthorApi } from './author.mock';
 
 describe('HttpAuthorApi', () => {
-	let service: HttpAuthorApi;
+	let api: HttpAuthorApi;
+	let http: HttpTestingController;
+	const path = `${environment.apiUrl}${Endpoints.Author}/${authorMock.slug}`;
 
 	beforeEach(() => {
 		TestBed.configureTestingModule({
 			providers: [provideHttpClient(), provideHttpClientTesting()],
 		});
-		service = TestBed.inject(HttpAuthorApi);
+		api = TestBed.inject(HttpAuthorApi);
+		http = TestBed.inject(HttpTestingController);
 	});
 
-	it('should be created', () => {
-		expect(service).toBeTruthy();
+	afterEach(() => {
+		http.verify();
+	});
+
+	function requestProfile(body: object) {
+		return respondWith(http, api.getBySlug(authorMock.slug), path, body);
+	}
+
+	it('rebuilds the profile from the wire payload', async () => {
+		const profile = await requestProfile(toWire<AuthorProfileDto>(authorMock));
+
+		expect(profile.slug).toBe(authorMock.slug);
+		expect(profile.biography).toBe(authorMock.biography);
+		expect(profile.createdAt).toBe(authorMock.createdAt);
+		expect(profile.updatedAt).toBe(authorMock.updatedAt);
+	});
+
+	// El backend emite `undefined` para las fechas de vida que no se conocen, y el JSON las omite.
+	it('accepts an author whose life dates are unknown', async () => {
+		const wire = toWire<AuthorProfileDto>({
+			...authorMock,
+			bornOn: undefined,
+			diedOn: undefined,
+			bornOnYear: undefined,
+			diedOnYear: undefined,
+		});
+
+		const profile = await requestProfile(wire);
+
+		expect(profile.bornOn).toBeUndefined();
+		expect(profile.diedOnYear).toBeUndefined();
+	});
+
+	// La biografía se pinta con bypass del sanitizador de Angular: la alarma de frontera de
+	// `createSanitizedHtml` es lo único que se interpone entre el wire y el DOM.
+	it.each([
+		['a script', '<p>Biografía</p><script>alert(1)</script>'],
+		['an event handler', '<p>Biografía</p><img src="x" onerror="alert(1)">'],
+		['no content', ''],
+	])('rejects a biography with %s', async (_, biography) => {
+		await expect(requestProfile({ ...toWire<AuthorProfileDto>(authorMock), biography })).rejects.toThrow();
+	});
+
+	it('rejects a payload without nationality', async () => {
+		const wire = toWire<AuthorProfileDto>({ ...authorMock, nationality: undefined });
+
+		await expect(requestProfile(wire)).rejects.toThrow();
+	});
+
+	it('rejects a creation date that is not an ISO date-time', async () => {
+		await expect(
+			requestProfile({ ...toWire<AuthorProfileDto>(authorMock), createdAt: '28/12/2021' }),
+		).rejects.toThrow();
 	});
 });
 
