@@ -111,9 +111,9 @@ export class AuthorInfoPanel {
 
 	private readonly sanitizer = inject(DomSanitizer);
 
-	// El backend entrega la biografía ya saneada por el pipeline compartido, y el brand del tipo es la
-	// prueba de que pasó por ahí. Sin el bypass, el sanitizer de Angular vuelve a recortar una marcación
-	// que ya está acotada a la allow-list, y el énfasis de la prosa se pierde.
+	// El sanitizer de Angular descarta los hints de carga (`loading`, `decoding`) que el pipeline pone en
+	// las imágenes del CDN; el bypass los conserva. Saltearlo es seguro porque el provider rehidrata la
+	// biografía por `createSanitizedHtml`, que rechaza lo que el pipeline nunca emite.
 	private readonly safeBiography = computed(() => {
 		const author = this.author();
 		return author ? this.sanitizer.bypassSecurityTrustHtml(author.biography) : undefined;

@@ -6,6 +6,7 @@ import { AuthorInfoPanel } from './author-info-panel';
 
 // Mocks
 import { authorMock } from '@mocks/author.mock';
+import { onoffImageAssets } from '@mocks/onoff-image-assets.mock';
 import { cuentoTagMock, ensayoTagMock, novelaTagMock } from '@mocks/onoff-tags.mock';
 
 // Modelos
@@ -16,6 +17,7 @@ import { createMarkdown } from '@models/markdown.model';
 import { clearAllMocks, fn } from '@test-utils';
 import { installMarkdownLinksSheet } from '@testing/markdown-links-sheet';
 import { installResizeObserverStub, setMeasuredSize, triggerResize } from '@testing/resize-observer.stub';
+import { cdnUrlFor } from '@testing/sanity-cdn-url';
 import { markdownToSanitizedHtml } from '@utils/markdown-pipeline.utils';
 
 const availableTags = [cuentoTagMock, novelaTagMock, ensayoTagMock];
@@ -62,8 +64,7 @@ describe('AuthorInfoPanel', () => {
 			expect(screen.getByText(authorMock.nationality.country)).toBeInTheDocument();
 		});
 
-		// La marcación tiene que sobrevivir: sin el bypass, el sanitizer de Angular recorta un HTML que el
-		// backend ya acotó a su allow-list, y el énfasis de la prosa se pierde sin que nada falle.
+		// La biografía es HTML: si se interpolara en vez de bindearse, el marcado llegaría como texto.
 		it('should preserve the markup of the sanitized biography', async () => {
 			await render(AuthorInfoPanel, { inputs: { author: authorMock } });
 
@@ -71,6 +72,19 @@ describe('AuthorInfoPanel', () => {
 			expect(biography).not.toBeEmptyDOMElement();
 			expect(within(biography).getAllByRole('paragraph').length).toBeGreaterThan(0);
 			expect(within(biography).getByText(authorMock.name).tagName).toBe('STRONG');
+		});
+
+		// Es la razón por la que el bypass existe: el sanitizer de Angular deja pasar el énfasis y `srcset`,
+		// pero borra `loading`/`decoding`, así que solo esta aserción falla si se quita.
+		it('should keep the loading hints the pipeline adds to an image', async () => {
+			const url = cdnUrlFor(onoffImageAssets.francoisOnoffPortrait);
+			const author = { ...authorMock, biography: markdownToSanitizedHtml(createMarkdown(`![Retrato](${url})`)) };
+
+			await render(AuthorInfoPanel, { inputs: { author } });
+
+			const image = screen.getByAltText('Retrato');
+			expect(image.getAttribute('loading')).toBe('lazy');
+			expect(image.getAttribute('decoding')).toBe('async');
 		});
 
 		it('should underline the links of the biography', async () => {

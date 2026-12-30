@@ -14,9 +14,16 @@ import {
 	onoffCollectionTeasersWithSingleTagMock,
 	singleLiteraryWorkCollectionTeaserMock,
 } from '@mocks/onoff-collections.mock';
+import { onoffImageAssets } from '@mocks/onoff-image-assets.mock';
+
+// Modelos
+import { createCollectionTeaser } from '@models/collection.model';
+import { createMarkdown } from '@models/markdown.model';
 
 // Utilidades de test
 import { clearAllMocks } from '@test-utils';
+import { cdnUrlFor } from '@testing/sanity-cdn-url';
+import { markdownToLinklessSanitizedHtml } from '@utils/markdown-pipeline.utils';
 
 const [representativeMock] = onoffCollectionTeasersWithRepresentativeImageryMock;
 const [sampleMock] = onoffCollectionTeasersWithSampleImageryMock;
@@ -58,7 +65,7 @@ describe('CollectionTeaserCard', () => {
 	});
 
 	// La descripción llega como `SanitizedHtml` del pipeline del backend: se pinta como marcación, no
-	// como texto. Sin el bypass del sanitizer, el navegador recibiría los tags escapados.
+	// como texto.
 	describe('Descripción', () => {
 		it('renders the description as markup, not as escaped text', async () => {
 			await render(CollectionTeaserCard, {
@@ -69,6 +76,22 @@ describe('CollectionTeaserCard', () => {
 			const description = screen.getByTestId('description');
 			expect(description.innerHTML).toContain('<p>');
 			expect(description.textContent).not.toContain('<p>');
+		});
+
+		// Es la razón por la que el bypass existe: el sanitizer de Angular deja pasar el énfasis y `srcset`,
+		// pero borra `loading`/`decoding`, así que solo esta aserción falla si se quita.
+		it('keeps the loading hints the pipeline adds to an image', async () => {
+			const url = cdnUrlFor(onoffImageAssets.francoisOnoffPortrait);
+			const collection = createCollectionTeaser({
+				...representativeMock,
+				description: markdownToLinklessSanitizedHtml(createMarkdown(`![Retrato](${url})`)),
+			});
+
+			await render(CollectionTeaserCard, { inputs: { collection }, providers: defaultProviders });
+
+			const image = screen.getByAltText('Retrato');
+			expect(image.getAttribute('loading')).toBe('lazy');
+			expect(image.getAttribute('decoding')).toBe('async');
 		});
 
 		// Que la prosa no traiga enlaces lo garantiza el ACL, y lo cubre su propio spec: acá se afirma la

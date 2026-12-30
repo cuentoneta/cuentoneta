@@ -101,9 +101,9 @@ export class CollectionInfoPanel {
 
 	private readonly sanitizer = inject(DomSanitizer);
 
-	// El backend entrega la descripción ya saneada por el pipeline compartido, y el brand del tipo es la
-	// prueba de que pasó por ahí. Sin el bypass, el sanitizer de Angular vuelve a recortar una marcación
-	// que ya está acotada a la allow-list, y el énfasis de la prosa se pierde.
+	// El sanitizer de Angular descarta los hints de carga (`loading`, `decoding`) que el pipeline pone en
+	// las imágenes del CDN; el bypass los conserva. Saltearlo es seguro porque el provider rehidrata la
+	// descripción por `createSanitizedHtml`, que rechaza lo que el pipeline nunca emite.
 	private readonly safeDescription = computed(() => {
 		const collection = this.collection();
 		return collection ? this.sanitizer.bypassSecurityTrustHtml(collection.description) : undefined;
