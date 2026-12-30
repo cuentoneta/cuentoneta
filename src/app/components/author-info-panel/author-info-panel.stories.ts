@@ -62,7 +62,7 @@ const meta: Meta<AuthorInfoPanel> = {
 		author: {
 			control: { type: 'object' },
 			description: 'El autor a mostrar. Ausente, el panel dibuja su esqueleto',
-			table: { type: { summary: 'Author | undefined' } },
+			table: { type: { summary: 'AuthorProfile | undefined' } },
 		},
 		showName: {
 			control: 'boolean',
