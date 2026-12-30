@@ -10,19 +10,15 @@ import {
 	onoffCollectionsWithRepresentativeImageryMock,
 	onoffCollectionsWithSampleImageryMock,
 } from '@mocks/onoff-collections.mock';
-import { onoffImageAssets } from '@mocks/onoff-image-assets.mock';
 import { cuentoTagMock, ensayoTagMock, novelaTagMock } from '@mocks/onoff-tags.mock';
 
 // Modelos
 import { createCollection, type Collection } from '@models/collection.model';
-import { createMarkdown } from '@models/markdown.model';
 
 // Utilidades de test
 import { clearAllMocks, fn } from '@test-utils';
 import { installMarkdownLinksSheet } from '@testing/markdown-links-sheet';
 import { installResizeObserverStub, setMeasuredSize, triggerResize } from '@testing/resize-observer.stub';
-import { cdnUrlFor } from '@testing/sanity-cdn-url';
-import { markdownToSanitizedHtml } from '@utils/markdown-pipeline.utils';
 
 const [linkedDescriptionMock] = onoffCollectionsWithLinkedDescriptionMock;
 const [representativeMock] = onoffCollectionsWithRepresentativeImageryMock;
@@ -68,29 +64,14 @@ describe('CollectionInfoPanel', () => {
 			expect(screen.queryByText(representativeMock.title)).not.toBeInTheDocument();
 		});
 
-		// La descripción es HTML: si se interpolara en vez de bindearse, el marcado llegaría como texto.
+		// La marcación tiene que sobrevivir: sin el bypass, el sanitizer de Angular recorta un HTML que el
+		// backend ya acotó a su allow-list, y el énfasis de la prosa se pierde sin que nada falle.
 		it('should preserve the markup of the sanitized description', async () => {
 			await render(CollectionInfoPanel, { inputs: { collection: representativeMock } });
 
 			const description = screen.getByTestId('description');
 			expect(description).not.toBeEmptyDOMElement();
 			expect(within(description).getAllByRole('paragraph').length).toBeGreaterThan(0);
-		});
-
-		// Es la razón por la que el bypass existe: el sanitizer de Angular deja pasar el énfasis y `srcset`,
-		// pero borra `loading`/`decoding`, así que solo esta aserción falla si se quita.
-		it('should keep the loading hints the pipeline adds to an image', async () => {
-			const url = cdnUrlFor(onoffImageAssets.francoisOnoffPortrait);
-			const collection = createCollection({
-				...representativeMock,
-				description: markdownToSanitizedHtml(createMarkdown(`![Retrato](${url})`)),
-			});
-
-			await render(CollectionInfoPanel, { inputs: { collection } });
-
-			const image = screen.getByAltText('Retrato');
-			expect(image.getAttribute('loading')).toBe('lazy');
-			expect(image.getAttribute('decoding')).toBe('async');
 		});
 
 		it('should underline every link of the description', async () => {

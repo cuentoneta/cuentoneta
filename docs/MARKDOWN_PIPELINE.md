@@ -67,16 +67,16 @@ Es una constante única (`literaryWorkSanitizationSchema`), privada del módulo 
 
 Quedan **fuera** scripts, estilos inline, iframes y handlers de eventos: no están en el schema por defecto y no se agregan.
 
-`srcset` está permitido en `<img>`, pero el schema **no filtra su protocolo**, a diferencia de `src` y `href`. Hoy solo lo emite la [reescritura de imágenes](#reescritura-de-imágenes), anclada a `cdn.sanity.io`. Por eso `createSanitizedHtml` suma una alarma de frontera que rechaza lo que la allow-list nunca emite:
+`srcset` está permitido en `<img>`, pero el schema **no filtra su protocolo**, a diferencia de `src` y `href`. Hoy solo lo emite la [reescritura de imágenes](#reescritura-de-imágenes), anclada a `cdn.sanity.io`. Por eso `createSanitizedHtml` suma una alarma de frontera, `UNSAFE_HTML_PATTERNS`, que rechaza lo que la allow-list nunca emite:
 
-| Qué rechaza                                                                                                                  | Qué detecta                                                                 |
-| ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, `<base>`, `<style>`, `<link>`, `<meta>`, `<svg>`, `<math>` y afines | Tags que el pipeline no emite                                               |
-| Atributos `on…`                                                                                                              | Handlers de eventos                                                         |
-| `href`, `src`, `xlink:href`, `action` o `formaction` con `javascript:`, `vbscript:` o `data:`                                | Enlaces con protocolo de script                                             |
-| Un candidato de `srcset` con esos protocolos                                                                                 | El hueco de protocolo del schema, por si algún día se habilita `rehype-raw` |
+| Patrón rechazado                                                  | Qué detecta                                                                 |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, `<base>` | Tags que el pipeline no emite                                               |
+| Atributos `on…=`                                                  | Handlers de eventos                                                         |
+| `href`, `src` o `xlink:href` con `javascript:`                    | Enlaces con protocolo de script                                             |
+| `srcset` con `javascript:` o `vbscript:`                          | El hueco de protocolo del schema, por si algún día se habilita `rehype-raw` |
 
-No es una sanitización: es una alarma en el único punto por el que se entra al tipo. Si el backend regresara y sirviera HTML sin procesar, esto lo detiene en la frontera en vez de dejarlo llegar a un `[innerHTML]` con bypass. Lee la marcación en una sola pasada con las reglas del tokenizador HTML —comillas, valores sin comillas, atributos pegados entre sí—, y decodifica las referencias de carácter de las URLs antes de mirar el protocolo: ve los tags y atributos que vería el navegador, no una forma canónica que un payload puede esquivar. Reconoce tags y atributos, no texto: una obra puede mencionar `javascript:` o `<script>` en su prosa, y ahí llegan escapados.
+No es una sanitización: es una alarma en el único punto por el que se entra al tipo. Si el backend regresara y sirviera HTML sin procesar, esto lo detiene en la frontera en vez de dejarlo llegar a un `[innerHTML]` con bypass. Los patrones reconocen forma de tag o de atributo, no texto: una obra puede mencionar `javascript:` o `<script>` en su prosa, y ahí llegan escapados.
 
 ## Reescritura de imágenes
 
@@ -134,7 +134,7 @@ El frontend pinta el HTML con `[innerHTML]`. Cada binding cuelga del componente 
 | Extracto de una obra                    | `LiteraryWorkTeaserCard`                               | `<div>`                             | No                        |
 | Descripción de un medio                 | Los widgets de medios (audio, video, espacio, podcast) | `<figcaption>`                      | No                        |
 
-El bypass solo se justifica donde el sanitizador nativo de Angular recortaría salida legítima del pipeline: los atributos `loading` y `decoding` que la reescritura agrega a las `<img>` (Angular conserva `srcset`, el énfasis y los enlaces, pero descarta esos dos). Donde no hay bypass, la sanitización de Angular queda como segunda capa gratuita sobre un contenido que ya viene saneado. Donde lo hay, la garantía es el pipeline del backend, y la rehidratación del provider solo agrega la alarma que detecta una regresión suya.
+El bypass solo se justifica donde el sanitizador nativo de Angular recortaría salida legítima del pipeline, como las `<img srcset loading decoding>` que inyecta la reescritura. Donde no hay bypass, la sanitización de Angular queda como segunda capa gratuita sobre un contenido que ya viene saneado.
 
 - **El contenedor no es un `<p>`.** El pipeline emite `<p>…</p>`, y anidarlo dentro de otro párrafo hace que el navegador cierre el externo: el contenido se escapa del elemento y pierde su estilado sin que nada falle.
 - **Las reglas tipográficas de los nodos que el pipeline emite** no llevan clases, así que ninguna utilidad las alcanza. Para el cuerpo, se anclan al selector de elemento de `LiteraryWorkSectionBody` desde `src/assets/css/literary-work-section-body.css` y viajan con el componente.
