@@ -22,7 +22,7 @@ function popularPages(...slugs: string[]) {
 }
 
 describe('runMostReadUpdate', () => {
-	const originalSanityToken = environment.sanity.writeToken;
+	const originalWriteToken = environment.sanity.writeToken;
 	const originalReadToken = environment.sanity.readToken;
 	const originalClarityToken = environment.clarity.token;
 	const originalProjectId = environment.sanity.projectId;
@@ -41,7 +41,7 @@ describe('runMostReadUpdate', () => {
 	});
 
 	afterEach(() => {
-		environment.sanity.writeToken = originalSanityToken;
+		environment.sanity.writeToken = originalWriteToken;
 		environment.sanity.readToken = originalReadToken;
 		environment.clarity.token = originalClarityToken;
 		environment.sanity.projectId = originalProjectId;

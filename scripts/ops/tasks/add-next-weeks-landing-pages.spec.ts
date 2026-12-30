@@ -42,7 +42,7 @@ describe('parseWeeks', () => {
 });
 
 describe('runAddNextWeeksLandingPages', () => {
-	const originalToken = environment.sanity.writeToken;
+	const originalWriteToken = environment.sanity.writeToken;
 	const originalReadToken = environment.sanity.readToken;
 	const originalProjectId = environment.sanity.projectId;
 
@@ -52,7 +52,7 @@ describe('runAddNextWeeksLandingPages', () => {
 	});
 
 	afterEach(() => {
-		environment.sanity.writeToken = originalToken;
+		environment.sanity.writeToken = originalWriteToken;
 		environment.sanity.readToken = originalReadToken;
 		environment.sanity.projectId = originalProjectId;
 	});
