@@ -155,8 +155,8 @@ Secrets del repo, compartidos por los tres:
 | `SANITY_STUDIO_PROJECT_ID`            | Opcional; si falta se usa el proyecto público.                                                                                |
 | `SANITY_READ_TOKEN`                   | Token de Sanity de solo lectura (rol Viewer); en el deploy solo lo usa producción. Ver [Tokens de Sanity](#tokens-de-sanity). |
 
-El deploy de producción sube `SANITY_READ_TOKEN` al Worker como `SANITY_STUDIO_TOKEN`, la variable que lee
-el código. El dataset `production` es **privado**: sin token, el Worker lo lee vacío y el sitio se queda
+El deploy de producción sube `SANITY_READ_TOKEN` al Worker con ese mismo nombre, que es la variable que
+lee el código. El dataset `production` es **privado**: sin token, el Worker lo lee vacío y el sitio se queda
 sin contenido. `staging` y `development` son públicos, así que staging y los previews no llevan token.
 Por eso un preview o staging en verde no prueban que producción lea sus datos. Antes de buildear, el
 deploy de producción consulta `production` con el secret y falla si no obtiene autores: así cubre tanto
@@ -177,19 +177,19 @@ los previews.
 
 ### Tokens de Sanity
 
-El código lee una sola variable, `SANITY_STUDIO_TOKEN`, y cada workflow decide qué credencial le pasa: la
-mapea explícita en su bloque `env:` desde el secret del rol que su tarea necesita. Ningún secret del repo
-se llama `SANITY_STUDIO_TOKEN`.
+Cada token se lee de una variable con el mismo nombre que su secret, y el código toma la del rol que
+necesita: `src/api/_helpers/sanity-connector.ts` arma un cliente de lectura con `SANITY_READ_TOKEN` y
+uno de escritura con `SANITY_WRITE_TOKEN`. Cada workflow mapea en su bloque `env:` solo el secret del
+rol que su tarea necesita.
 
-| Secret               | Rol en Sanity | Workflows                                                                                      |
-| -------------------- | ------------- | ---------------------------------------------------------------------------------------------- |
-| `SANITY_READ_TOKEN`  | Viewer        | `deploy.yml` (Worker de producción), `required-fields-sweep.yml`, `field-shape-sweep.yml`      |
-| `SANITY_WRITE_TOKEN` | Editor        | `update-most-read.yml`, `add-next-weeks-landing-page-content.yml`, `backfill-reading-time.yml` |
-| `SANITY_AUTH_TOKEN`  | Administrator | `release.yml` (deploy del Studio), `sync-datasets.yml`                                         |
+| Secret               | Rol en Sanity | Quién lo lee                                                                                                                                                                        | Workflows                                                                                      |
+| -------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `SANITY_READ_TOKEN`  | Viewer        | `readClient`: los repositories del backend (Worker) y los barridos                                                                                                                  | `deploy.yml` (Worker de producción), `required-fields-sweep.yml`, `field-shape-sweep.yml`      |
+| `SANITY_WRITE_TOKEN` | Editor        | `writeClient`: los scripts que escriben, que antes de tocar Sanity validan el token con `assertSanityWriteToken()` (`scripts/ops/sanity-write-token.ts`). El Worker nunca lo recibe | `update-most-read.yml`, `add-next-weeks-landing-page-content.yml`, `backfill-reading-time.yml` |
+| `SANITY_AUTH_TOKEN`  | Administrator | Ningún código propio: lo lee directo el CLI de Sanity                                                                                                                               | `release.yml` (deploy del Studio), `sync-datasets.yml`                                         |
 
 - **El nombre dice el rol, no el dataset.** Salvo con roles personalizados, un token de Sanity alcanza
-  todos los datasets del proyecto. `SANITY_AUTH_TOKEN` es la excepción al patrón: conserva el nombre que
-  lee el CLI de Sanity, que lo toma directo del entorno sin pasar por `SANITY_STUDIO_TOKEN`.
+  todos los datasets del proyecto.
 - **Cada workflow usa el de menor rol que le alcanza.** Lo que solo lee `production` usa Viewer, el mínimo
   que lo lee porque es privado; lo que escribe documentos usa Editor; solo lo que crea y borra datasets
   usa Administrator. `release.yml` comparte ese token para el deploy del Studio.
@@ -201,7 +201,9 @@ se llama `SANITY_STUDIO_TOKEN`.
 `scripts/workflow-sanity-tokens.spec.ts` fija la tabla sobre los workflows y las acciones locales de
 `.github/actions/`: falla si uno lee un secret de Sanity distinto del de su rol, si uno que no figura en
 ella lee alguno, o si alguno expone todos los secrets a la vez (`secrets: inherit`, `toJSON(secrets)`). El
-único secret `SANITY_*` exento es `SANITY_STUDIO_PROJECT_ID`, que no da acceso a nada. Un workflow nuevo
+único secret `SANITY_*` exento de la tabla es `SANITY_STUDIO_PROJECT_ID`, que no da acceso a nada. Además,
+toda línea que lee un secret de Sanity tiene que mapearlo a una variable con su mismo nombre: falla un
+mapeo con otro nombre y un secret interpolado dentro de un `run:`. Un workflow nuevo
 que necesite Sanity se suma a la tabla del spec y a la de arriba.
 
 ## Operación

@@ -8,6 +8,15 @@ try {
 	);
 }
 
+// Cada token sale de la variable con el nombre de su secret, y solo llega adonde corre código de su rol:
+// sin él, el cliente correspondiente accede como anónimo. Ver docs/CLOUDFLARE.md#tokens-de-sanity.
+export interface SanityConfig {
+	projectId: string;
+	dataset: string;
+	readToken: string | undefined;
+	writeToken: string | undefined;
+}
+
 export interface EnvironmentConfig {
 	production: boolean;
 	basePath: string;
@@ -15,11 +24,7 @@ export interface EnvironmentConfig {
 	// propagación de una edición, no un límite de disponibilidad — el `stale-while-revalidate`
 	// cubre el servido mientras el borde revalida.
 	readCacheTtl: number;
-	sanity: {
-		token: string;
-		projectId: string;
-		dataset: string;
-	};
+	sanity: SanityConfig;
 	clarity: {
 		projectId: string;
 		token: string;
@@ -43,16 +48,21 @@ export function isProductionAppEnv(env: NodeJS.ProcessEnv): boolean {
 	return env['APP_ENV'] === 'production';
 }
 
+export function sanityConfigFrom(env: NodeJS.ProcessEnv): SanityConfig {
+	return {
+		projectId: env['SANITY_STUDIO_PROJECT_ID'] as string,
+		dataset: env['SANITY_STUDIO_DATASET'] as string,
+		readToken: env['SANITY_READ_TOKEN'],
+		writeToken: env['SANITY_WRITE_TOKEN'],
+	};
+}
+
 export const environment: EnvironmentConfig = {
 	production: isProductionAppEnv(process.env),
 	// TODO: Mover obtención de la URL base a las variables de entorno
 	basePath: 'https://www.cuentoneta.ar',
 	readCacheTtl: parseReadCacheTtl(process.env['READ_CACHE_TTL']),
-	sanity: {
-		projectId: process.env['SANITY_STUDIO_PROJECT_ID'] as string,
-		dataset: process.env['SANITY_STUDIO_DATASET'] as string,
-		token: process.env['SANITY_STUDIO_TOKEN'] as string,
-	},
+	sanity: sanityConfigFrom(process.env),
 	clarity: {
 		projectId: process.env['CLARITY_PROJECT_ID'] as string,
 		token: process.env['CLARITY_TOKEN'] as string,

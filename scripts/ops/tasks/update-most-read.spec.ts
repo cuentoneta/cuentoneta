@@ -22,7 +22,8 @@ function popularPages(...slugs: string[]) {
 }
 
 describe('runMostReadUpdate', () => {
-	const originalSanityToken = environment.sanity.token;
+	const originalWriteToken = environment.sanity.writeToken;
+	const originalReadToken = environment.sanity.readToken;
 	const originalClarityToken = environment.clarity.token;
 	const originalProjectId = environment.sanity.projectId;
 
@@ -34,13 +35,14 @@ describe('runMostReadUpdate', () => {
 	}
 
 	beforeEach(() => {
-		environment.sanity.token = 'sanity';
+		environment.sanity.writeToken = 'sanity';
 		environment.clarity.token = 'clarity';
 		environment.sanity.projectId = 'project';
 	});
 
 	afterEach(() => {
-		environment.sanity.token = originalSanityToken;
+		environment.sanity.writeToken = originalWriteToken;
+		environment.sanity.readToken = originalReadToken;
 		environment.clarity.token = originalClarityToken;
 		environment.sanity.projectId = originalProjectId;
 		clearAllMocks();
@@ -82,10 +84,11 @@ describe('runMostReadUpdate', () => {
 		await expect(runMostReadUpdate(repository())).rejects.toThrow(ClarityRequestError);
 	});
 
-	it('should fail before reaching Clarity when the Sanity token is missing', async () => {
-		environment.sanity.token = '';
+	it('should fail before reaching Clarity when only the Sanity read token is set', async () => {
+		environment.sanity.writeToken = undefined;
+		environment.sanity.readToken = 'read';
 
-		await expect(runMostReadUpdate(repository())).rejects.toThrow('SANITY_STUDIO_TOKEN');
+		await expect(runMostReadUpdate(repository())).rejects.toThrow('SANITY_WRITE_TOKEN');
 		expect(fetchClarityData).not.toHaveBeenCalled();
 	});
 

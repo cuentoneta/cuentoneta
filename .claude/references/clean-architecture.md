@@ -56,7 +56,7 @@ HTTP → controller → service → repository → Sanity (GROQ)
 
 - **Controller** (`<dominio>.controller.ts`): rutas Hono, validación con `zValidator('param'|'query', schema)`, delega en el service. No conoce GROQ.
 - **Service** (`<dominio>.service.ts`): lógica de aplicación. `get*()` para lecturas; envuelve al repository y mapea al dominio.
-- **Repository** (`<dominio>.repository.ts`): acceso a datos. `fetch*()` ejecuta `client.fetch(query, params)` (GROQ) y devuelve el shape **crudo**. El cliente se importa de `_helpers/sanity-connector`.
+- **Repository** (`<dominio>.repository.ts`): acceso a datos. `fetch*()` ejecuta `readClient.fetch(query, params)` (GROQ) y devuelve el shape **crudo**. El cliente se importa de `_helpers/sanity-connector`.
 - **ACL / mappers** (`src/api/_utils/functions.ts` y `*.functions.ts` vecinos): funciones puras (`mapAuthor`, `mapAuthorTeaser`, `mapResources`, …) que traducen Sanity → dominio. Es el punto donde el shape externo **deja de propagarse hacia adentro**.
 
 > Las queries GROQ viven en `src/api/_queries/`, los schemas Zod del módulo en `<dominio>.schema.ts`. Detalle completo del flujo: [`sanity-acl.md`](sanity-acl.md).

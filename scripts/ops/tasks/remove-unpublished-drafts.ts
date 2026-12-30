@@ -7,13 +7,15 @@
  *
  * No tiene corrida en seco: sin el flag, el dispatcher la rechaza sin cargarla.
  */
-import { client } from '../../../src/api/_helpers/sanity-connector';
+import { writeClient } from '../../../src/api/_helpers/sanity-connector';
 import type { OpsTask } from '../registry';
+import { assertSanityWriteToken } from '../sanity-write-token';
 
 export const task: OpsTask = {
 	run: async () => {
-		const drafts = await client.fetch<readonly { _id: string }[]>(`*[_id in path("drafts.**")]`);
-		await Promise.all(drafts.map((draft) => client.delete(draft._id)));
+		assertSanityWriteToken();
+		const drafts = await writeClient.fetch<readonly { _id: string }[]>(`*[_id in path("drafts.**")]`);
+		await Promise.all(drafts.map((draft) => writeClient.delete(draft._id)));
 		console.log(`${drafts.length} drafts deleted successfully.`);
 	},
 };

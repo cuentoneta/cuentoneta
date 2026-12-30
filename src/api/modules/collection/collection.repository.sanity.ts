@@ -11,7 +11,7 @@ import { markdownToExcerptHtml, markdownToSanitizedHtml } from '@utils/markdown-
 import type { ImageUrlResolver } from '../../_utils/functions';
 import { mapAuthorTeaser, mapTags, urlFor } from '../../_utils/functions';
 import { mapMediaTeasers } from '../../_utils/media-sources.functions';
-import { client as sanityClient } from '../../_helpers/sanity-connector';
+import { readClient } from '../../_helpers/sanity-connector';
 import { collectionBySlugQuery, collectionsQuery } from '../../_queries/collection.query';
 import {
 	mapSanityCollectionTeaser,
@@ -29,7 +29,7 @@ type SanityExcerpt = SanityCollectionWork['excerpt'][number];
 
 export class SanityCollectionRepository implements CollectionRepository {
 	constructor(
-		private readonly client: SanityClient = sanityClient,
+		private readonly client: SanityClient = readClient,
 		private readonly resolveImageUrl: ImageUrlResolver = urlFor,
 	) {}
 

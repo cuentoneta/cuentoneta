@@ -1,13 +1,13 @@
 // Sanity
-import { client } from '../../_helpers/sanity-connector';
+import { readClient } from '../../_helpers/sanity-connector';
 
 // Queries
 import { authorBySlugQuery, authorsQuery } from '@queries/author.query';
 
 export async function fetchAuthorBySlug(slug: string) {
-	return client.fetch(authorBySlugQuery, { slug });
+	return readClient.fetch(authorBySlugQuery, { slug });
 }
 
 export async function fetchAllAuthors() {
-	return client.fetch(authorsQuery);
+	return readClient.fetch(authorsQuery);
 }

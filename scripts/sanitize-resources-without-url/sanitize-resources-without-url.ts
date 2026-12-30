@@ -14,7 +14,7 @@
  *   pnpm ops sanitize:resources-without-url                 # corrida en seco: reporta qué se sanearía
  *   pnpm ops sanitize:resources-without-url --no-dry-run    # persiste
  */
-import { client } from '../../src/api/_helpers/sanity-connector';
+import { writeClient } from '../../src/api/_helpers/sanity-connector';
 import { environment } from '../../src/api/_helpers/environment';
 import {
 	formatResourceSanitizationReport,
@@ -25,16 +25,13 @@ import {
 	type SanitizeCandidate,
 } from './sanitize-resources-without-url.helpers';
 import type { OpsTask } from '../ops/registry';
-
-// El connector sirve de la CDN en producción: una remediación tiene que leer el estado real,
-// no uno cacheado.
-const sanityClient = client.withConfig({ useCdn: false });
+import { checkSanityWriteToken } from '../ops/sanity-write-token';
 
 const CANDIDATES_QUERY = `*[_type in ['author', 'literaryWork'] && _id > $cursor && defined(resources) && (count(resources[!defined(url) || url == '']) > 0 || count(resources[url in $schemelessUrls]) > 0)] | order(_id asc) [0...$pageSize] { _id, _type, 'slug': slug.current, resources[] { _key, url, title } }`;
 
 const fetcher: ResourceCandidatePageFetcher = {
 	fetchPage: (cursor, pageSize) =>
-		sanityClient.fetch<readonly SanitizeCandidate[]>(CANDIDATES_QUERY, {
+		writeClient.fetch<readonly SanitizeCandidate[]>(CANDIDATES_QUERY, {
 			cursor,
 			pageSize,
 			schemelessUrls: schemelessUrls(),
@@ -48,13 +45,11 @@ export const task: OpsTask = {
 				`modo ${apply ? 'APLICAR' : 'seco'}`,
 		);
 
-		if (apply && !environment.sanity.token) {
-			throw new Error('Falta el token de escritura de Sanity (SANITY_STUDIO_TOKEN): no se intenta escribir.');
-		}
+		checkSanityWriteToken(apply);
 
 		const report = await runResourceSanitization({
 			fetcher,
-			writer: sanityClient,
+			writer: writeClient,
 			apply,
 			pageSize: RESOURCE_SANITIZATION_PAGE_SIZE,
 		});

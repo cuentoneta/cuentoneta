@@ -6,9 +6,10 @@
  *
  * No tiene corrida en seco: sin el flag, el dispatcher la rechaza sin cargarla.
  */
-import { client } from '../../../src/api/_helpers/sanity-connector';
+import { writeClient } from '../../../src/api/_helpers/sanity-connector';
 import type { Transaction } from '@sanity/client';
 import type { OpsTask } from '../registry';
+import { assertSanityWriteToken } from '../sanity-write-token';
 
 const UNUSED_ASSETS_QUERY = `
   *[_type in ["sanity.imageAsset", "sanity.fileAsset"]]
@@ -23,8 +24,9 @@ export function isInsufficientPermissionsError(error: unknown): error is Error {
 
 export const task: OpsTask = {
 	run: async () => {
+		assertSanityWriteToken();
 		try {
-			const ids = await client.fetch<string[]>(UNUSED_ASSETS_QUERY);
+			const ids = await writeClient.fetch<string[]>(UNUSED_ASSETS_QUERY);
 
 			if (!ids.length) {
 				console.log('No assets to delete');
@@ -33,12 +35,12 @@ export const task: OpsTask = {
 
 			console.log(`Deleting ${ids.length} assets`);
 			await ids
-				.reduce((trx: Transaction, id: string) => trx.delete(id), client.transaction())
+				.reduce((trx: Transaction, id: string) => trx.delete(id), writeClient.transaction())
 				.commit({ visibility: 'async' });
 			console.log('Done!');
 		} catch (error) {
 			if (isInsufficientPermissionsError(error)) {
-				throw new Error(`${error.message} ¿Falta SANITY_STUDIO_TOKEN?`, { cause: error });
+				throw new Error(`${error.message} ¿SANITY_WRITE_TOKEN tiene rol Editor?`, { cause: error });
 			}
 			throw error;
 		}

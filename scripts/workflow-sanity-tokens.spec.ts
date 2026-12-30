@@ -84,10 +84,33 @@ function sanityCredentials(source: string): string[] {
 	return [...new Set(names)].filter((name) => name !== NOT_A_CREDENTIAL).sort();
 }
 
+// Clave de un mapeo YAML (`env:`, `with:`), con o sin guion de lista delante.
+const MAPPING_KEY = /^\s*(?:-\s+)?([\w-]+)\s*:/;
+
+/**
+ * Líneas que leen un secret de Sanity sin ser un mapeo cuya clave se llama exactamente como el secret,
+ * en mayúsculas. Una línea con el secret interpolado dentro de un `run:` también cae acá.
+ */
+function misnamedSanityMappings(source: string): string[] {
+	return withoutComments(source)
+		.split('\n')
+		.filter((line) => {
+			const names = [...line.matchAll(SANITY_SECRET)].map((match) => match[1].toUpperCase());
+			const key = MAPPING_KEY.exec(line)?.[1];
+			return names.some((name) => name !== key);
+		})
+		.map((line) => line.trim());
+}
+
 describe('credenciales de Sanity en .github/', () => {
 	it.each(githubFiles())('should read only the Sanity credential of its role in %s', (file) => {
 		const expected = SANITY_TOKEN_BY_FILE.get(file);
 		expect(sanityCredentials(githubFile(file))).toEqual(expected ? [expected] : []);
+	});
+
+	// La tabla fija qué rol puede leer cada archivo; esta regla, con qué nombre lo recibe el código.
+	it.each(githubFiles())('should name each Sanity variable after its secret in %s', (file) => {
+		expect(misnamedSanityMappings(githubFile(file))).toEqual([]);
 	});
 
 	it.each(githubFiles())('should not expose every secret at once in %s', (file) => {
@@ -130,6 +153,25 @@ describe('detección de credenciales de Sanity', () => {
 	it('should keep a # line inside a block scalar, which GitHub still evaluates', () => {
 		const source = ['run: | # bloque', '  echo ok', '  # ${{ secrets.SANITY_A }}', 'next: 1 # ${{ secrets.SANITY_B }}'];
 		expect(sanityCredentials(source.join('\n'))).toEqual(['SANITY_A']);
+	});
+
+	it('should flag a variable named differently from its secret', () => {
+		const source = '          TOKEN_VIEJO: ${{ secrets.SANITY_READ_TOKEN }}';
+		expect(misnamedSanityMappings(source)).toEqual(['TOKEN_VIEJO: ${{ secrets.SANITY_READ_TOKEN }}']);
+	});
+
+	it('should flag a secret interpolated inside a run script', () => {
+		const source = ['run: |', '  curl -H "Authorization: Bearer ${{ secrets.SANITY_READ_TOKEN }}" x'].join('\n');
+		expect(misnamedSanityMappings(source)).toHaveLength(1);
+	});
+
+	it('should accept a conditional expression mapped to the secret name', () => {
+		const source = "SANITY_READ_TOKEN: ${{ github.ref_name == 'master' && secrets.SANITY_READ_TOKEN || '' }}";
+		expect(misnamedSanityMappings(source)).toEqual([]);
+	});
+
+	it('should accept a lowercase secret name under the uppercase key', () => {
+		expect(misnamedSanityMappings('SANITY_WRITE_TOKEN: ${{ secrets.sanity_write_token }}')).toEqual([]);
 	});
 
 	it('should flag the forms that expose every secret at once', () => {

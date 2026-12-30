@@ -7,11 +7,11 @@ import {
 } from '@mocks/onoff-documents.mock';
 import { isSlug } from '@models/slug.model';
 import { sitemapSlugsQuery } from '@queries/sitemap.query';
-import { client } from '../../_helpers/sanity-connector';
+import { readClient } from '../../_helpers/sanity-connector';
 import { fetchSitemapSlugs } from './sitemap.repository';
 
 /* eslint-disable no-restricted-syntax -- vi.mock/vi.fn: mock de módulo del cliente de Sanity; se migra a inyección de dependencias en #1503 */
-vi.mock('../../_helpers/sanity-connector', () => ({ client: { fetch: vi.fn() } }));
+vi.mock('../../_helpers/sanity-connector', () => ({ readClient: { fetch: vi.fn() } }));
 /* eslint-enable no-restricted-syntax */
 
 interface SitemapSlugsQueryResult {
@@ -32,7 +32,7 @@ function withSlug<T extends { _id: string }>(document: T, slug: string): T {
 // documentos, así el spec no inventa la forma cruda.
 async function answerWith(dataset: unknown[]): Promise<SitemapSlugsQueryResult> {
 	const result = (await (await evaluate(parse(sitemapSlugsQuery), { dataset })).get()) as SitemapSlugsQueryResult;
-	(client.fetch as Mock).mockResolvedValue(result);
+	(readClient.fetch as Mock).mockResolvedValue(result);
 	return result;
 }
 
