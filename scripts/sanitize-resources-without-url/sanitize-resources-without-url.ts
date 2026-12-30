@@ -25,7 +25,7 @@ import {
 	type SanitizeCandidate,
 } from './sanitize-resources-without-url.helpers';
 import type { OpsTask } from '../ops/registry';
-import { assertSanityWriteToken } from '../ops/sanity-write-token';
+import { checkSanityWriteToken } from '../ops/sanity-write-token';
 
 const CANDIDATES_QUERY = `*[_type in ['author', 'literaryWork'] && _id > $cursor && defined(resources) && (count(resources[!defined(url) || url == '']) > 0 || count(resources[url in $schemelessUrls]) > 0)] | order(_id asc) [0...$pageSize] { _id, _type, 'slug': slug.current, resources[] { _key, url, title } }`;
 
@@ -45,9 +45,7 @@ export const task: OpsTask = {
 				`modo ${apply ? 'APLICAR' : 'seco'}`,
 		);
 
-		if (apply) {
-			assertSanityWriteToken();
-		}
+		checkSanityWriteToken(apply);
 
 		const report = await runResourceSanitization({
 			fetcher,

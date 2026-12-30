@@ -20,7 +20,7 @@ import {
 	type LiteraryWorkCandidatePageFetcher,
 } from '../../backfill-reading-time.helpers';
 import type { OpsTask } from '../registry';
-import { assertSanityWriteToken } from '../sanity-write-token';
+import { checkSanityWriteToken } from '../sanity-write-token';
 
 export const task: OpsTask = {
 	run: async ({ apply }) => {
@@ -29,9 +29,7 @@ export const task: OpsTask = {
 				`modo ${apply ? 'APLICAR' : 'seco'}`,
 		);
 
-		if (apply) {
-			assertSanityWriteToken();
-		}
+		checkSanityWriteToken(apply);
 
 		const fetcher: LiteraryWorkCandidatePageFetcher = {
 			fetchPage: (cursor, pageSize) => writeClient.fetch(readingTimeBackfillCandidatesQuery, { cursor, pageSize }),

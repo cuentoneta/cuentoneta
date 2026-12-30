@@ -2,7 +2,7 @@ import { environment } from '@api/_helpers/environment';
 import { writeClient } from '@api/_helpers/sanity-connector';
 import { restoreAllMocks, spyOn } from '@test-utils';
 import { OPS_TASKS } from './registry';
-import { assertSanityWriteToken } from './sanity-write-token';
+import { assertSanityWriteToken, checkSanityWriteToken } from './sanity-write-token';
 
 // Inventario de las tareas que escriben en Sanity: son las que reciben `SANITY_WRITE_TOKEN`.
 const WRITING_TASKS = [
@@ -45,5 +45,37 @@ describe('assertSanityWriteToken', () => {
 		for (const spy of spies) {
 			expect(spy).not.toHaveBeenCalled();
 		}
+	});
+});
+
+describe('checkSanityWriteToken', () => {
+	const original = { ...environment.sanity };
+
+	afterEach(() => {
+		Object.assign(environment.sanity, original);
+		restoreAllMocks();
+	});
+
+	it('should require the write token when applying', () => {
+		environment.sanity.writeToken = undefined;
+
+		expect(() => checkSanityWriteToken(true)).toThrow('SANITY_WRITE_TOKEN');
+	});
+
+	it('should let a dry run proceed without the write token, warning that it reads anonymously', () => {
+		environment.sanity.writeToken = undefined;
+		const warn = spyOn(console, 'warn').mockImplementation(() => undefined);
+
+		expect(() => checkSanityWriteToken(false)).not.toThrow();
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining('SANITY_WRITE_TOKEN'));
+	});
+
+	it('should stay silent on a dry run with the write token', () => {
+		environment.sanity.writeToken = 'write';
+		const warn = spyOn(console, 'warn').mockImplementation(() => undefined);
+
+		checkSanityWriteToken(false);
+
+		expect(warn).not.toHaveBeenCalled();
 	});
 });

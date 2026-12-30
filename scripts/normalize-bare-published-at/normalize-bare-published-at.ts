@@ -24,7 +24,7 @@ import {
 	type PublishedAtCandidatePageFetcher,
 } from './normalize-bare-published-at.helpers';
 import type { OpsTask } from '../ops/registry';
-import { assertSanityWriteToken } from '../ops/sanity-write-token';
+import { checkSanityWriteToken } from '../ops/sanity-write-token';
 
 const CANDIDATES_QUERY = `*[_type == 'literaryWork' && _id > $cursor && defined(publishedAt) && !(publishedAt match "*T*")] | order(_id asc) [0...$pageSize] { _id, publishedAt }`;
 
@@ -40,9 +40,7 @@ export const task: OpsTask = {
 				`modo ${apply ? 'APLICAR' : 'seco'}`,
 		);
 
-		if (apply) {
-			assertSanityWriteToken();
-		}
+		checkSanityWriteToken(apply);
 
 		const report = await runPublishedAtNormalization({
 			fetcher,
