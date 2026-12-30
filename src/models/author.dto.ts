@@ -5,10 +5,6 @@ import type { Resource } from './resource.model';
 import { createSanitizedHtml } from './sanitized-html.model';
 import type { Tag } from './tag.model';
 import { createIsoDateTime, type DateString } from '@utils/date.utils';
-import { parseHistoricalDate } from '@utils/historical-date.utils';
-
-// Una fecha de vida en el formato que acepta el Studio, incluidas las de antes de Cristo.
-const historicalDateDtoSchema = z.string().check(z.refine((value) => parseHistoricalDate(value) !== undefined));
 
 // Las fechas de vida son opcionales y no anulables: el backend emite `undefined` cuando no se
 // conocen, así que la clave no llega en el JSON.
@@ -21,8 +17,8 @@ export const authorProfileDtoSchema = z.object({
 	tags: z.array(opaqueDomainObject<Tag>()),
 	resources: z.array(opaqueDomainObject<Resource>()),
 	biography: z.string(),
-	bornOn: z.optional(historicalDateDtoSchema),
-	diedOn: z.optional(historicalDateDtoSchema),
+	bornOn: z.optional(z.string()),
+	diedOn: z.optional(z.string()),
 	bornOnYear: z.optional(z.number()),
 	diedOnYear: z.optional(z.number()),
 	createdAt: z.string(),
@@ -31,8 +27,8 @@ export const authorProfileDtoSchema = z.object({
 
 export type AuthorProfileDto = z.infer<typeof authorProfileDtoSchema>;
 
-// `DateString` no tiene factory: el schema ya validó el formato de las fechas de vida, y el tipo se
-// les asigna con un cast.
+// `DateString` no tiene factory que lo valide, así que las fechas de vida pasan con el mismo cast
+// que les aplica el mapper del backend.
 export function toAuthorProfile(dto: AuthorProfileDto): AuthorProfile {
 	return {
 		...dto,

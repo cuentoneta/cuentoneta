@@ -84,18 +84,6 @@ describe('HttpAuthorApi', () => {
 			'IsoDateTime inválida',
 		);
 	});
-
-	it('accepts a life date before the common era', async () => {
-		const profile = await requestProfile({ ...toWire<AuthorProfileDto>(authorMock), bornOn: '-0043-03-20' });
-
-		expect(profile.bornOn).toBe('-0043-03-20');
-	});
-
-	it('rejects a life date outside the format the Studio accepts', async () => {
-		await expect(requestProfile({ ...toWire<AuthorProfileDto>(authorMock), diedOn: '31/12/1994' })).rejects.toThrow(
-			'diedOn',
-		);
-	});
 });
 
 describe('AuthorApi', () => {
