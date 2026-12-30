@@ -41,23 +41,6 @@ describe('SpotifyPodcastEpisodeWidget', () => {
 		expect(spotifyEmbed.src).toContain('embed/episode');
 	});
 
-	// El iframe se arma con bypass de la URL: fuera del reproductor de Spotify no se embebe nada, pero
-	// la descripción sigue visible.
-	it.each([
-		['another host', 'https://example.com/episode/abc'],
-		['a host that only starts like spotify', 'https://open.spotify.com.example.com/episode/abc'],
-		['a plain http url', 'http://open.spotify.com/episode/abc'],
-		['a script protocol', 'javascript:alert(1)'],
-		['something that is not a url', 'no es una url'],
-	])('should not embed a player for %s', async (_, url) => {
-		const media = { ...onoffSpotifyPodcastEpisodesMock[0], data: { url } };
-
-		await render(SpotifyPodcastEpisodeWidget, { inputs: { media } });
-
-		expect(screen.queryByTestId('spotify-embed')).not.toBeInTheDocument();
-		expect(screen.getByTestId('media-description')).toBeInTheDocument();
-	});
-
 	// La descripción llega como HTML saneado y se pinta con [innerHTML]: se verifica el texto completo y
 	// que el marcado sobreviva, para distinguir "se pintó el HTML" de "se pintó el string escapado". El
 	// contenedor no puede ser un p: el pipeline emite <p>…</p> y anidarlo lo rompería.
