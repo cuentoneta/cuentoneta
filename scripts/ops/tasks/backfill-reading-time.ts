@@ -10,7 +10,7 @@
  *   pnpm ops reading-time:backfill                 # corrida en seco: reporta qué se llenaría
  *   pnpm ops reading-time:backfill --no-dry-run    # persiste
  */
-import { client } from '../../../src/api/_helpers/sanity-connector';
+import { readClient } from '../../../src/api/_helpers/sanity-connector';
 import { environment } from '../../../src/api/_helpers/environment';
 import { readingTimeBackfillCandidatesQuery } from '@queries/literary-work.query';
 import {
@@ -33,7 +33,7 @@ export const task: OpsTask = {
 		}
 
 		// El connector sirve de la CDN en producción: un backfill tiene que leer el estado real, no uno cacheado.
-		const sanityClient = client.withConfig({ useCdn: false });
+		const sanityClient = readClient.withConfig({ useCdn: false });
 		const fetcher: LiteraryWorkCandidatePageFetcher = {
 			fetchPage: (cursor, pageSize) => sanityClient.fetch(readingTimeBackfillCandidatesQuery, { cursor, pageSize }),
 		};

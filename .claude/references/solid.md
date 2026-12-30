@@ -134,7 +134,7 @@ interface LiteraryWorkListProvider {
 
 - Inyectá dependencias en vez de instanciarlas directamente. En Angular, usá `inject()` (no inyección por constructor); en el backend, pasá las dependencias como parámetros en vez de importar clientes concretos ad-hoc.
 - Definí las interfaces junto al código que las usa, no junto al que las implementa.
-- Evitá referencias directas a clases concretas para dependencias volátiles (Sanity, servicios externos). El cliente de Sanity se importa desde `_helpers/sanity-connector`, nunca instanciando `client` en cada módulo.
+- Evitá referencias directas a clases concretas para dependencias volátiles (Sanity, servicios externos). El cliente de Sanity se importa desde `_helpers/sanity-connector`, nunca instanciando un cliente en cada módulo.
 
 ```typescript
 // ✅ El componente (alto nivel) depende de una abstracción inyectada, no de Sanity directo.

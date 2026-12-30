@@ -14,7 +14,7 @@
  *   pnpm ops sanitize:resources-without-url                 # corrida en seco: reporta qué se sanearía
  *   pnpm ops sanitize:resources-without-url --no-dry-run    # persiste
  */
-import { client } from '../../src/api/_helpers/sanity-connector';
+import { readClient } from '../../src/api/_helpers/sanity-connector';
 import { environment } from '../../src/api/_helpers/environment';
 import {
 	formatResourceSanitizationReport,
@@ -28,7 +28,7 @@ import type { OpsTask } from '../ops/registry';
 
 // El connector sirve de la CDN en producción: una remediación tiene que leer el estado real,
 // no uno cacheado.
-const sanityClient = client.withConfig({ useCdn: false });
+const sanityClient = readClient.withConfig({ useCdn: false });
 
 const CANDIDATES_QUERY = `*[_type in ['author', 'literaryWork'] && _id > $cursor && defined(resources) && (count(resources[!defined(url) || url == '']) > 0 || count(resources[url in $schemelessUrls]) > 0)] | order(_id asc) [0...$pageSize] { _id, _type, 'slug': slug.current, resources[] { _key, url, title } }`;
 

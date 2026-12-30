@@ -6,7 +6,7 @@
  *
  * No tiene corrida en seco: sin el flag, el dispatcher la rechaza sin cargarla.
  */
-import { client } from '../../../src/api/_helpers/sanity-connector';
+import { readClient } from '../../../src/api/_helpers/sanity-connector';
 import type { Transaction } from '@sanity/client';
 import type { OpsTask } from '../registry';
 
@@ -24,7 +24,7 @@ export function isInsufficientPermissionsError(error: unknown): error is Error {
 export const task: OpsTask = {
 	run: async () => {
 		try {
-			const ids = await client.fetch<string[]>(UNUSED_ASSETS_QUERY);
+			const ids = await readClient.fetch<string[]>(UNUSED_ASSETS_QUERY);
 
 			if (!ids.length) {
 				console.log('No assets to delete');
@@ -33,7 +33,7 @@ export const task: OpsTask = {
 
 			console.log(`Deleting ${ids.length} assets`);
 			await ids
-				.reduce((trx: Transaction, id: string) => trx.delete(id), client.transaction())
+				.reduce((trx: Transaction, id: string) => trx.delete(id), readClient.transaction())
 				.commit({ visibility: 'async' });
 			console.log('Done!');
 		} catch (error) {

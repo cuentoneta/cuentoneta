@@ -1,5 +1,5 @@
 // Sanity
-import { client } from '../../_helpers/sanity-connector';
+import { readClient } from '../../_helpers/sanity-connector';
 
 // Queries
 import { sitemapSlugsQuery } from '@queries/sitemap.query';
@@ -70,7 +70,7 @@ function processGroupingPageSlugEntries(
 }
 
 export async function fetchSitemapSlugs(): Promise<SitemapSlugsResult> {
-	const result = await client.fetch(sitemapSlugsQuery);
+	const result = await readClient.fetch(sitemapSlugsQuery);
 
 	return {
 		literaryWorks: processSlugEntries(result.literaryWorks),

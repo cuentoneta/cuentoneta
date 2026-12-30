@@ -1,5 +1,5 @@
 // Conector a Sanity
-import { client } from '../_helpers/sanity-connector';
+import { readClient } from '../_helpers/sanity-connector';
 
 // Sanity utils
 import type { SanityImageSource } from '@sanity/image-url';
@@ -113,7 +113,7 @@ export function urlFor(source: SanityImageSource): string {
 		return '';
 	}
 	try {
-		return createImageUrlBuilder(client).image(source).url();
+		return createImageUrlBuilder(readClient).image(source).url();
 	} catch (error) {
 		console.error('urlFor: Error al construir URL de imagen', { error, source: JSON.stringify(source) });
 		return '';

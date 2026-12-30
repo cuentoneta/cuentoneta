@@ -75,7 +75,7 @@ queda contenido en el mapper; el dominio y el frontend no se enteran.
 ## El flujo central
 
 ```
-                 GROQ query                 client.fetch(query, params)
+                 GROQ query             readClient.fetch(query, params)
    _queries/author.query.ts ───────────────▶  repository.fetch*()
                                                    │  (resultado CRUDO de Sanity:
                                                    │   tipos generados *QueryResult)
@@ -93,13 +93,13 @@ queda contenido en el mapper; el dominio y el frontend no se enteran.
                                               frontend
 ```
 
-| Capa           | Archivo                       | Devuelve / responsabilidad                                              |
-| -------------- | ----------------------------- | ----------------------------------------------------------------------- |
-| **GROQ**       | `_queries/<dominio>.query.ts` | Query con `defineQuery(...)`; los `*QueryResult` salen del typegen      |
-| **Repository** | `<dominio>.repository.ts`     | `fetch*()` → `client.fetch(query, params)`; **resultado CRUDO** Sanity  |
-| **Mapper/ACL** | `_utils/functions.ts`         | `mapX(raw): DomainType`; funciones **puras**; helpers de imagen         |
-| **Service**    | `<dominio>.service.ts`        | `get*()`: llama al repository y **mapea** al dominio; lógica de negocio |
-| **Controller** | `<dominio>.controller.ts`     | Rutas Hono + `zValidator`; llama al service y responde `c.json(...)`    |
+| Capa           | Archivo                       | Devuelve / responsabilidad                                                 |
+| -------------- | ----------------------------- | -------------------------------------------------------------------------- |
+| **GROQ**       | `_queries/<dominio>.query.ts` | Query con `defineQuery(...)`; los `*QueryResult` salen del typegen         |
+| **Repository** | `<dominio>.repository.ts`     | `fetch*()` → `readClient.fetch(query, params)`; **resultado CRUDO** Sanity |
+| **Mapper/ACL** | `_utils/functions.ts`         | `mapX(raw): DomainType`; funciones **puras**; helpers de imagen            |
+| **Service**    | `<dominio>.service.ts`        | `get*()`: llama al repository y **mapea** al dominio; lógica de negocio    |
+| **Controller** | `<dominio>.controller.ts`     | Rutas Hono + `zValidator`; llama al service y responde `c.json(...)`       |
 
 El módulo **author** (`src/api/modules/author/`) es el ejemplo canónico. `contributor` y `sitemap`
 siguen la misma forma general; `literary-work`, `collection` y `content` divergen a propósito (ver la
@@ -115,21 +115,21 @@ nota de arriba).
   modelo de dominio vía la ACL. Acá vive la lógica de negocio (validación de existencia, paginación,
   composición de varias fuentes).
 - El cliente de Sanity se importa siempre desde **`_helpers/sanity-connector`**
-  (`import { client } from '../../_helpers/sanity-connector'`). No instanciar `client` ad-hoc.
+  (`import { readClient } from '../../_helpers/sanity-connector'`). No instanciar un cliente ad-hoc.
 
 ### Repository — `fetch*()` (crudo)
 
 ```typescript
 // author.repository.ts
-import { client } from '../../_helpers/sanity-connector';
+import { readClient } from '../../_helpers/sanity-connector';
 import { authorBySlugQuery, authorsQuery } from '@queries/author.query';
 
 export async function fetchAuthorBySlug(slug: string) {
-	return client.fetch(authorBySlugQuery, { slug });
+	return readClient.fetch(authorBySlugQuery, { slug });
 }
 
 export async function fetchAllAuthors() {
-	return client.fetch(authorsQuery);
+	return readClient.fetch(authorsQuery);
 }
 ```
 
@@ -311,7 +311,7 @@ export function urlFor(source: SanityImageSource): string {
 		return '';
 	}
 	try {
-		return createImageUrlBuilder(client).image(source).url();
+		return createImageUrlBuilder(readClient).image(source).url();
 	} catch (error) {
 		console.error('urlFor: Error al construir URL de imagen', { error, source: JSON.stringify(source) });
 		return '';
@@ -324,7 +324,7 @@ Los mappers exponen al dominio un `imageUrl: string`, nunca el `SanityImageSourc
 **La resolución es un colaborador inyectable.** `urlFor` es la implementación real y el default de un
 `ImageUrlResolver = (source: SanityImageSource) => string`. Los mappers de entrada que resuelven imágenes
 lo reciben como **último parámetro**, con `urlFor` por default, y los repositories como segundo argumento
-del constructor, igual que el `client`. Las funciones internas que solo llaman los repositories
+del constructor, igual que el cliente de Sanity. Las funciones internas que solo llaman los repositories
 (`mapSharedCollectionFields`, `resolveCollectionImagery` y la cadena de medios) lo exigen sin default,
 para que un olvido rompa en `typecheck` en vez de caer al real; `mapAuthorProfile` y el módulo `author`
 siguen sobre el default. Así un spec pasa su propio resolver (`stubImageUrlResolver`, de
@@ -363,7 +363,7 @@ inmediato dónde el nuevo shape crudo dejó de encajar.
 
 ## Dirección DDD: repositorio como puerto + DI (#1503)
 
-Hoy el repository es un **módulo de funciones** (`fetch*()`) acoplado directamente al `client` de
+Hoy el repository es un **módulo de funciones** (`fetch*()`) acoplado directamente al `readClient` de
 Sanity. La dirección objetivo (ver [`clean-architecture.md`](clean-architecture.md), "Qualified
 Implementation") es invertir esa dependencia con un **puerto de repositorio** y dos
 implementaciones intercambiables:

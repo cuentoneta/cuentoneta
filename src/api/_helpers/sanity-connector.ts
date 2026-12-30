@@ -2,7 +2,7 @@ import type { SanityClient } from '@sanity/client';
 import { createClient } from '@sanity/client';
 import { environment } from './environment';
 
-export const client: SanityClient = createClient({
+export const readClient: SanityClient = createClient({
 	projectId: environment.sanity.projectId,
 	dataset: environment.sanity.dataset,
 	token: environment.sanity.token,

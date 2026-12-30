@@ -14,7 +14,7 @@
  *   pnpm ops normalize:bare-published-at                 # corrida en seco: reporta qué se completaría
  *   pnpm ops normalize:bare-published-at --no-dry-run    # persiste
  */
-import { client } from '../../src/api/_helpers/sanity-connector';
+import { readClient } from '../../src/api/_helpers/sanity-connector';
 import { environment } from '../../src/api/_helpers/environment';
 import {
 	formatPublishedAtNormalizationReport,
@@ -27,7 +27,7 @@ import type { OpsTask } from '../ops/registry';
 
 // El connector sirve de la CDN en producción: una remediación tiene que leer el estado real,
 // no uno cacheado.
-const sanityClient = client.withConfig({ useCdn: false });
+const sanityClient = readClient.withConfig({ useCdn: false });
 
 const CANDIDATES_QUERY = `*[_type == 'literaryWork' && _id > $cursor && defined(publishedAt) && !(publishedAt match "*T*")] | order(_id asc) [0...$pageSize] { _id, publishedAt }`;
 
