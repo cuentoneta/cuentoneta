@@ -1,8 +1,10 @@
 import * as z from 'zod/mini';
+import { createCollectionTeaser, type CollectionTeaser } from './collection.model';
 import type { Media } from './media.model';
 import type { Tag } from './tag.model';
 import { literaryWorkTeaserDtoSchema } from './literary-work.dto';
 import { opaqueDomainObject } from './opaque-domain-object.dto';
+import { createSanitizedHtml } from './sanitized-html.model';
 
 // La unión discriminada viaja tal cual: validarla acá es lo que evita que un abanico incompleto o un
 // `kind` desconocido llegue al componente que lo discrimina.
@@ -38,3 +40,7 @@ export const collectionTeaserListDtoSchema = z.array(collectionTeaserDtoSchema);
 export type CollectionImageryDto = z.infer<typeof collectionImageryDtoSchema>;
 export type CollectionDto = z.infer<typeof collectionDtoSchema>;
 export type CollectionTeaserDto = z.infer<typeof collectionTeaserDtoSchema>;
+
+export function toCollectionTeaser(dto: CollectionTeaserDto): CollectionTeaser {
+	return createCollectionTeaser({ ...dto, description: createSanitizedHtml(dto.description) });
+}

@@ -7,14 +7,14 @@ import { map, type Observable } from 'rxjs';
 import { environment } from '../environments/environment';
 
 // Models
-import {
-	createCollection,
-	createCollectionTeaser,
-	type Collection,
-	type CollectionTeaser,
-} from '@models/collection.model';
+import { createCollection, type Collection, type CollectionTeaser } from '@models/collection.model';
 import { createSanitizedHtml } from '@models/sanitized-html.model';
-import { collectionDtoSchema, collectionTeaserListDtoSchema, type CollectionDto } from '@models/collection.dto';
+import {
+	collectionDtoSchema,
+	collectionTeaserListDtoSchema,
+	toCollectionTeaser,
+	type CollectionDto,
+} from '@models/collection.dto';
 import { toLiteraryWorkTeaser } from '@models/literary-work.dto';
 import type { ApiUrl } from './endpoints';
 import { Endpoints } from './endpoints';
@@ -39,13 +39,7 @@ export class HttpCollectionApi implements CollectionApi {
 	public getAll(): Observable<CollectionTeaser[]> {
 		return this.http
 			.get<unknown>(this.url)
-			.pipe(
-				map((response) =>
-					collectionTeaserListDtoSchema
-						.parse(response)
-						.map((dto) => createCollectionTeaser({ ...dto, description: createSanitizedHtml(dto.description) })),
-				),
-			);
+			.pipe(map((response) => collectionTeaserListDtoSchema.parse(response).map(toCollectionTeaser)));
 	}
 
 	// ACL del frontend, simétrico al del backend: dto → dominio por las mismas factories, así un dato
