@@ -67,16 +67,16 @@ Es una constante única (`literaryWorkSanitizationSchema`), privada del módulo 
 
 Quedan **fuera** scripts, estilos inline, iframes y handlers de eventos: no están en el schema por defecto y no se agregan.
 
-`srcset` está permitido en `<img>`, pero el schema **no filtra su protocolo**, a diferencia de `src` y `href`. Hoy solo lo emite la [reescritura de imágenes](#reescritura-de-imágenes), anclada a `cdn.sanity.io`. Por eso `createSanitizedHtml` suma una alarma de frontera, `UNSAFE_HTML_PATTERNS`, que rechaza lo que la allow-list nunca emite:
+`srcset` está permitido en `<img>`, pero el schema **no filtra su protocolo**, a diferencia de `src` y `href`. Hoy solo lo emite la [reescritura de imágenes](#reescritura-de-imágenes), anclada a `cdn.sanity.io`. Por eso `createSanitizedHtml` suma una alarma de frontera que rechaza lo que la allow-list nunca emite:
 
-| Patrón rechazado                                                  | Qué detecta                                                                 |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, `<base>` | Tags que el pipeline no emite                                               |
-| Atributos `on…=`                                                  | Handlers de eventos                                                         |
-| `href`, `src` o `xlink:href` con `javascript:`                    | Enlaces con protocolo de script                                             |
-| `srcset` con `javascript:` o `vbscript:`                          | El hueco de protocolo del schema, por si algún día se habilita `rehype-raw` |
+| Qué rechaza                                                                                                                  | Qué detecta                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, `<base>`, `<style>`, `<link>`, `<meta>`, `<svg>`, `<math>` y afines | Tags que el pipeline no emite                                               |
+| Atributos `on…`                                                                                                              | Handlers de eventos                                                         |
+| `href`, `src`, `xlink:href`, `action` o `formaction` con `javascript:`, `vbscript:` o `data:`                                | Enlaces con protocolo de script                                             |
+| Un candidato de `srcset` con esos protocolos                                                                                 | El hueco de protocolo del schema, por si algún día se habilita `rehype-raw` |
 
-No es una sanitización: es una alarma en el único punto por el que se entra al tipo. Si el backend regresara y sirviera HTML sin procesar, esto lo detiene en la frontera en vez de dejarlo llegar a un `[innerHTML]` con bypass. Los patrones reconocen forma de tag o de atributo, no texto: una obra puede mencionar `javascript:` o `<script>` en su prosa, y ahí llegan escapados.
+No es una sanitización: es una alarma en el único punto por el que se entra al tipo. Si el backend regresara y sirviera HTML sin procesar, esto lo detiene en la frontera en vez de dejarlo llegar a un `[innerHTML]` con bypass. Lee la marcación en una sola pasada con las reglas del tokenizador HTML —comillas, valores sin comillas, atributos pegados entre sí—, y decodifica las referencias de carácter de las URLs antes de mirar el protocolo: ve los tags y atributos que vería el navegador, no una forma canónica que un payload puede esquivar. Reconoce tags y atributos, no texto: una obra puede mencionar `javascript:` o `<script>` en su prosa, y ahí llegan escapados.
 
 ## Reescritura de imágenes
 
