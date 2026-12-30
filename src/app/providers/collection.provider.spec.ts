@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import type { CollectionDto, CollectionTeaserDto } from '@models/collection.dto';
+import type { CollectionDto } from '@models/collection.dto';
+import type { CollectionTeaserDto } from '@models/collection-teaser.dto';
 import { respondWith, toWire } from '@testing/http-wire';
 import {
 	onoffCollectionsMock,
