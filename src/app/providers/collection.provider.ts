@@ -9,8 +9,12 @@ import { environment } from '../environments/environment';
 // Models
 import { createCollection, type Collection, type CollectionTeaser } from '@models/collection.model';
 import { createSanitizedHtml } from '@models/sanitized-html.model';
-import { collectionDtoSchema, type CollectionDto } from '@models/collection.dto';
-import { collectionTeaserListDtoSchema, toCollectionTeaser } from '@models/collection-teaser.dto';
+import {
+	collectionDtoSchema,
+	collectionTeaserListDtoSchema,
+	toCollectionTeaser,
+	type CollectionDto,
+} from '@models/collection.dto';
 import { toLiteraryWorkTeaser } from '@models/literary-work.dto';
 import type { ApiUrl } from './endpoints';
 import { Endpoints } from './endpoints';

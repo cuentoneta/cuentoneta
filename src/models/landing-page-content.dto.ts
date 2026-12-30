@@ -1,5 +1,5 @@
 import * as z from 'zod/mini';
-import { collectionTeaserListDtoSchema, toCollectionTeaser } from './collection-teaser.dto';
+import { collectionTeaserListDtoSchema, toCollectionTeaser } from './collection.dto';
 import type { ContentCampaign } from './content-campaign.model';
 import type { HighlightedAuthor, LandingPageContent } from './landing-page-content.model';
 import type { LiteraryWorkNavigationTeaserWithAuthors } from './literary-work.model';

@@ -7,8 +7,7 @@
  */
 import type { APIRequestContext } from '@playwright/test';
 
-import { collectionDtoSchema } from '@models/collection.dto';
-import { collectionTeaserListDtoSchema, type CollectionTeaserDto } from '@models/collection-teaser.dto';
+import { collectionDtoSchema, collectionTeaserListDtoSchema, type CollectionTeaserDto } from '@models/collection.dto';
 
 const CATALOG_ROUTE = '/api/collection';
 
