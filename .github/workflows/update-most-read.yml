@@ -36,7 +36,7 @@ jobs:
         env:
           SANITY_STUDIO_DATASET: production
           SANITY_STUDIO_PROJECT_ID: ${{ secrets.SANITY_STUDIO_PROJECT_ID }}
-          SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
+          SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
           CLARITY_TOKEN: ${{ secrets.CLARITY_TOKEN }}
           CLARITY_PROJECT_ID: ${{ secrets.CLARITY_PROJECT_ID }}
         run: |

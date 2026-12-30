@@ -8,10 +8,12 @@
  *   pnpm ops landing-pages:add-next-weeks --weeks=6      # 6 semanas
  */
 import { environment } from '@api/_helpers/environment';
+import { writeClient } from '@api/_helpers/sanity-connector';
 import type { ContentRepository } from '@api/modules/content/content.repository';
 import { SanityContentRepository } from '@api/modules/content/content.repository.sanity';
 import { addNextWeeksLandingPageContent } from '@api/modules/content/content.service';
 import type { OpsTask } from '../registry';
+import { assertSanityWriteToken } from '../sanity-write-token';
 
 const DEFAULT_WEEKS = 1;
 const MAX_WEEKS = 26;
@@ -34,7 +36,7 @@ export function parseWeeks(argv: readonly string[]): number {
 
 export async function runAddNextWeeksLandingPages(
 	weeks: number,
-	repository: ContentRepository = new SanityContentRepository(),
+	repository: ContentRepository = new SanityContentRepository(writeClient),
 ): Promise<string[]> {
 	console.log(
 		`Landing pages de las próximas ${weeks} semanas — proyecto ${environment.sanity.projectId}, ` +
@@ -44,9 +46,7 @@ export async function runAddNextWeeksLandingPages(
 	if (!environment.sanity.projectId) {
 		throw new Error('Falta el id del proyecto de Sanity (SANITY_STUDIO_PROJECT_ID).');
 	}
-	if (!environment.sanity.token) {
-		throw new Error('Falta el token de escritura de Sanity (SANITY_STUDIO_TOKEN): no se intenta escribir.');
-	}
+	assertSanityWriteToken();
 
 	const created = await addNextWeeksLandingPageContent(weeks, repository);
 	const slugs = created.map((landingPage) => (landingPage as { config: string }).config);

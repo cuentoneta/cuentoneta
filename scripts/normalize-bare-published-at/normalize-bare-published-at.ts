@@ -14,7 +14,7 @@
  *   pnpm ops normalize:bare-published-at                 # corrida en seco: reporta qué se completaría
  *   pnpm ops normalize:bare-published-at --no-dry-run    # persiste
  */
-import { readClient } from '../../src/api/_helpers/sanity-connector';
+import { writeClient } from '../../src/api/_helpers/sanity-connector';
 import { environment } from '../../src/api/_helpers/environment';
 import {
 	formatPublishedAtNormalizationReport,
@@ -24,16 +24,13 @@ import {
 	type PublishedAtCandidatePageFetcher,
 } from './normalize-bare-published-at.helpers';
 import type { OpsTask } from '../ops/registry';
-
-// El connector sirve de la CDN en producción: una remediación tiene que leer el estado real,
-// no uno cacheado.
-const sanityClient = readClient.withConfig({ useCdn: false });
+import { assertSanityWriteToken } from '../ops/sanity-write-token';
 
 const CANDIDATES_QUERY = `*[_type == 'literaryWork' && _id > $cursor && defined(publishedAt) && !(publishedAt match "*T*")] | order(_id asc) [0...$pageSize] { _id, publishedAt }`;
 
 const fetcher: PublishedAtCandidatePageFetcher = {
 	fetchPage: (cursor, pageSize) =>
-		sanityClient.fetch<readonly PublishedAtCandidate[]>(CANDIDATES_QUERY, { cursor, pageSize }),
+		writeClient.fetch<readonly PublishedAtCandidate[]>(CANDIDATES_QUERY, { cursor, pageSize }),
 };
 
 export const task: OpsTask = {
@@ -43,13 +40,13 @@ export const task: OpsTask = {
 				`modo ${apply ? 'APLICAR' : 'seco'}`,
 		);
 
-		if (apply && !environment.sanity.token) {
-			throw new Error('Falta el token de escritura de Sanity (SANITY_STUDIO_TOKEN): no se intenta escribir.');
+		if (apply) {
+			assertSanityWriteToken();
 		}
 
 		const report = await runPublishedAtNormalization({
 			fetcher,
-			writer: sanityClient,
+			writer: writeClient,
 			apply,
 			pageSize: PUBLISHED_AT_NORMALIZATION_PAGE_SIZE,
 		});

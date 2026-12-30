@@ -57,5 +57,5 @@ jobs:
           # script aborte si el dataset no devuelve documentos. El token es el de rol Viewer: el
           # script nunca muta contenido, y esa garantía la sostiene el permiso del secret y no la
           # disciplina de quien edite el script (ver docs/CLOUDFLARE.md#tokens-de-sanity).
-          SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_READ_TOKEN }}
+          SANITY_READ_TOKEN: ${{ secrets.SANITY_READ_TOKEN }}
         run: pnpm ops required-fields:sweep --no-dry-run

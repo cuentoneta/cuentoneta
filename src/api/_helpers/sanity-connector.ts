@@ -1,11 +1,29 @@
 import type { SanityClient } from '@sanity/client';
 import { createClient } from '@sanity/client';
+import type { EnvironmentConfig } from './environment';
 import { environment } from './environment';
 
-export const readClient: SanityClient = createClient({
-	projectId: environment.sanity.projectId,
-	dataset: environment.sanity.dataset,
-	token: environment.sanity.token,
-	apiVersion: '2021-10-21', // use current UTC date - see "specifying API version"!
-	useCdn: environment.production, // `false` if you want to ensure fresh data
-});
+export interface SanityClients {
+	readClient: SanityClient;
+	// Solo para `scripts/`: el Worker nunca recibe el token de escritura.
+	writeClient: SanityClient;
+}
+
+export function createSanityClients({
+	sanity,
+	production,
+}: Pick<EnvironmentConfig, 'sanity' | 'production'>): SanityClients {
+	const shared = {
+		projectId: sanity.projectId,
+		dataset: sanity.dataset,
+		apiVersion: '2021-10-21',
+	};
+	return {
+		readClient: createClient({ ...shared, token: sanity.readToken, useCdn: production }),
+		// Sin CDN: las lecturas de un flujo que escribe deciden qué escribir, y una respuesta cacheada
+		// puede no reflejar todavía lo que el propio flujo acaba de persistir.
+		writeClient: createClient({ ...shared, token: sanity.writeToken, useCdn: false }),
+	};
+}
+
+export const { readClient, writeClient } = createSanityClients(environment);

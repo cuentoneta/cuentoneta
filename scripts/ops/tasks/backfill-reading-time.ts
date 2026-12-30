@@ -10,7 +10,7 @@
  *   pnpm ops reading-time:backfill                 # corrida en seco: reporta qué se llenaría
  *   pnpm ops reading-time:backfill --no-dry-run    # persiste
  */
-import { readClient } from '../../../src/api/_helpers/sanity-connector';
+import { writeClient } from '../../../src/api/_helpers/sanity-connector';
 import { environment } from '../../../src/api/_helpers/environment';
 import { readingTimeBackfillCandidatesQuery } from '@queries/literary-work.query';
 import {
@@ -20,6 +20,7 @@ import {
 	type LiteraryWorkCandidatePageFetcher,
 } from '../../backfill-reading-time.helpers';
 import type { OpsTask } from '../registry';
+import { assertSanityWriteToken } from '../sanity-write-token';
 
 export const task: OpsTask = {
 	run: async ({ apply }) => {
@@ -28,19 +29,17 @@ export const task: OpsTask = {
 				`modo ${apply ? 'APLICAR' : 'seco'}`,
 		);
 
-		if (apply && !environment.sanity.token) {
-			throw new Error('Falta el token de escritura de Sanity (SANITY_STUDIO_TOKEN): no se intenta escribir.');
+		if (apply) {
+			assertSanityWriteToken();
 		}
 
-		// El connector sirve de la CDN en producción: un backfill tiene que leer el estado real, no uno cacheado.
-		const sanityClient = readClient.withConfig({ useCdn: false });
 		const fetcher: LiteraryWorkCandidatePageFetcher = {
-			fetchPage: (cursor, pageSize) => sanityClient.fetch(readingTimeBackfillCandidatesQuery, { cursor, pageSize }),
+			fetchPage: (cursor, pageSize) => writeClient.fetch(readingTimeBackfillCandidatesQuery, { cursor, pageSize }),
 		};
 
 		const report = await runReadingTimeBackfill({
 			fetcher,
-			writer: sanityClient,
+			writer: writeClient,
 			apply,
 			pageSize: READING_TIME_BACKFILL_PAGE_SIZE,
 		});

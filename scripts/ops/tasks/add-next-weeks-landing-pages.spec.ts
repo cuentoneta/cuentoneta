@@ -42,16 +42,18 @@ describe('parseWeeks', () => {
 });
 
 describe('runAddNextWeeksLandingPages', () => {
-	const originalToken = environment.sanity.token;
+	const originalToken = environment.sanity.writeToken;
+	const originalReadToken = environment.sanity.readToken;
 	const originalProjectId = environment.sanity.projectId;
 
 	beforeEach(() => {
-		environment.sanity.token = 'token';
+		environment.sanity.writeToken = 'token';
 		environment.sanity.projectId = 'project';
 	});
 
 	afterEach(() => {
-		environment.sanity.token = originalToken;
+		environment.sanity.writeToken = originalToken;
+		environment.sanity.readToken = originalReadToken;
 		environment.sanity.projectId = originalProjectId;
 	});
 
@@ -96,11 +98,12 @@ describe('runAddNextWeeksLandingPages', () => {
 		).rejects.toThrow('SANITY_STUDIO_PROJECT_ID');
 	});
 
-	it('should fail before writing when the Sanity token is missing', async () => {
-		environment.sanity.token = '';
+	it('should fail before writing when only the Sanity read token is set', async () => {
+		environment.sanity.writeToken = undefined;
+		environment.sanity.readToken = 'read';
 		const repository = new InMemoryContentRepository({ latestReferences });
 
-		await expect(runAddNextWeeksLandingPages(parseWeeks([]), repository)).rejects.toThrow('SANITY_STUDIO_TOKEN');
+		await expect(runAddNextWeeksLandingPages(parseWeeks([]), repository)).rejects.toThrow('SANITY_WRITE_TOKEN');
 		expect(repository.createdLandingPages).toEqual([]);
 	});
 

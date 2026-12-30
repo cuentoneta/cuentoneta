@@ -4,6 +4,7 @@ import {
 	getAllowedHosts,
 	isProductionAppEnv,
 	parseReadCacheTtl,
+	sanityConfigFrom,
 } from './environment';
 
 describe('parseReadCacheTtl', () => {
@@ -37,6 +38,19 @@ describe('isProductionAppEnv', () => {
 		expect(isProductionAppEnv({ APP_ENV: 'staging' })).toBe(false);
 		expect(isProductionAppEnv({ APP_ENV: 'preview' })).toBe(false);
 		expect(isProductionAppEnv({})).toBe(false);
+	});
+});
+
+describe('sanityConfigFrom', () => {
+	it('should read each token from the variable named after its role', () => {
+		const config = sanityConfigFrom({ SANITY_READ_TOKEN: 'read', SANITY_WRITE_TOKEN: 'write' });
+
+		expect(config.readToken).toBe('read');
+		expect(config.writeToken).toBe('write');
+	});
+
+	it('should not fall back to the read token when the write token is missing', () => {
+		expect(sanityConfigFrom({ SANITY_READ_TOKEN: 'read' }).writeToken).toBeUndefined();
 	});
 });
 
