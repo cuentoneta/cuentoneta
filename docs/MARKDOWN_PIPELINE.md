@@ -134,7 +134,7 @@ El frontend pinta el HTML con `[innerHTML]`. Cada binding cuelga del componente 
 | Extracto de una obra                    | `LiteraryWorkTeaserCard`                               | `<div>`                             | No                        |
 | Descripción de un medio                 | Los widgets de medios (audio, video, espacio, podcast) | `<figcaption>`                      | No                        |
 
-El bypass solo se justifica donde el sanitizador nativo de Angular recortaría salida legítima del pipeline, como las `<img srcset loading decoding>` que inyecta la reescritura. Donde no hay bypass, la sanitización de Angular queda como segunda capa gratuita sobre un contenido que ya viene saneado.
+El bypass solo se justifica donde el sanitizador nativo de Angular recortaría salida legítima del pipeline: los atributos `loading` y `decoding` que la reescritura agrega a las `<img>` (Angular conserva `srcset`, el énfasis y los enlaces, pero descarta esos dos). Donde no hay bypass, la sanitización de Angular queda como segunda capa gratuita sobre un contenido que ya viene saneado. Donde lo hay, la garantía es el pipeline del backend, y la rehidratación del provider solo agrega la alarma que detecta una regresión suya.
 
 - **El contenedor no es un `<p>`.** El pipeline emite `<p>…</p>`, y anidarlo dentro de otro párrafo hace que el navegador cierre el externo: el contenido se escapa del elemento y pierde su estilado sin que nada falle.
 - **Las reglas tipográficas de los nodos que el pipeline emite** no llevan clases, así que ninguna utilidad las alcanza. Para el cuerpo, se anclan al selector de elemento de `LiteraryWorkSectionBody` desde `src/assets/css/literary-work-section-body.css` y viajan con el componente.

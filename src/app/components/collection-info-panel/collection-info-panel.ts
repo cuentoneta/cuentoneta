@@ -102,8 +102,9 @@ export class CollectionInfoPanel {
 	private readonly sanitizer = inject(DomSanitizer);
 
 	// El sanitizer de Angular descarta los hints de carga (`loading`, `decoding`) que el pipeline pone en
-	// las imágenes del CDN; el bypass los conserva. Saltearlo es seguro porque el provider rehidrata la
-	// descripción por `createSanitizedHtml`, que rechaza lo que el pipeline nunca emite.
+	// las imágenes del CDN; el bypass los conserva. Saltearlo descansa en que la descripción sale del
+	// pipeline de sanitización del backend: el provider la rehidrata por `createSanitizedHtml`, una
+	// alarma que detiene en la frontera una regresión de ese pipeline, no una segunda sanitización.
 	private readonly safeDescription = computed(() => {
 		const collection = this.collection();
 		return collection ? this.sanitizer.bypassSecurityTrustHtml(collection.description) : undefined;
