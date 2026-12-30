@@ -78,19 +78,22 @@ describe('HttpContentApi', () => {
 			collections: [{ ...teaserWire, description: '<p>Colección</p><script>alert(1)</script>' }],
 		};
 
-		await expect(requestLandingPage(tampered)).rejects.toThrow();
+		await expect(requestLandingPage(tampered)).rejects.toThrow('SanitizedHtml inválido');
 	});
 
+	// El error de zod nombra el campo que no cumplió: afirmarlo distingue el rechazo del schema de
+	// cualquier otro error que tire la frontera.
 	it.each([
-		['a collection count that is not a number', { collections: [{ ...teaserWire, count: 'muchas' }] }],
+		['a collection count that is not a number', 'count', { collections: [{ ...teaserWire, count: 'muchas' }] }],
 		[
 			'a sample of imagery without three covers',
+			'imagery',
 			{ collections: [{ ...teaserWire, imagery: { kind: 'sample', images: ['a.png', 'b.png'] } }] },
 		],
-		['an envelope without collections', { collections: undefined }],
-		['an opaque section holding a non-object', { campaigns: ['x'] }],
-	])('rejects %s', async (_, override) => {
-		await expect(requestLandingPage({ ...wire, ...override })).rejects.toThrow();
+		['an envelope without collections', 'collections', { collections: undefined }],
+		['an opaque section holding a non-object', 'campaigns', { campaigns: ['x'] }],
+	])('rejects %s', async (_, field, override) => {
+		await expect(requestLandingPage({ ...wire, ...override })).rejects.toThrow(field);
 	});
 });
 

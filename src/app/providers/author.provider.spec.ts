@@ -66,19 +66,35 @@ describe('HttpAuthorApi', () => {
 		['an event handler', '<p>Biografía</p><img src="x" onerror="alert(1)">'],
 		['no content', ''],
 	])('rejects a biography with %s', async (_, biography) => {
-		await expect(requestProfile({ ...toWire<AuthorProfileDto>(authorMock), biography })).rejects.toThrow();
+		await expect(requestProfile({ ...toWire<AuthorProfileDto>(authorMock), biography })).rejects.toThrow(
+			'SanitizedHtml inválido',
+		);
 	});
 
+	// El error de zod nombra el campo que no cumplió: afirmarlo distingue el rechazo del schema de
+	// cualquier otro error que tire la frontera.
 	it('rejects a payload without nationality', async () => {
 		const wire = toWire<AuthorProfileDto>({ ...authorMock, nationality: undefined });
 
-		await expect(requestProfile(wire)).rejects.toThrow();
+		await expect(requestProfile(wire)).rejects.toThrow('nationality');
 	});
 
 	it('rejects a creation date that is not an ISO date-time', async () => {
-		await expect(
-			requestProfile({ ...toWire<AuthorProfileDto>(authorMock), createdAt: '28/12/2021' }),
-		).rejects.toThrow();
+		await expect(requestProfile({ ...toWire<AuthorProfileDto>(authorMock), createdAt: '28/12/2021' })).rejects.toThrow(
+			'IsoDateTime inválida',
+		);
+	});
+
+	it('accepts a life date before the common era', async () => {
+		const profile = await requestProfile({ ...toWire<AuthorProfileDto>(authorMock), bornOn: '-0043-03-20' });
+
+		expect(profile.bornOn).toBe('-0043-03-20');
+	});
+
+	it('rejects a life date outside the format the Studio accepts', async () => {
+		await expect(requestProfile({ ...toWire<AuthorProfileDto>(authorMock), diedOn: '31/12/1994' })).rejects.toThrow(
+			'diedOn',
+		);
 	});
 });
 
