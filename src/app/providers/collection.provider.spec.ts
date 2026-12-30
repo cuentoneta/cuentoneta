@@ -137,6 +137,29 @@ describe('HttpCollectionApi', () => {
 
 		expect(collection.description).toBe(canon?.description);
 	});
+
+	// Las dos vistas alimentan un `[innerHTML]` con bypass del sanitizador de Angular: la alarma de
+	// `createSanitizedHtml` es lo que se interpone entre el wire y el DOM.
+	const hostileDescriptions = [
+		['a script', '<p>Colección</p><script>alert(1)</script>'],
+		['an event handler', '<p>Colección</p><img src="x" onerror="alert(1)">'],
+	];
+
+	it.each(hostileDescriptions)('rejects a collection whose description carries %s', async (_, description) => {
+		const dto = { ...toWire<CollectionDto>(canon), description };
+
+		await expect(respondWith(http, api.getBySlug(dto.slug), `${url}/${dto.slug}`, dto)).rejects.toThrow(
+			'SanitizedHtml inválido',
+		);
+	});
+
+	it.each(hostileDescriptions)('rejects a listing whose description carries %s', async (_, description) => {
+		const [teaser] = toWire<CollectionTeaserDto[]>(onoffCollectionTeasersMock);
+
+		await expect(respondWith(http, api.getAll(), url, [{ ...teaser, description }])).rejects.toThrow(
+			'SanitizedHtml inválido',
+		);
+	});
 });
 
 describe('CollectionApi', () => {
