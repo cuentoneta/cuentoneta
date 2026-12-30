@@ -138,13 +138,8 @@ El bypass solo se justifica donde el sanitizador nativo de Angular recortaría s
 
 - **El contenedor no es un `<p>`.** El pipeline emite `<p>…</p>`, y anidarlo dentro de otro párrafo hace que el navegador cierre el externo: el contenido se escapa del elemento y pierde su estilado sin que nada falle.
 - **Las reglas tipográficas de los nodos que el pipeline emite** no llevan clases, así que ninguna utilidad las alcanza. Para el cuerpo, se anclan al selector de elemento de `LiteraryWorkSectionBody` desde `src/assets/css/literary-work-section-body.css` y viajan con el componente.
-- **La rehidratación.** `HttpLiteraryWorkApi` y `HttpCollectionApi` vuelven a brandear con `createSanitizedHtml` el HTML que cruza el wire: la alarma de frontera lo detiene ahí y no en una plantilla. La rehidratación es del provider, no del componente: un componente que recibe datos por más de un provider queda cubierto solo por los que rehidratan. Ver [API.md → Consumo desde el frontend](API.md#consumo-desde-el-frontend).
+- **La rehidratación.** `HttpLiteraryWorkApi`, `HttpCollectionApi`, `HttpAuthorApi` (el perfil, `getBySlug`) y `HttpContentApi` (los teasers de colección de la landing) vuelven a brandear con `createSanitizedHtml` el HTML que cruza el wire: la alarma de frontera lo detiene ahí y no en una plantilla. La rehidratación es del provider, no del componente: un componente que recibe datos por más de un provider queda cubierto solo por los que rehidratan, así que todo provider que alimente un binding con bypass tiene que rehidratar. Ver [API.md → Consumo desde el frontend](API.md#consumo-desde-el-frontend).
 - **El disparador del bypass.** Dar un binding por válido sin rehidratar solo se sostiene mientras vaya sin bypass, porque ahí la sanitización de Angular cubre el mismo terreno, y `createSanitizedHtml` no sanea. Si un campo pasa a `bypassSecurityTrustHtml`, el sanitizador de Angular deja de correr y la rehidratación en el provider pasa a ser obligatoria.
-
-Hoy dos superficies no cumplen esa regla, y su garantía descansa solo en el pipeline del backend (#2763):
-
-- **La biografía del autor:** `AuthorInfoPanel` la pinta con bypass y `HttpAuthorApi` no la rehidrata.
-- **La descripción de los teasers de colección de la landing:** `CollectionTeaserCard` la pinta con bypass. Cuando el dato viene de `HttpCollectionApi` está rehidratado, pero la home le pasa las colecciones de la landing, que llegan por `HttpContentApi` con un `http.get<LandingPageContent>` sin validar ni rehidratar.
 
 ### Enlaces del HTML inyectado
 

@@ -102,6 +102,16 @@ El body de la respuesta **es** la proyección serializada del agregado: no se de
 
 `LiteraryWorkApi` expone `getBySlug`, `getTeasers` y `getCatalog`. El token es tree-shakable y la implementación, `HttpLiteraryWorkApi`; el patrón de los API providers está en [`clean-architecture.md`](../.claude/references/clean-architecture.md).
 
+**El mismo patrón en los demás providers.** DTO `zod/mini` en `@models/*.dto.ts`, `parse` en la frontera y rehidratación por las factories del dominio rigen también fuera de `LiteraryWork`:
+
+| Provider                               | DTO y rehidratación                                                                                                                                                                                                                                        |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `HttpCollectionApi`                    | La colección por slug y el listado de teasers. Cada teaser se rehidrata con `toCollectionTeaser`, que reconstruye `description` con `createSanitizedHtml`.                                                                                                 |
+| `HttpAuthorApi.getBySlug`              | `authorProfileDtoSchema` + `toAuthorProfile`: `biography` por `createSanitizedHtml`, `createdAt` y `updatedAt` por `createIsoDateTime`. `getAll` no transporta HTML y sigue sin validar.                                                                   |
+| `HttpContentApi.getLandingPageContent` | `landingPageContentDtoSchema` + `toLandingPageContent`: valida el sobre y solo `collections` en profundidad, vía `toCollectionTeaser`. Campañas, más leídas, últimas lecturas y autores destacados cruzan como objetos opacos, porque no transportan HTML. |
+
+Un `parse` fallido se propaga por el observable, sin `catchError`: el error aparece en la frontera y no en una plantilla.
+
 **Alternativa descartada.** Volver el modelo serializable de forma transparente, demoviendo `toAnchor()` a una función pura y compartiendo el tipo de dominio como contrato de wire. Renuncia al modelo rico, y las factories ya existen y están testeadas: rehidratar cuesta poco frente a recuperar métodos, brands re-validados e inmutabilidad en el cliente.
 
 ## Caché de borde
