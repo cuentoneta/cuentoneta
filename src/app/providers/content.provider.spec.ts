@@ -1,25 +1,96 @@
 import { TestBed } from '@angular/core/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import type { LandingPageContent } from '@models/landing-page-content.model';
+import type { LandingPageContentDto } from '@models/landing-page-content.dto';
+import { onoffCollectionTeasersMock } from '@mocks/onoff-collections.mock';
+import { onoffHighlightedAuthorsMock } from '@mocks/onoff-highlighted-authors.mock';
+import { respondWith, toWire } from '@testing/http-wire';
+import { environment } from '../environments/environment';
 
 // Servicios
 import { ContentApi, HttpContentApi } from './content.provider';
 
 // Proveedores
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideContentApiMock, StubContentApi } from './content.mock';
 
+// La landing vacía del doble es el sobre canónico; `of` emite en el acto, así que se lee sincrónico.
+function emptyLandingPage(): LandingPageContent {
+	let landingPage: LandingPageContent | undefined;
+	new StubContentApi().getLandingPageContent().subscribe((value) => (landingPage = value));
+	if (!landingPage) throw new Error('StubContentApi dejó de emitir sincrónicamente');
+	return landingPage;
+}
+
+const wire = toWire<LandingPageContentDto>({
+	...emptyLandingPage(),
+	collections: onoffCollectionTeasersMock,
+	highlightedAuthors: onoffHighlightedAuthorsMock,
+});
+const [teaserWire] = wire.collections;
+
 describe('HttpContentApi', () => {
-	let service: HttpContentApi;
+	let api: HttpContentApi;
+	let http: HttpTestingController;
+	const path = `${environment.apiUrl}api/content/landing-page`;
 
 	beforeEach(() => {
 		TestBed.configureTestingModule({
 			providers: [provideHttpClient(), provideHttpClientTesting()],
 		});
-		service = TestBed.inject(HttpContentApi);
+		api = TestBed.inject(HttpContentApi);
+		http = TestBed.inject(HttpTestingController);
 	});
 
-	it('should be created', () => {
-		expect(service).toBeTruthy();
+	afterEach(() => {
+		http.verify();
+	});
+
+	function requestLandingPage(body: object) {
+		return respondWith(http, api.getLandingPageContent(), path, body);
+	}
+
+	it('rehydrates the collection teasers', async () => {
+		const landingPage = await requestLandingPage(wire);
+
+		expect(landingPage.collections.map(({ description }) => description)).toEqual(
+			onoffCollectionTeasersMock.map(({ description }) => description),
+		);
+		landingPage.collections.forEach((teaser) => {
+			expect(Object.isFrozen(teaser)).toBe(true);
+			expect(teaser.literaryWorks).toEqual([]);
+		});
+	});
+
+	it('keeps the opaque sections as they arrive', async () => {
+		const landingPage = await requestLandingPage(wire);
+
+		expect(landingPage.highlightedAuthors.map(({ author }) => author.slug)).toEqual(
+			onoffHighlightedAuthorsMock.map(({ author }) => author.slug),
+		);
+	});
+
+	// La descripción se pinta con bypass del sanitizador de Angular: la alarma de frontera de
+	// `createSanitizedHtml` es lo único que se interpone entre el wire y el DOM.
+	it('rejects a collection description carrying a script', async () => {
+		const tampered = {
+			...wire,
+			collections: [{ ...teaserWire, description: '<p>Colección</p><script>alert(1)</script>' }],
+		};
+
+		await expect(requestLandingPage(tampered)).rejects.toThrow();
+	});
+
+	it.each([
+		['a collection count that is not a number', { collections: [{ ...teaserWire, count: 'muchas' }] }],
+		[
+			'a sample of imagery without three covers',
+			{ collections: [{ ...teaserWire, imagery: { kind: 'sample', images: ['a.png', 'b.png'] } }] },
+		],
+		['an envelope without collections', { collections: undefined }],
+		['an opaque section holding a non-object', { campaigns: ['x'] }],
+	])('rejects %s', async (_, override) => {
+		await expect(requestLandingPage({ ...wire, ...override })).rejects.toThrow();
 	});
 });
 
