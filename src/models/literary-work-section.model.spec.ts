@@ -1,5 +1,5 @@
 import { createAttributedText } from './attributed-text.model';
-import { createLiteraryWorkSection } from './literary-work-section.model';
+import { createLiteraryWorkSection, resolveSectionAnchors } from './literary-work-section.model';
 import { createSectionTitle } from './section-title.model';
 import { createReadingTime } from './reading-time.model';
 import { createSanitizedHtml } from './sanitized-html.model';
@@ -51,5 +51,61 @@ describe('createLiteraryWorkSection', () => {
 
 	it('returns a frozen object', () => {
 		expect(Object.isFrozen(createLiteraryWorkSection({ position: 0, bodyHtml, readingTime }))).toBe(true);
+	});
+});
+
+describe('resolveSectionAnchors', () => {
+	const bodyHtml = createSanitizedHtml('<p>Cuerpo de la sección.</p>');
+	const readingTime = createReadingTime(3);
+
+	// `undefined` es una sección sin título.
+	const sectionsTitled = (titles: readonly (string | undefined)[]) =>
+		titles.map((title, position) =>
+			createLiteraryWorkSection({
+				position,
+				...(title === undefined ? {} : { title: createSectionTitle(title) }),
+				bodyHtml,
+				readingTime,
+			}),
+		);
+
+	it('returns one entry per section, in order', () => {
+		expect(resolveSectionAnchors(sectionsTitled(['Primera parte', undefined, 'Segunda parte']))).toEqual([
+			'primera-parte',
+			undefined,
+			'segunda-parte',
+		]);
+	});
+
+	it('gives no anchor to a section without title', () => {
+		expect(resolveSectionAnchors(sectionsTitled([undefined]))).toEqual([undefined]);
+	});
+
+	it('suffixes repeated titles with the first free number', () => {
+		expect(resolveSectionAnchors(sectionsTitled(['Interludio', 'Interludio', 'Interludio']))).toEqual([
+			'interludio',
+			'interludio-2',
+			'interludio-3',
+		]);
+	});
+
+	it('keeps looking for a free suffix when a title already took the generated one', () => {
+		expect(resolveSectionAnchors(sectionsTitled(['A', 'A', 'A-2']))).toEqual(['a', 'a-2', 'a-2-2']);
+	});
+
+	it('falls back to the 1-based position for a title with nothing to slugify', () => {
+		expect(resolveSectionAnchors(sectionsTitled(['Primera parte', undefined, '* * *']))).toEqual([
+			'primera-parte',
+			undefined,
+			'seccion-3',
+		]);
+	});
+
+	it('keeps the positional anchor unique against a title that slugifies the same', () => {
+		expect(resolveSectionAnchors(sectionsTitled(['Sección 2', '* * *']))).toEqual(['seccion-2', 'seccion-2-2']);
+	});
+
+	it('leaves the anchor of a single titled section as its slug', () => {
+		expect(resolveSectionAnchors(sectionsTitled(['Capítulo Uno']))).toEqual(['capitulo-uno']);
 	});
 });
