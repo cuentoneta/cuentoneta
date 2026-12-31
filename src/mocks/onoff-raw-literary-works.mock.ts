@@ -88,8 +88,8 @@ export const onoffRawLiteraryWorksWithMediaSources: NonNullable<LiteraryWorkBySl
 	onoffRawLiteraryWorksMock.filter((rawLiteraryWork) => rawLiteraryWork.mediaSources.length > 0);
 
 // Obra de varias secciones, con los reading time ya persistidos (materializados). Ejercita la lectura
-// de content[] multi-sección —con una sección sin título y varios epígrafes en una misma sección— y la
-// futura proyección ?section=N.
+// de content[] multi-sección y la futura proyección ?section=N; su forma la declara
+// `el-palacio-de-las-nueve-fronteras.multi-section.ts`.
 export const multiSectionRawLiteraryWork: NonNullable<LiteraryWorkBySlugQueryResult> = {
 	...palacioNueveFronterasRawLiteraryWork,
 	_id: 'onoff-literary-work-el-palacio-de-las-nueve-fronteras-multi',
@@ -140,6 +140,7 @@ export const mixedMaterializationRawLiteraryWork: NonNullable<LiteraryWorkBySlug
 	...multiSectionRawLiteraryWork,
 	_id: 'onoff-literary-work-el-palacio-de-las-nueve-fronteras-mixta',
 	totalReadingTime: null,
+	sectionCount: 2,
 	content: [
 		{ ...multiSectionRawLiteraryWork.content[0], readingTime: 7 },
 		{ ...multiSectionRawLiteraryWork.content[1], readingTime: null },
