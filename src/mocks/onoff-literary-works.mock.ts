@@ -101,9 +101,9 @@ const toSanitizedHtml = (markdown: string) => markdownToSanitizedHtml(createMark
 const toEpigraph = (text: string, reference: string) =>
 	createAttributedText({ text: toSanitizedHtml(text), reference: toSanitizedHtml(reference) });
 
-// Escenario de borde, gemelo de dominio de `multiSectionRawLiteraryWork`: la única obra de varias
-// secciones del corpus. No entra a `onoffLiteraryWorksMock` porque comparte slug con la obra canónica, y
-// toda resolución por slug pasaría a depender del orden del array.
+// Escenario de borde, gemelo de dominio de `multiSectionRawLiteraryWork`: una obra de varias secciones
+// con las formas que el render distingue. No entra a `onoffLiteraryWorksMock` porque comparte slug con
+// la obra canónica, y toda resolución por slug pasaría a depender del orden del array.
 export const multiSectionLiteraryWork: LiteraryWork = createLiteraryWork({
 	_id: 'onoff-literary-work-el-palacio-de-las-nueve-fronteras-multi',
 	slug: canonLiteraryWork.slug,
