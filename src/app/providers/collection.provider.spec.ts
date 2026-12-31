@@ -127,8 +127,8 @@ describe('HttpCollectionApi', () => {
 		await expect(respondWith(http, api.getBySlug(dto.slug), `${url}/${dto.slug}`, dto)).rejects.toThrow();
 	});
 
-	// El HTML llega del servidor ya saneado, pero el tipo lo exige y rehidratarlo por la factory es lo
-	// que mantiene la garantía tanto en el backend como en el frontend.
+	// El HTML llega del servidor ya saneado, pero el tipo lo exige: rehidratarlo por la factory es lo que
+	// extiende al frontend la garantía que el backend ya da.
 	it('rehydrates the description as sanitized html', async () => {
 		const dto = toDto<CollectionDto>(canon);
 
