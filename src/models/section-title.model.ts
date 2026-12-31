@@ -1,9 +1,13 @@
 import slugify from 'slugify';
-import { createSlug, type Slug } from './slug.model';
+import { isSlug, type Slug } from './slug.model';
 
 export interface SectionTitle {
 	readonly value: string;
-	toAnchor(): Slug;
+	/**
+	 * El slug del título, o `undefined` si el título no tiene caracteres que sobrevivan al slugify
+	 * —`* * *`, `§`, `—`—, que son títulos editoriales válidos pero no dan un ancla legible.
+	 */
+	toAnchor(): Slug | undefined;
 }
 
 export function createSectionTitle(value: string): SectionTitle {
@@ -12,6 +16,9 @@ export function createSectionTitle(value: string): SectionTitle {
 	}
 	return Object.freeze({
 		value,
-		toAnchor: () => createSlug(slugify(value, { lower: true, strict: true })),
+		toAnchor: () => {
+			const anchor = slugify(value, { lower: true, strict: true });
+			return isSlug(anchor) ? anchor : undefined;
+		},
 	});
 }

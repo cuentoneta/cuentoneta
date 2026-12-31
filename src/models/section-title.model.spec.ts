@@ -1,4 +1,5 @@
 import { createSectionTitle } from './section-title.model';
+import { isSlug } from './slug.model';
 
 describe('createSectionTitle', () => {
 	it('exposes the original value untouched', () => {
@@ -25,8 +26,11 @@ describe('createSectionTitle', () => {
 		});
 
 		it('produces an anchor that satisfies the Slug invariant for symbol-heavy titles', () => {
-			// createSlug lanza ante formato inválido: si esto no lanza, el anchor es un Slug válido.
-			expect(() => createSectionTitle('El "fin"... ¿o no?').toAnchor()).not.toThrow();
+			expect(isSlug(createSectionTitle('El "fin"... ¿o no?').toAnchor())).toBe(true);
+		});
+
+		it.each(['* * *', '§', '¿?', '—'])('returns undefined for "%s", which has nothing to slugify', (value) => {
+			expect(createSectionTitle(value).toAnchor()).toBeUndefined();
 		});
 	});
 });

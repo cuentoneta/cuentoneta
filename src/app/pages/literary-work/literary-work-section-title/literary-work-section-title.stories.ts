@@ -11,7 +11,10 @@ import type { LiteraryWork } from '../../../../sanity/types';
 export type DocsSymbols = [LiteraryWork];
 
 const sectionTitles = onoffLiteraryWorksWithSectionTitles.flatMap((literaryWork) =>
-	literaryWork.content.flatMap((section) => (section.title ? [section.title] : [])),
+	literaryWork.content.flatMap((section) => {
+		const anchor = section.title?.toAnchor();
+		return section.title && anchor ? [{ text: section.title.value, anchor }] : [];
+	}),
 );
 const [anySectionTitle] = sectionTitles;
 
@@ -44,7 +47,7 @@ type Story = StoryObj<LiteraryWorkSectionTitle>;
 
 export const Default: Story = {
 	render: (args) => ({ props: args, template: `<cuentoneta-literary-work-section-title ${argsToTemplate(args)} />` }),
-	args: { text: anySectionTitle.value, anchor: anySectionTitle.toAnchor() },
+	args: anySectionTitle,
 	parameters: {
 		docs: {
 			description: {
@@ -58,8 +61,8 @@ export const TitulosDelCanon: Story = {
 	render: () => ({
 		props: { sectionTitles },
 		template: `<div class="flex flex-col gap-4">
-			@for (sectionTitle of sectionTitles; track sectionTitle.value) {
-				<cuentoneta-literary-work-section-title [text]="sectionTitle.value" [anchor]="sectionTitle.toAnchor()" />
+			@for (sectionTitle of sectionTitles; track sectionTitle.anchor) {
+				<cuentoneta-literary-work-section-title [text]="sectionTitle.text" [anchor]="sectionTitle.anchor" />
 			}
 		</div>`,
 	}),

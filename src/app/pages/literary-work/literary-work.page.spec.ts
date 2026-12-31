@@ -20,6 +20,7 @@ import { onoffLiteraryWorkCatalogEntriesMock } from '@mocks/onoff-literary-work-
 import { createLiteraryWorkSection } from '@models/literary-work-section.model';
 import { createMarkdown } from '@models/markdown.model';
 import { createReadingTime } from '@models/reading-time.model';
+import { createSectionTitle } from '@models/section-title.model';
 import { markdownToSanitizedHtml } from '@utils/markdown-pipeline.utils';
 import {
 	onoffLiteraryWorksMock,
@@ -147,6 +148,30 @@ const literaryWorkWithMaliciousBody = (base: LiteraryWork): LiteraryWork => {
 	});
 };
 
+// Deriva del canon una obra con una sección por título pedido, todas con el cuerpo de la obra base: sirve
+// a los bordes de los títulos —repetidos, sin caracteres slugificables— que el corpus no ejercita.
+const literaryWorkWithSectionTitles = (base: LiteraryWork, titles: readonly string[]): LiteraryWork =>
+	createLiteraryWork({
+		_id: `${base._id}-titles`,
+		slug: `${base.slug}-titles`,
+		title: base.title,
+		authors: [...base.authors],
+		coverImage: base.coverImage,
+		content: titles.map((title, position) =>
+			createLiteraryWorkSection({
+				position,
+				title: createSectionTitle(title),
+				bodyHtml: base.content[0].bodyHtml,
+				readingTime: base.content[0].readingTime,
+			}),
+		),
+		mediaSources: [...base.mediaSources],
+		resources: [...base.resources],
+		tags: [...base.tags],
+		originalPublication: base.originalPublication,
+		publishedAt: base.publishedAt,
+	});
+
 // Estos tests cubren el layout de la página, sus estados y el cableado del contexto de navegación.
 // La cobertura de extremo a extremo y las variantes en Storybook viven en sus propios issues.
 describe('LiteraryWorkPage', () => {
@@ -264,6 +289,14 @@ describe('LiteraryWorkPage', () => {
 			expect(heading.getAttribute('id')).toBe(sectionTitle.toAnchor());
 		},
 	);
+
+	// Un título sin caracteres slugificables no da ancla, y eso no puede tumbar el render de la obra.
+	it('sirve la obra cuyo título de sección no tiene caracteres slugificables', async () => {
+		await setup(literaryWorkWithSectionTitles(representativeLiteraryWork, ['* * *']));
+
+		expect(await screen.findByRole('heading', { level: 1, name: representativeLiteraryWork.title })).toBeTruthy();
+		expect(screen.getByRole('heading', { level: 2, name: '* * *' })).toBeTruthy();
+	});
 
 	// Se afirma la clase y no el peso computado: happy-dom no carga las hojas de estilo.
 	it.each(onoffLiteraryWorksWithSectionTitles)(
