@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import type { AuthorProfileDto } from '@models/author.dto';
 import { authorMock } from '@mocks/author.mock';
-import { respondWith, toWire } from '@testing/http-wire';
+import { respondWith, toDto } from '@testing/http-response';
 import { environment } from '../environments/environment';
 import { Endpoints } from './endpoints';
 
@@ -34,8 +34,8 @@ describe('HttpAuthorApi', () => {
 		return respondWith(http, api.getBySlug(authorMock.slug), path, body);
 	}
 
-	it('rebuilds the profile from the wire payload', async () => {
-		const profile = await requestProfile(toWire<AuthorProfileDto>(authorMock));
+	it('rebuilds the profile from the response DTO', async () => {
+		const profile = await requestProfile(toDto<AuthorProfileDto>(authorMock));
 
 		expect(profile.slug).toBe(authorMock.slug);
 		expect(profile.biography).toBe(authorMock.biography);
@@ -45,7 +45,7 @@ describe('HttpAuthorApi', () => {
 
 	// El backend emite `undefined` para las fechas de vida que no se conocen, y el JSON las omite.
 	it('accepts an author whose life dates are unknown', async () => {
-		const wire = toWire<AuthorProfileDto>({
+		const dto = toDto<AuthorProfileDto>({
 			...authorMock,
 			bornOn: undefined,
 			diedOn: undefined,
@@ -53,20 +53,20 @@ describe('HttpAuthorApi', () => {
 			diedOnYear: undefined,
 		});
 
-		const profile = await requestProfile(wire);
+		const profile = await requestProfile(dto);
 
 		expect(profile.bornOn).toBeUndefined();
 		expect(profile.diedOnYear).toBeUndefined();
 	});
 
 	// La biografía se pinta con bypass del sanitizador de Angular: la alarma de frontera de
-	// `createSanitizedHtml` es lo único que se interpone entre el wire y el DOM.
+	// `createSanitizedHtml` es lo único que se interpone entre la respuesta HTTP y el DOM.
 	it.each([
 		['a script', '<p>Biografía</p><script>alert(1)</script>'],
 		['an event handler', '<p>Biografía</p><img src="x" onerror="alert(1)">'],
 		['no content', ''],
 	])('rejects a biography with %s', async (_, biography) => {
-		await expect(requestProfile({ ...toWire<AuthorProfileDto>(authorMock), biography })).rejects.toThrow(
+		await expect(requestProfile({ ...toDto<AuthorProfileDto>(authorMock), biography })).rejects.toThrow(
 			'SanitizedHtml inválido',
 		);
 	});
@@ -74,13 +74,13 @@ describe('HttpAuthorApi', () => {
 	// El error de zod nombra el campo que no cumplió: afirmarlo distingue el rechazo del schema de
 	// cualquier otro error que tire la frontera.
 	it('rejects a payload without nationality', async () => {
-		const wire = toWire<AuthorProfileDto>({ ...authorMock, nationality: undefined });
+		const dto = toDto<AuthorProfileDto>({ ...authorMock, nationality: undefined });
 
-		await expect(requestProfile(wire)).rejects.toThrow('nationality');
+		await expect(requestProfile(dto)).rejects.toThrow('nationality');
 	});
 
 	it('rejects a creation date that is not an ISO date-time', async () => {
-		await expect(requestProfile({ ...toWire<AuthorProfileDto>(authorMock), createdAt: '28/12/2021' })).rejects.toThrow(
+		await expect(requestProfile({ ...toDto<AuthorProfileDto>(authorMock), createdAt: '28/12/2021' })).rejects.toThrow(
 			'IsoDateTime inválida',
 		);
 	});

@@ -4,7 +4,7 @@ import type { LandingPageContent } from '@models/landing-page-content.model';
 import type { LandingPageContentDto } from '@models/landing-page-content.dto';
 import { onoffCollectionTeasersMock } from '@mocks/onoff-collections.mock';
 import { onoffHighlightedAuthorsMock } from '@mocks/onoff-highlighted-authors.mock';
-import { respondWith, toWire } from '@testing/http-wire';
+import { respondWith, toDto } from '@testing/http-response';
 import { environment } from '../environments/environment';
 
 // Servicios
@@ -22,12 +22,12 @@ function emptyLandingPage(): LandingPageContent {
 	return landingPage;
 }
 
-const wire = toWire<LandingPageContentDto>({
+const landingPageDto = toDto<LandingPageContentDto>({
 	...emptyLandingPage(),
 	collections: onoffCollectionTeasersMock,
 	highlightedAuthors: onoffHighlightedAuthorsMock,
 });
-const [teaserWire] = wire.collections;
+const [teaserDto] = landingPageDto.collections;
 
 describe('HttpContentApi', () => {
 	let api: HttpContentApi;
@@ -51,7 +51,7 @@ describe('HttpContentApi', () => {
 	}
 
 	it('rehydrates the collection teasers', async () => {
-		const landingPage = await requestLandingPage(wire);
+		const landingPage = await requestLandingPage(landingPageDto);
 
 		expect(landingPage.collections.map(({ description }) => description)).toEqual(
 			onoffCollectionTeasersMock.map(({ description }) => description),
@@ -63,7 +63,7 @@ describe('HttpContentApi', () => {
 	});
 
 	it('keeps the opaque sections as they arrive', async () => {
-		const landingPage = await requestLandingPage(wire);
+		const landingPage = await requestLandingPage(landingPageDto);
 
 		expect(landingPage.highlightedAuthors.map(({ author }) => author.slug)).toEqual(
 			onoffHighlightedAuthorsMock.map(({ author }) => author.slug),
@@ -71,11 +71,11 @@ describe('HttpContentApi', () => {
 	});
 
 	// La descripción se pinta con bypass del sanitizador de Angular: la alarma de frontera de
-	// `createSanitizedHtml` es lo único que se interpone entre el wire y el DOM.
+	// `createSanitizedHtml` es lo único que se interpone entre la respuesta HTTP y el DOM.
 	it('rejects a collection description carrying a script', async () => {
 		const tampered = {
-			...wire,
-			collections: [{ ...teaserWire, description: '<p>Colección</p><script>alert(1)</script>' }],
+			...landingPageDto,
+			collections: [{ ...teaserDto, description: '<p>Colección</p><script>alert(1)</script>' }],
 		};
 
 		await expect(requestLandingPage(tampered)).rejects.toThrow('SanitizedHtml inválido');
@@ -84,16 +84,16 @@ describe('HttpContentApi', () => {
 	// El error de zod nombra el campo que no cumplió: afirmarlo distingue el rechazo del schema de
 	// cualquier otro error que tire la frontera.
 	it.each([
-		['a collection count that is not a number', 'count', { collections: [{ ...teaserWire, count: 'muchas' }] }],
+		['a collection count that is not a number', 'count', { collections: [{ ...teaserDto, count: 'muchas' }] }],
 		[
 			'a sample of imagery without three covers',
 			'imagery',
-			{ collections: [{ ...teaserWire, imagery: { kind: 'sample', images: ['a.png', 'b.png'] } }] },
+			{ collections: [{ ...teaserDto, imagery: { kind: 'sample', images: ['a.png', 'b.png'] } }] },
 		],
 		['an envelope without collections', 'collections', { collections: undefined }],
 		['an opaque section holding a non-object', 'campaigns', { campaigns: ['x'] }],
 	])('rejects %s', async (_, field, override) => {
-		await expect(requestLandingPage({ ...wire, ...override })).rejects.toThrow(field);
+		await expect(requestLandingPage({ ...landingPageDto, ...override })).rejects.toThrow(field);
 	});
 });
 
