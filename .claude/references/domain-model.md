@@ -276,7 +276,7 @@ import { slugParamValidator } from '@middleware/slug-param-validator.middleware'
 // slugParamValidator((slug) => new LiteraryWorkNotFoundError(slug))
 ```
 
-**Frontend (`src/models/*.dto.ts`):** los DTO de wire — el contrato que valida la respuesta HTTP antes de mapearla a dominio — usan **`zod/mini`**, importado **como namespace**:
+**Frontend (`src/models/*.dto.ts`):** los DTO —cuyo schema valida la respuesta HTTP antes de mapearla a dominio— usan **`zod/mini`**, importado **como namespace**:
 
 ```typescript
 // ✅ correcto — tree-shakea, solo entra al bundle lo que el schema usa
@@ -482,6 +482,8 @@ Cada contexto **posee las definiciones** de sus términos, co-localizadas con su
 | **Faceta**         | Etiqueta con su conteo dentro del resultado visible y su estado de selección (`CollectionFacet`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Catálogo                                                |
 
 **Faceta** es vocabulario **foráneo** al negocio: viene de la clasificación facetada de la biblioteconomía y del `faceting` de los motores de búsqueda, y nombra la etiqueta contada **sobre el resultado visible**, no sobre el conjunto completo que se está filtrando. Es un modelo de lectura derivado, no un agregado: no se persiste, ninguna query lo produce y hoy se calcula en el frontend. Su semántica —el conteo sigue a lo que está a la vista, la faceta vacía no se ofrece, combinar dos es conjunción— está en [`docs/DOMAIN_MODEL.md`](../../docs/DOMAIN_MODEL.md), y conviene leerla antes de tocar el filtrado: de ahí se sigue que elegir filtros no pueda vaciar un listado.
+
+**Vocabulario de transporte.** Entre el backend y el navegador se distinguen tres cosas: **la respuesta HTTP** (o su JSON), que es lo que viaja; **el DTO**, la forma tipada de esa respuesta, declarada como schema en `src/models/*.dto.ts` (y, por extensión, un valor con esa forma, como el que devuelve `toDto` en los specs); y **el contrato del DTO**, la definición de esa forma y el módulo que es su dueño. No se usa «wire» («el wire», «DTO de wire»): es redundante con DTO, ambiguo entre los tres sentidos y jerga en inglés que no se deduce del contexto.
 
 **Convención para contextos nuevos:** al introducir un bounded context, definí su vocabulario junto a sus interfaces y aclará, por cada término, a qué términos existentes mapea o de cuáles diverge deliberadamente.
 

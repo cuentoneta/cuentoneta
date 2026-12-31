@@ -33,7 +33,7 @@ describe('HttpCollectionApi', () => {
 		http.verify();
 	});
 
-	it('rebuilds the aggregate from the wire payload', async () => {
+	it('rebuilds the aggregate from the response payload', async () => {
 		const dto = toDto<CollectionDto>(canon);
 
 		const collection = await respondWith(http, api.getBySlug(dto.slug), `${url}/${dto.slug}`, dto);
@@ -48,7 +48,7 @@ describe('HttpCollectionApi', () => {
 	// de sección— no debe tirar la página: el DTO llega con `readingTime` y `position` inyectados y se
 	// afirma que la frontera lo acepta y rehidrata igual. Lo que haría fallar este caso es endurecer el
 	// schema a `strictObject`, que pasaría a rechazar la respuesta entera.
-	it('tolerates a wire excerpt carrying fields it does not declare', async () => {
+	it('tolerates an excerpt in the response carrying fields the DTO does not declare', async () => {
 		const dto = toDto<CollectionDto>(canon);
 		const [firstWork] = dto.literaryWorks;
 		const tampered = {
@@ -100,18 +100,18 @@ describe('HttpCollectionApi', () => {
 		await expect(respondWith(http, api.getAll(), url, dto)).rejects.toThrow();
 	});
 
-	// La unión discriminada cruza el wire como datos: sin validarla, el componente que la discrimina
-	// recibiría una tupla incompleta y lo descubriría al renderizar.
+	// La unión discriminada llega en la respuesta como datos planos: sin validarla, el componente que la
+	// discrimina recibiría una tupla incompleta y lo descubriría al renderizar.
 	it('rejects a sample of imagery without three covers', async () => {
 		const dto = { ...toDto<CollectionDto>(sampleCanon), imagery: { kind: 'sample', images: ['a.png', 'b.png'] } };
 
 		await expect(respondWith(http, api.getBySlug(dto.slug), `${url}/${dto.slug}`, dto)).rejects.toThrow();
 	});
 
-	// El largo del abanico es una garantía de dos lados y solo se cubría el corto. Con el schema vigente
-	// rechaza el schema, que corre antes que la factory; pero el largo está validado dos veces, así que
-	// degradar la tupla del wire a un array sin cota tampoco haría fallar este caso: lo atajaría la
-	// invariante de dominio.
+	// El largo del abanico es una garantía de dos lados: el caso anterior cubre el corto y este el largo.
+	// Con el schema vigente lo rechaza zod, que corre antes que la factory; pero el largo está validado
+	// dos veces, así que degradar la tupla del DTO a un array sin cota tampoco haría fallar este caso: lo
+	// atajaría la invariante de dominio.
 	it('rejects a sample of imagery with a fourth cover', async () => {
 		const dto = {
 			...toDto<CollectionDto>(sampleCanon),
@@ -127,8 +127,8 @@ describe('HttpCollectionApi', () => {
 		await expect(respondWith(http, api.getBySlug(dto.slug), `${url}/${dto.slug}`, dto)).rejects.toThrow();
 	});
 
-	// El HTML llega del servidor ya saneado, pero el tipo lo exige y rehidratarlo por la factory es lo
-	// que mantiene la garantía a ambos lados del wire.
+	// El HTML llega del servidor ya saneado, pero el tipo lo exige: rehidratarlo por la factory es lo que
+	// extiende al frontend la garantía que el backend ya da.
 	it('rehydrates the description as sanitized html', async () => {
 		const dto = toDto<CollectionDto>(canon);
 

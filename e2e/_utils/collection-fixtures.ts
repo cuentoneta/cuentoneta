@@ -14,7 +14,7 @@ const CATALOG_ROUTE = '/api/collection';
 /**
  * Lo único que los specs consumen del teaser que entrega el catálogo.
  *
- * Se deriva del DTO en lugar de reescribirlo: un rename en el contrato de wire rompe acá en compilación,
+ * Se deriva del DTO en lugar de reescribirlo: un rename en su contrato rompe acá en compilación,
  * y no en runtime como una descripción que llega vacía.
  */
 export type CollectionTeaserFixture = Readonly<Pick<CollectionTeaserDto, 'slug' | 'title' | 'description'>>;

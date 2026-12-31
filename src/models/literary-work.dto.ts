@@ -30,8 +30,8 @@ export const literaryWorkSectionDtoSchema = z.object({
 });
 
 // El extracto de un listado no declara `readingTime` ni `position`: su cuerpo va recortado y no
-// puede sostenerlos. Es un schema propio y no una variante del de sección, para que el contrato de
-// wire diga lo mismo que el de dominio.
+// puede sostenerlos. Es un schema propio y no una variante del de sección, para que el contrato del
+// DTO diga lo mismo que el de dominio.
 export const literaryWorkExcerptDtoSchema = z.object({
 	title: z.optional(z.object({ value: z.string() })),
 	bodyHtml: z.string(),
@@ -73,7 +73,7 @@ export const literaryWorkTeaserDtoSchema = z.object({
 export const literaryWorkTeaserListDtoSchema = z.array(literaryWorkTeaserDtoSchema);
 
 // Autores y etiquetas se validan en profundidad y no como opacos: sus dos campos son exactamente el
-// contrato de la entrada, no la forma de wire de otro módulo.
+// contrato de la entrada, no el DTO de otro módulo.
 const literaryWorkCatalogEntryDtoSchema = z.object({
 	kind: z.literal(CATALOG_ENTRY_KINDS.literaryWork),
 	slug: z.string(),
