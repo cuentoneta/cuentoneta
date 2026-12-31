@@ -276,7 +276,7 @@ import { slugParamValidator } from '@middleware/slug-param-validator.middleware'
 // slugParamValidator((slug) => new LiteraryWorkNotFoundError(slug))
 ```
 
-**Frontend (`src/models/*.dto.ts`):** los DTO — el contrato que valida la respuesta HTTP antes de mapearla a dominio — usan **`zod/mini`**, importado **como namespace**:
+**Frontend (`src/models/*.dto.ts`):** los DTO —cuyo schema valida la respuesta HTTP antes de mapearla a dominio— usan **`zod/mini`**, importado **como namespace**:
 
 ```typescript
 // ✅ correcto — tree-shakea, solo entra al bundle lo que el schema usa
