@@ -26,17 +26,10 @@
 		<cuentoneta-media-widget-selector [mediaSources]="literaryWork.mediaSources" />
 		} @placeholder {
 		<cuentoneta-media-widget-selector-skeleton data-testid="media-formats-placeholder" />
-		} } @for (section of sections(); track section.position) {
-
-		<section class="flex flex-col gap-4">
-			@if (section.title) {
-			<h2 [id]="section.anchor" class="font-inter text-2xl font-bold">{{ section.title }}</h2>
-			} @for (epigraph of section.epigraphs; track $index) {
-			<cuentoneta-editorial-note [note]="epigraph" variant="highlight" />
-			}
-			<cuentoneta-literary-work-section-body [body]="section.bodyHtml" />
-		</section>
-
+		} } @for (item of sections(); track item.section.position) { @if (item.precededByDivider) {
+		<cuentoneta-divider data-testid="section-divider" />
+		}
+		<cuentoneta-literary-work-section [section]="item.section" [anchor]="item.anchor" />
 		} @if (editorialNote(); as editorialNote) {
 
 		<cuentoneta-editorial-note [note]="editorialNote" label="Nota editorial" />
