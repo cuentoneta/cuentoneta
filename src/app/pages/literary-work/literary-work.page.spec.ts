@@ -292,7 +292,7 @@ describe('LiteraryWorkPage', () => {
 		},
 	);
 
-	// Un título sin caracteres slugificables no da ancla, y eso no puede tumbar el render de la obra.
+	// `toAnchor()` no da slug para este título: la sección cae al ancla posicional en vez de tumbar el render.
 	it('sirve la obra cuyo título de sección no tiene caracteres slugificables, con un ancla por posición', async () => {
 		await setup(literaryWorkWithSectionTitles(representativeLiteraryWork, ['* * *']));
 
@@ -304,10 +304,12 @@ describe('LiteraryWorkPage', () => {
 		const [title] = onoffLiteraryWorksWithSectionTitles.flatMap((literaryWork) =>
 			literaryWork.content.flatMap((section) => (section.title ? [section.title.value] : [])),
 		);
-		await setup(literaryWorkWithSectionTitles(representativeLiteraryWork, [title, title]));
+		const literaryWork = literaryWorkWithSectionTitles(representativeLiteraryWork, [title, title]);
+		await setup(literaryWork);
 
 		const ids = (await screen.findAllByRole('heading', { level: 2, name: title })).map((heading) => heading.id);
 		expect(new Set(ids).size).toBe(2);
+		expect(ids).toEqual(resolveSectionAnchors(literaryWork.content));
 	});
 
 	// El título sale del componente del Design System: se afirma su clase de escala y no la tipografía
