@@ -7,6 +7,7 @@ import type { LiteraryWork, LiteraryWorkCatalogEntry, LiteraryWorkTeaser } from 
 import { type Catalog, createCatalog } from '@models/catalog.model';
 import { onoffLiteraryWorkCatalogEntriesMock } from '@mocks/onoff-literary-work-catalog-entries.mock';
 import {
+	multiSectionLiteraryWork,
 	onoffLiteraryWorksMock,
 	onoffLiteraryWorksWithMultipleMediaSources,
 	onoffLiteraryWorksWithoutMediaSources,
@@ -23,6 +24,7 @@ import LiteraryWorkPage from './literary-work.page';
 import { literaryWorkPageDocs } from './literary-work.page.docs';
 import { mediaWidgetSelectorDocs } from '@components/media-widget-selector/media-widget-selector.docs';
 import { readingSuggestionsListDocs } from '@components/reading-suggestions/reading-suggestions-list.docs';
+import { literaryWorkSectionDocs } from './literary-work-section/literary-work-section.docs';
 import { docsLink, docsMention, docsRef } from '@testing/storybook-docs';
 
 // Los dos estados que no son una obra entran al control como una opción más, así que se alternan con
@@ -30,6 +32,8 @@ import { docsLink, docsMention, docsRef } from '@testing/storybook-docs';
 // lo sacaría del escenario sin que nadie lo note.
 const pendingSlug = '__pendiente__';
 const missingSlug = '__inexistente__';
+// La obra multi-sección comparte slug con una obra del canon, así que no se puede pedir por el suyo.
+const multiSectionSlug = '__multi-seccion__';
 
 // Resuelve por slug contra el corpus, en vez de devolver siempre la misma obra: así el control de obra
 // mueve la página entera, y un slug que no existe cae en el estado de obra inexistente, que también es
@@ -39,7 +43,10 @@ class CorpusLiteraryWorkApi implements LiteraryWorkApi {
 		if (slug === pendingSlug) {
 			return NEVER;
 		}
-		const literaryWork = onoffLiteraryWorksMock.find((candidate) => candidate.slug === slug);
+		const literaryWork =
+			slug === multiSectionSlug
+				? multiSectionLiteraryWork
+				: onoffLiteraryWorksMock.find((candidate) => candidate.slug === slug);
 		return literaryWork
 			? of({ ...literaryWork, mediaSources: withEmbedPlaceholders(literaryWork.mediaSources) })
 			: throwError(() => new HttpErrorResponse({ status: 404, statusText: 'Not Found' }));
@@ -56,6 +63,7 @@ class CorpusLiteraryWorkApi implements LiteraryWorkApi {
 
 const corpusSlugLabels = Object.fromEntries([
 	...onoffLiteraryWorksMock.map((literaryWork) => [literaryWork.slug, literaryWork.title]),
+	[multiSectionSlug, '— Obra multi-sección —'],
 	[pendingSlug, '— Cargando —'],
 	[missingSlug, '— Obra inexistente —'],
 ]);
@@ -89,7 +97,7 @@ const meta: Meta<LiteraryWorkPageArgs> = {
 		docs: {
 			canvas: { sourceState: 'shown' },
 			description: {
-				component: `<div><p>La página de lectura, ${docsMention(literaryWorkPageDocs)}, montada sobre el corpus de Onoff. Como el resto de las entradas bajo <strong>Páginas</strong>, no documenta un componente sino el ensamblado completo, que es lo que permite mirar cómo conviven el encabezado, la barra de lectura, el bloque de formatos, el cuerpo y las sugerencias.</p><p>Los tres controles reproducen lo que la ruta le entrega a la página:</p><ul><li><code>slug</code> — qué obra del corpus se lee. Un slug que no existe cae en el estado de obra inexistente, y la entrada <code>— Cargando —</code> deja la página en su esqueleto.</li><li><code>navigation</code> y <code>navigationSlug</code> — el contexto con el que se llegó, que decide qué ${docsLink(readingSuggestionsListDocs, 'sugerencias de lectura')} se ofrecen al pie: las del autor o las de una colección.</li></ul><p>Los dos ejes que el diseño define se recorren desde acá: el <strong>tipo de multimedia</strong>, según cuántos recursos declare la obra —lo resuelve ${docsRef(mediaWidgetSelectorDocs)}—, y la <strong>forma de las sugerencias</strong>, según el contexto de navegación.</p><p>Las sugerencias viven en un bloque diferido por viewport, así que aparecen al bajar hasta el pie. El bloque de formatos también es diferido, pero dispara al quedar el hilo libre, así que en la práctica su esqueleto no llega a verse acá; está documentado en las entradas de ${docsMention(mediaWidgetSelectorDocs)}.</p><p>Los dos reproductores nativos —audio y espacio grabado— suenan de verdad: son clips cortos generados y versionados junto al corpus. Los dos embeds de terceros son un <strong>reproductor de utilería</strong> dibujado con CSS, para que Storybook no dependa de contenido subido a una cuenta que alguien tenga que mantener; en esas dos entradas lo que se evalúa es la disposición.</p></div>`,
+				component: `<div><p>La página de lectura, ${docsMention(literaryWorkPageDocs)}, montada sobre el corpus de Onoff. Como el resto de las entradas bajo <strong>Páginas</strong>, no documenta un componente sino el ensamblado completo, que es lo que permite mirar cómo conviven el encabezado, la barra de lectura, el bloque de formatos, el cuerpo y las sugerencias.</p><p>Los tres controles reproducen lo que la ruta le entrega a la página:</p><ul><li><code>slug</code> — qué obra del corpus se lee. Un slug que no existe cae en el estado de obra inexistente, la entrada <code>— Cargando —</code> deja la página en su esqueleto y <code>— Obra multi-sección —</code> carga la única obra de varias secciones del corpus.</li><li><code>navigation</code> y <code>navigationSlug</code> — el contexto con el que se llegó, que decide qué ${docsLink(readingSuggestionsListDocs, 'sugerencias de lectura')} se ofrecen al pie: las del autor o las de una colección.</li></ul><p>Los dos ejes que el diseño define se recorren desde acá: el <strong>tipo de multimedia</strong>, según cuántos recursos declare la obra —lo resuelve ${docsRef(mediaWidgetSelectorDocs)}—, y la <strong>forma de las sugerencias</strong>, según el contexto de navegación.</p><p>Las sugerencias viven en un bloque diferido por viewport, así que aparecen al bajar hasta el pie. El bloque de formatos también es diferido, pero dispara al quedar el hilo libre, así que en la práctica su esqueleto no llega a verse acá; está documentado en las entradas de ${docsMention(mediaWidgetSelectorDocs)}.</p><p>Los dos reproductores nativos —audio y espacio grabado— suenan de verdad: son clips cortos generados y versionados junto al corpus. Los dos embeds de terceros son un <strong>reproductor de utilería</strong> dibujado con CSS, para que Storybook no dependa de contenido subido a una cuenta que alguien tenga que mantener; en esas dos entradas lo que se evalúa es la disposición.</p></div>`,
 			},
 		},
 	},
@@ -97,7 +105,7 @@ const meta: Meta<LiteraryWorkPageArgs> = {
 		slug: {
 			name: 'Obra',
 			control: { type: 'select', labels: corpusSlugLabels },
-			options: [...onoffLiteraryWorksMock.map(({ slug }) => slug), pendingSlug, missingSlug],
+			options: [...onoffLiteraryWorksMock.map(({ slug }) => slug), multiSectionSlug, pendingSlug, missingSlug],
 			table: { type: { summary: 'string' } },
 		},
 		navigation: {
@@ -223,6 +231,17 @@ export const SinFormatos: Story = {
 		docs: {
 			description: {
 				story: `<p>El caso de la mayoría del corpus: la obra no declara formatos y el bloque no se monta en absoluto, así que el cuerpo sigue directo desde la barra de lectura.</p><p><strong>Usos:</strong> el contracaso para evaluar el espaciado de la página sin el bloque, que es como se ve casi siempre.</p>`,
+			},
+		},
+	},
+};
+
+export const MultiSeccion: Story = {
+	args: { slug: multiSectionSlug, navigation: 'author', navigationSlug: firstAuthorSlug },
+	parameters: {
+		docs: {
+			description: {
+				story: `<p>Una obra de varias secciones leída de corrido. Cada sección la pinta ${docsRef(literaryWorkSectionDocs)}: primero sus epígrafes, después su título si lo tiene y al final el cuerpo. Una línea divisoria separa cada sección de la anterior, también la que no tiene título, que continúa la lectura sin encabezado.</p><p><strong>Usos:</strong> evaluar el ritmo entre secciones —divisor, epígrafes y título— en obras con capítulos o partes.</p>`,
 			},
 		},
 	},
