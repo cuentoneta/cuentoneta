@@ -77,8 +77,7 @@ describe('HttpLiteraryWorkApi', () => {
 		'reconstruye el toAnchor() del título de sección de "$slug"',
 		async (literaryWork) => {
 			const rehydrated = await requestBySlug(toDto<LiteraryWorkDto>(literaryWork));
-			// toAnchor() no viaja en el JSON de la respuesta; la rehidratación lo reconstruye vía
-			// createSectionTitle.
+			// toAnchor() no viaja en la respuesta; la rehidratación lo reconstruye vía createSectionTitle.
 			const index = literaryWork.content.findIndex((section) => section.title !== undefined);
 			expect(rehydrated.content[index].title?.toAnchor()).toBe(literaryWork.content[index].title?.toAnchor());
 		},
@@ -166,8 +165,8 @@ describe('HttpLiteraryWorkApi', () => {
 		await expect(requestBySlug(malformed)).rejects.toThrow();
 	});
 
-	// El DTO se deriva del canon por serialización, nunca a mano: es la misma forma en que
-	// viaja de verdad, y enriquecer el corpus alcanza a estos casos solo.
+	// El DTO se deriva del canon por serialización, nunca a mano: tiene la misma forma que la respuesta
+	// real, y enriquecer el corpus alcanza a estos casos solo.
 	const teaserDtos = toDto<unknown[]>(onoffLiteraryWorkTeasersMock);
 	const collectionUrl = `${environment.apiUrl}${Endpoints.LiteraryWork}`;
 
