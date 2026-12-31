@@ -73,19 +73,16 @@ describe('LiteraryWorkMetaTags', () => {
 		expect(descriptionSpy).toHaveBeenCalledWith(buildLiteraryWorkMetaDescription(literaryWork));
 	});
 
-	it.each(onoffLiteraryWorksMock)(
-		'setea la imagen representativa con el JPG de la portada raster de "$slug"',
-		(literaryWork) => {
-			const coverImage = cdnUrlForCorpusPath(literaryWork.coverImage);
-			literaryWorkSignal.set({ ...literaryWork, coverImage });
-			const imageSpy = spyOn(TestBed.inject(HeadMetadata), 'setRepresentativeImage');
+	it.each(onoffLiteraryWorksMock)('setea la imagen representativa con el JPG de la portada raster de "$slug"', (literaryWork) => {
+		const coverImage = cdnUrlForCorpusPath(literaryWork.coverImage);
+		literaryWorkSignal.set({ ...literaryWork, coverImage });
+		const imageSpy = spyOn(TestBed.inject(HeadMetadata), 'setRepresentativeImage');
 
-			instantiate();
-			TestBed.tick();
+		instantiate();
+		TestBed.tick();
 
-			expect(imageSpy).toHaveBeenCalledWith(`${coverImage}?fm=jpg`);
-		},
-	);
+		expect(imageSpy).toHaveBeenCalledWith(`${coverImage}?fm=jpg`);
+	});
 
 	it.each([
 		{

@@ -18,7 +18,7 @@ import type { LiteraryWorkTeaserCardVariant } from './literary-work-teaser-card'
 	host: { class: 'block' },
 	template: `
 		<article [class]="rowWrapperClasses()">
-			<div [class.order-last]="variant() === 'highlighted'" class="flex w-33 shrink-0 justify-center">
+			<div class="flex w-33 shrink-0 justify-center" [class.order-last]="variant() === 'highlighted'">
 				<cuentoneta-cover-image-skeleton />
 			</div>
 			<div [class]="rowColumnClasses()">

@@ -96,8 +96,8 @@ export type LiteraryWorkTeaserCardContent =
 			 la columna de texto empiece en el mismo lugar en todas las tarjetas de una lista. -->
 		<ng-template #cover>
 			<div
-				[class.order-last]="variant() === 'highlighted'"
 				class="flex w-33 shrink-0 justify-center"
+				[class.order-last]="variant() === 'highlighted'"
 				data-testid="cover-slot"
 			>
 				<cuentoneta-cover-image [src]="coverImageUrl()" [priority]="priority()" />

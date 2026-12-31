@@ -13,13 +13,7 @@ const root = join(import.meta.dirname, '..', '..');
 // en Windows `pnpm` es un `.cmd` que `execFileSync` no ejecuta sin shell.
 function buildWithStats(outputPath: string): boolean {
 	const ng = createRequire(import.meta.url).resolve('@angular/cli/bin/ng.js');
-	const args = [
-		'build',
-		'--configuration',
-		'production',
-		'--stats-json',
-		`--output-path=${relative(root, outputPath)}`,
-	];
+	const args = ['build', '--configuration', 'production', '--stats-json', `--output-path=${relative(root, outputPath)}`];
 	try {
 		execFileSync(process.execPath, [ng, ...args], { cwd: root, stdio: 'inherit' });
 		return true;

@@ -43,9 +43,7 @@ export const DescripcionConEnlace: Story = {
 	args: {
 		media: {
 			...onoffAudioRecordingsMock[0],
-			description: markdownToSanitizedHtml(
-				createMarkdown('Más sobre la grabación en [el archivo sonoro](https://example.com).'),
-			),
+			description: markdownToSanitizedHtml(createMarkdown('Más sobre la grabación en [el archivo sonoro](https://example.com).')),
 		},
 	},
 	parameters: {
