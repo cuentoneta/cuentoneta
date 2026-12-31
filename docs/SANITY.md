@@ -53,7 +53,7 @@ section {
 A nivel de documento, y no de sección, viven `editorialNote?: markdown` y `totalReadingTime?: number`.
 
 - **El tipo `markdown` se almacena como `string` crudo.** El typegen lo tipa como `string`: en la frontera el ACL lo valida como `Markdown` (`createMarkdown`, que rechaza el contenido vacío) y produce el `SanitizedHtml` del dominio.
-- **`epigraphs` conserva su nombre en todas las capas**: schema de Sanity, GROQ, DTO de wire y dominio. Lo que cambia es el tipo de sus elementos, que en el dominio son `AttributedText` (ver [DOMAIN_MODEL.md](DOMAIN_MODEL.md#agregado-literarywork-obra-literaria)).
+- **`epigraphs` conserva su nombre en todas las capas**: schema de Sanity, GROQ, DTO y dominio. Lo que cambia es el tipo de sus elementos, que en el dominio son `AttributedText` (ver [DOMAIN_MODEL.md](DOMAIN_MODEL.md#agregado-literarywork-obra-literaria)).
 - **El corpus es mono-sección.** El título de sección es opcional a propósito, y la vista de lectura lo consume con optional chaining.
 
 El mapeo campo a campo, que es responsabilidad del [repository](#repository-de-literarywork):
