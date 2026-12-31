@@ -7,6 +7,7 @@ import {
 	type LiteraryWorkSection as LiteraryWorkSectionModel,
 } from '@models/literary-work-section.model';
 import type { Slug } from '@models/slug.model';
+import { precedes } from '@testing/document-order';
 
 const anchors = resolveSectionAnchors(multiSectionLiteraryWork.content);
 
@@ -22,9 +23,6 @@ const titledWithSeveralEpigraphs = findSection((section) => !!section.title && (
 const untitled = findSection((section) => section.title === undefined);
 
 const plainText = (html: string) => html.replace(/<[^>]+>/g, '').trim();
-
-const precedes = (earlier: Node, later: Node) =>
-	Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 // Sin opciones, la sección lleva el ancla que la página le resolvería.
 async function setup(

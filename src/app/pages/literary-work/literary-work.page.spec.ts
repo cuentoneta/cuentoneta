@@ -2,6 +2,7 @@
 import { RESPONSE_INIT } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { renderDeferBlocks } from '@testing/defer-blocks';
+import { precedes } from '@testing/document-order';
 
 // 3rd party modules
 import { render, screen, within } from '@testing-library/angular';
@@ -338,8 +339,21 @@ describe('LiteraryWorkPage', () => {
 		const sections = multiSectionLiteraryWork.content;
 		const anchors = resolveSectionAnchors(sections);
 
-		const precedes = (earlier: Node, later: Node) =>
-			Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING);
+		// Reparte los bloques pintados entre las secciones. Epígrafes y cuerpos salen en el orden de la obra,
+		// así que se aparean por conteo; el título, por su ancla.
+		const partsBySection = () => {
+			const notes = screen.getAllByTestId('editorial-note');
+			const headings = screen.getAllByRole('heading', { level: 2 });
+			const bodies = screen.getAllByTestId('literary-work-section-body');
+			let next = 0;
+			return sections.map((section, index) => {
+				const epigraphs = notes.slice(next, next + (section.epigraphs?.length ?? 0));
+				next += epigraphs.length;
+				const heading = headings.find((candidate) => candidate.id === anchors[section.position]);
+				const body = bodies[index];
+				return { epigraphs, heading, body, first: epigraphs[0] ?? heading ?? body };
+			});
+		};
 
 		it('pinta el cuerpo de cada sección', async () => {
 			await setup(multiSectionLiteraryWork);
@@ -362,16 +376,11 @@ describe('LiteraryWorkPage', () => {
 		it('pinta los epígrafes de cada sección antes de su título', async () => {
 			await setup(multiSectionLiteraryWork);
 
-			const epigraphs = await screen.findAllByTestId('editorial-note');
-			const headings = screen.getAllByRole('heading', { level: 2 });
-			// Los bloques salen en el orden del documento, así que se aparean con las secciones por conteo.
-			let next = 0;
-			for (const section of sections) {
-				const own = epigraphs.slice(next, next + (section.epigraphs?.length ?? 0));
-				next += own.length;
-				const heading = headings.find((candidate) => candidate.id === anchors[section.position]);
+			await screen.findAllByTestId('editorial-note');
+
+			for (const { epigraphs, heading } of partsBySection()) {
 				if (heading === undefined) continue;
-				expect(own.every((epigraph) => precedes(epigraph, heading))).toBe(true);
+				expect(epigraphs.every((epigraph) => precedes(epigraph, heading))).toBe(true);
 			}
 		});
 
@@ -379,13 +388,14 @@ describe('LiteraryWorkPage', () => {
 			await setup(multiSectionLiteraryWork);
 
 			const dividers = await screen.findAllByTestId('section-divider');
-			const bodies = screen.getAllByTestId('literary-work-section-body');
+			const sectionParts = partsBySection();
 
 			expect(dividers).toHaveLength(sections.length - 1);
 			expect(dividers.every((divider) => divider.getAttribute('role') === 'separator')).toBe(true);
+			// El divisor cierra la sección anterior y abre la siguiente antes que cualquiera de sus partes.
 			dividers.forEach((divider, index) => {
-				expect(precedes(bodies[index], divider)).toBe(true);
-				expect(precedes(divider, bodies[index + 1])).toBe(true);
+				expect(precedes(sectionParts[index].body, divider)).toBe(true);
+				expect(precedes(divider, sectionParts[index + 1].first)).toBe(true);
 			});
 		});
 	});
