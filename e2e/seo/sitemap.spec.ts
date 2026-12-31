@@ -13,6 +13,7 @@
  *  - D. Ninguna ubicación aparece repetida.
  *  - E. Toda ficha de obra, autor o colección tiene un slug que el dominio puede construir: una que no
  *       lo tuviera anunciaría una URL que nunca se sirve.
+ *  - F. `robots.txt` declara este sitemap y ningún otro.
  *
  * No es una validación contra el esquema publicado: no cubre cardinalidades, el tipo de dato de la
  * fecha ni los límites de tamaño del documento.
@@ -88,4 +89,14 @@ test('sitemap — E: toda ficha publicada tiene un slug que el dominio puede con
 
 	expect(slugs.length).toBeGreaterThan(0);
 	expect(slugs.filter((slug) => !isSlug(slug))).toEqual([]);
+});
+
+test('sitemap — F: robots.txt declara solo el sitemap principal', async ({ request }) => {
+	const robots = await (await request.get('/robots.txt')).text();
+	const sitemaps = robots
+		.split('\n')
+		.filter((line) => line.startsWith('Sitemap:'))
+		.map((line) => new URL(line.replace('Sitemap:', '').trim()).pathname);
+
+	expect(sitemaps).toEqual(['/sitemap.xml']);
 });

@@ -6,6 +6,7 @@ import type { Resource } from './resource.model';
 import type { SanitizedHtml } from './sanitized-html.model';
 import type { Tag } from './tag.model';
 import type { IsoDateTime } from '@utils/date.utils';
+import { CATALOG_ENTRY_KINDS, type CatalogEntryBase } from './catalog.model';
 import { createSlug, type Slug } from './slug.model';
 import { sumReadingTimes, type ReadingTime } from './reading-time.model';
 
@@ -15,8 +16,8 @@ interface LiteraryWorkBase {
 	readonly title: string;
 	readonly coverImage: string;
 	readonly totalReadingTime: ReadingTime;
-	// Total real de secciones de la obra: en la respuesta parcial del endpoint (?section=N)
-	// y en los teasers puede ser mayor que las secciones transportadas — ver LITERARY_WORK_DESIGN.md §7.
+	// Total real de secciones de la obra. En la vista completa coincide con content.length; las vistas
+	// que no transportan secciones (avance, navegación) lo reciben contado por la query.
 	readonly sectionCount: number;
 	readonly tags: readonly Tag[];
 }
@@ -41,8 +42,7 @@ export interface LiteraryWork extends LiteraryWorkBase {
 }
 
 // El teaser expone un extracto del arranque de la obra, no una sección: su cuerpo va recortado, así
-// que no puede prometer el tiempo de lectura ni la posición que una sección declara — ver
-// docs/LITERARY_WORK_DESIGN.md §2.
+// que no puede prometer el tiempo de lectura ni la posición que una sección declara.
 export interface LiteraryWorkTeaser extends LiteraryWorkBase {
 	readonly authors: readonly AuthorTeaser[];
 	readonly mediaSources: readonly MediaTeaser[];
@@ -95,8 +95,52 @@ export function createLiteraryWorkNavigationTeaser(
 	return Object.freeze({ ...options, slug: createSlug(options.slug) });
 }
 
-// "Anónimo" es un author real del catálogo: la obra anónima lo referencia explícitamente
-// en todas las capas (sin normalización en el ACL) — ver docs/LITERARY_WORK_DESIGN.md §10.
+export interface LiteraryWorkCatalogEntry extends CatalogEntryBase<typeof CATALOG_ENTRY_KINDS.literaryWork> {
+	readonly title: string;
+	readonly authors: readonly Pick<Author, 'slug' | 'name'>[];
+	readonly totalReadingTime: ReadingTime;
+	readonly tags: readonly Pick<Tag, 'slug' | 'title'>[];
+}
+
+interface CreateLiteraryWorkCatalogEntryOptions {
+	slug: string;
+	title: string;
+	authors: readonly Pick<Author, 'slug' | 'name'>[];
+	totalReadingTime: ReadingTime;
+	tags: readonly Pick<Tag, 'slug' | 'title'>[];
+}
+
+/**
+ * Construye la entrada de obra del catálogo. Lanza si el slug no tiene formato válido, si el título está
+ * vacío o si no hay autores; las etiquetas pueden ser una lista vacía.
+ *
+ * Proyecta autores y etiquetas campo por campo en lugar de esparcirlos: el tipado estructural deja
+ * pasar un `Author` o un `Tag` completo, y sin la proyección la entrada transportaría biografías,
+ * recursos y descripciones que su contrato excluye.
+ */
+export function createLiteraryWorkCatalogEntry(
+	options: CreateLiteraryWorkCatalogEntryOptions,
+): LiteraryWorkCatalogEntry {
+	if (options.title.trim() === '') {
+		throw new Error(`LiteraryWorkCatalogEntry inválida: título vacío (slug "${options.slug}")`);
+	}
+	if (options.authors.length === 0) {
+		throw new Error(
+			`LiteraryWorkCatalogEntry inválida: sin autores (slug "${options.slug}") — la obra anónima referencia al author "Anónimo"`,
+		);
+	}
+	return Object.freeze({
+		kind: CATALOG_ENTRY_KINDS.literaryWork,
+		slug: createSlug(options.slug),
+		title: options.title,
+		authors: options.authors.map(({ slug, name }) => ({ slug, name })),
+		totalReadingTime: options.totalReadingTime,
+		tags: options.tags.map(({ slug, title }) => ({ slug, title })),
+	});
+}
+
+// "Anónimo" es un author real del Acervo: la obra anónima lo referencia explícitamente
+// en todas las capas (sin normalización en el ACL) — ver docs/DOMAIN_MODEL.md#autoría-y-obra-anónima.
 // Se compara por slug (clave de negocio), nunca por _id (infraestructura).
 export const ANONYMOUS_AUTHOR_SLUG = 'anonimo';
 

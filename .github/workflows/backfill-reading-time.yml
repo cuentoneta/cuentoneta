@@ -12,12 +12,9 @@
 # Tampoco es un gate, por la misma razón que ellos: su id **no debe sumarse a los required status
 # checks** de `develop`.
 #
-# Prerequisito (secret ya configurado, lo usan `sync-datasets` y `required-fields-sweep`):
-#   - SANITY_AUTH_TOKEN: token de administración de manage.sanity.io — alcanza `production`, que es
-#     privado, y puede crear, borrar e importar datasets enteros. Este job solo necesita escribir dos
-#     campos: conviene acotarlo en cuanto exista un token de escritura dedicado, porque el alcance de
-#     una corrida desatendida se sostiene mejor con el permiso del secret que con la disciplina de
-#     quien edite el script.
+# Prerequisito (secret del repo): SANITY_WRITE_TOKEN (rol Editor). Alcanza `production`, que es
+# privado, y puede escribir documentos pero no administrar datasets: el alcance de una corrida
+# desatendida lo acota el permiso del secret, no la disciplina de quien edite el script.
 name: Backfill reading time
 
 on:
@@ -66,9 +63,7 @@ jobs:
           # `staging` y `development` se sobrescriben con la copia de `production` en la cadena semanal.
           SANITY_STUDIO_DATASET: production
           SANITY_STUDIO_PROJECT_ID: ${{ secrets.SANITY_STUDIO_PROJECT_ID || 's4dbqkc5' }}
-          # El secret `SANITY_STUDIO_TOKEN` no sirve acá: `ci.yml` lo usa contra `staging`, que es
-          # público, y no alcanza producción.
-          SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_AUTH_TOKEN }}
+          SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
         run: |
           set -uo pipefail
           # `pnpm ops` corre con `--env-file-if-exists=.env`, y ese `.env` apunta a `development`. Node

@@ -38,11 +38,12 @@ queda contenido en el mapper; el dominio y el frontend no se enteran.
 > **Split de archivos de los módulos que ya divergen** — tres archivos, no uno: `<dominio>.repository.ts`
 > (el puerto, la interfaz), `<dominio>.repository.sanity.ts` (el adaptador, con la ACL en privados) y
 > `<dominio>.repository.mock.ts` (el doble en memoria). Los errores tipados van en
-> `<dominio>.errors.ts`. El cliente de Sanity se inyecta por el constructor con un default, que es el
-> seam por el que los specs pasan un doble sin mockear el módulo.
+> `<dominio>.errors.ts`. El cliente de Sanity y el resolver de imágenes (ver
+> [Helpers de imagen](#helpers-de-imagen-también-parte-de-la-capa-de-mappers)) se inyectan por el
+> constructor con un default, que es el seam por el que los specs pasan un doble sin mockear el módulo.
 >
 > El módulo `literary-work` está completo de punta a punta (repository → service → controller), con
-> el contrato en [`docs/LITERARY_WORK_DESIGN.md`](../../docs/LITERARY_WORK_DESIGN.md) §6.
+> el contrato en [`docs/SANITY.md`](../../docs/SANITY.md#repository-de-literarywork).
 > `collection` y `content` también, con la misma forma: la ACL vive dentro de su repository, y el
 > service y el controller quedan del lado del dominio. Los ejemplos de código de abajo se conservan
 > sobre `author`, que sigue vigente para ese patrón.
@@ -74,7 +75,7 @@ queda contenido en el mapper; el dominio y el frontend no se enteran.
 ## El flujo central
 
 ```
-                 GROQ query                 client.fetch(query, params)
+                 GROQ query             readClient.fetch(query, params)
    _queries/author.query.ts ───────────────▶  repository.fetch*()
                                                    │  (resultado CRUDO de Sanity:
                                                    │   tipos generados *QueryResult)
@@ -92,13 +93,13 @@ queda contenido en el mapper; el dominio y el frontend no se enteran.
                                               frontend
 ```
 
-| Capa           | Archivo                       | Devuelve / responsabilidad                                              |
-| -------------- | ----------------------------- | ----------------------------------------------------------------------- |
-| **GROQ**       | `_queries/<dominio>.query.ts` | Query con `defineQuery(...)`; los `*QueryResult` salen del typegen      |
-| **Repository** | `<dominio>.repository.ts`     | `fetch*()` → `client.fetch(query, params)`; **resultado CRUDO** Sanity  |
-| **Mapper/ACL** | `_utils/functions.ts`         | `mapX(raw): DomainType`; funciones **puras**; helpers de imagen         |
-| **Service**    | `<dominio>.service.ts`        | `get*()`: llama al repository y **mapea** al dominio; lógica de negocio |
-| **Controller** | `<dominio>.controller.ts`     | Rutas Hono + `zValidator`; llama al service y responde `c.json(...)`    |
+| Capa           | Archivo                       | Devuelve / responsabilidad                                                 |
+| -------------- | ----------------------------- | -------------------------------------------------------------------------- |
+| **GROQ**       | `_queries/<dominio>.query.ts` | Query con `defineQuery(...)`; los `*QueryResult` salen del typegen         |
+| **Repository** | `<dominio>.repository.ts`     | `fetch*()` → `readClient.fetch(query, params)`; **resultado CRUDO** Sanity |
+| **Mapper/ACL** | `_utils/functions.ts`         | `mapX(raw): DomainType`; funciones **puras**; helpers de imagen            |
+| **Service**    | `<dominio>.service.ts`        | `get*()`: llama al repository y **mapea** al dominio; lógica de negocio    |
+| **Controller** | `<dominio>.controller.ts`     | Rutas Hono + `zValidator`; llama al service y responde `c.json(...)`       |
 
 El módulo **author** (`src/api/modules/author/`) es el ejemplo canónico. `contributor` y `sitemap`
 siguen la misma forma general; `literary-work`, `collection` y `content` divergen a propósito (ver la
@@ -114,21 +115,21 @@ nota de arriba).
   modelo de dominio vía la ACL. Acá vive la lógica de negocio (validación de existencia, paginación,
   composición de varias fuentes).
 - El cliente de Sanity se importa siempre desde **`_helpers/sanity-connector`**
-  (`import { client } from '../../_helpers/sanity-connector'`). No instanciar `client` ad-hoc.
+  (`import { readClient } from '../../_helpers/sanity-connector'`). No instanciar un cliente ad-hoc.
 
 ### Repository — `fetch*()` (crudo)
 
 ```typescript
 // author.repository.ts
-import { client } from '../../_helpers/sanity-connector';
+import { readClient } from '../../_helpers/sanity-connector';
 import { authorBySlugQuery, authorsQuery } from '@queries/author.query';
 
 export async function fetchAuthorBySlug(slug: string) {
-	return client.fetch(authorBySlugQuery, { slug });
+	return readClient.fetch(authorBySlugQuery, { slug });
 }
 
 export async function fetchAllAuthors() {
-	return client.fetch(authorsQuery);
+	return readClient.fetch(authorsQuery);
 }
 ```
 
@@ -193,7 +194,10 @@ authorController.get(
 ```
 
 - Validación de path params / query con **`@hono/zod-validator`** (`zValidator('param', …)`,
-  `zValidator('query', …)`). Los path params usan `:slug` (estilo Hono).
+  `zValidator('query', …)`). Los path params usan `:slug` (estilo Hono). Un recurso que no acepta
+  filtros declara igual su schema de query, vacío y estricto (`z.strictObject({})`): un param
+  desconocido responde 400 en vez de ignorarse, el 400 no se cachea, y los criterios futuros se suman
+  como campos del mismo schema.
 - **`:slug` mal formado → 404, no 400.** `slugParamValidator(notFound)` (`_middleware/`) envuelve
   `zValidator('param', slugParamSchema)` y responde `{ error }` con el mensaje del `*NotFoundError` del
   módulo: las páginas traducen todo error del API que no sea 404 en 503. En obra y colección es el mismo
@@ -201,7 +205,10 @@ authorController.get(
   todavía cae en el 500 del `onError` global. Un query param con forma de slug (`?author=`, vía
   `slugValueSchema`) es criterio de filtro, no recurso: un valor mal formado responde 400.
 - **Orden de rutas:** las rutas específicas van **antes** del wildcard `/:slug` (p. ej.,
-  en `literary-work`, `/` → `/:slug`).
+  en `literary-work`, `/` → `/teasers` → `/:slug`): Hono despacha en orden de registro. El segmento de
+  una sub-ruta estática es un slug bien formado, así que se reserva en `RESERVED_LITERARY_WORK_SLUGS`
+  (`src/models/reserved-literary-work-slugs.model.ts`), que el Studio hace cumplir y el spec del
+  controller verifica contra las rutas registradas.
 - El controller no conoce Sanity ni los mappers: solo valida, llama al service y serializa.
 
 ---
@@ -216,6 +223,7 @@ secundarios ni I/O.
 // _utils/functions.ts
 export function mapAuthor(
 	rawAuthorData: Omit<NonNullable<AuthorBySlugQueryResult>, 'createdAt' | 'updatedAt'>,
+	resolveImageUrl: ImageUrlResolver = urlFor,
 ): Author {
 	const resources = mapResources(rawAuthorData.resources);
 	// El campo es requerido en el schema (markdown): sin fallback a cadena vacía. `createMarkdown`
@@ -227,10 +235,10 @@ export function mapAuthor(
 		slug: rawAuthorData.slug,
 		nationality: {
 			country: rawAuthorData.nationality?.country,
-			flag: urlFor(rawAuthorData.nationality.flag),
+			flag: resolveImageUrl(rawAuthorData.nationality.flag),
 		},
 		resources,
-		imageUrl: urlFor(rawAuthorData.image),
+		imageUrl: resolveImageUrl(rawAuthorData.image),
 		name: rawAuthorData.name,
 		biography,
 		// La fecha completa manda; el año cargado a mano es el respaldo cuando solo se conoce el año.
@@ -280,7 +288,10 @@ Patrones que se repiten:
   `resources: []`/`tags: []` porque sus queries no proyectan esos campos completos.
 - **Markdown → `SanitizedHtml`:** `markdownToSanitizedHtml(createMarkdown(raw))` (`@utils/markdown-pipeline.utils`)
   es el pipeline que usa `mapAuthor` para `biography`. Es el mismo pipeline que consume el módulo
-  `literary-work` para su contenido en Markdown (ver la nota de divergencia arriba).
+  `literary-work` para su contenido en Markdown (ver la nota de divergencia arriba). Un mapper elige
+  entre tres funciones: `markdownToSanitizedHtml` para el caso general, `markdownToLinklessSanitizedHtml`
+  para la prosa que se pinta dentro de una tarjeta —sin enlaces— y `markdownToExcerptHtml` para el
+  extracto, que es esa misma variante sin enlaces, recortada. Contrato del pipeline: `docs/MARKDOWN_PIPELINE.md`.
 
 Mappers principales (no exhaustivo): `mapAuthor`, `mapAuthorProfile`, `mapAuthorTeaser`,
 `mapResources`, `mapTags`, `mapContentCampaigns`. Los mappers de
@@ -300,7 +311,7 @@ export function urlFor(source: SanityImageSource): string {
 		return '';
 	}
 	try {
-		return createImageUrlBuilder(client).image(source).url();
+		return createImageUrlBuilder(readClient).image(source).url();
 	} catch (error) {
 		console.error('urlFor: Error al construir URL de imagen', { error, source: JSON.stringify(source) });
 		return '';
@@ -308,8 +319,18 @@ export function urlFor(source: SanityImageSource): string {
 }
 ```
 
-Los mappers invocan `urlFor` y exponen al dominio un `imageUrl: string`, nunca el
-`SanityImageSource` crudo.
+Los mappers exponen al dominio un `imageUrl: string`, nunca el `SanityImageSource` crudo.
+
+**La resolución es un colaborador inyectable.** `urlFor` es la implementación real y el default de un
+`ImageUrlResolver = (source: SanityImageSource) => string`. Los mappers de entrada que resuelven imágenes
+lo reciben como **último parámetro**, con `urlFor` por default, y los repositories como segundo argumento
+del constructor, igual que el cliente de Sanity. Las funciones internas que solo llaman los repositories
+(`mapSharedCollectionFields`, `resolveCollectionImagery` y la cadena de medios) lo exigen sin default,
+para que un olvido rompa en `typecheck` en vez de caer al real; `mapAuthorProfile` y el módulo `author`
+siguen sobre el default. Así un spec pasa su propio resolver (`stubImageUrlResolver`, de
+`@testing/image-url-resolver.stub`) sin sustituir el módulo de `@sanity/image-url`. Un mapper con
+resolver no sirve como `.map(mapX)` point-free —el índice de `map` caería en ese parámetro—: se
+escribe con lambda.
 
 **La URL sale del ACL sin parámetros de transformación.** El tamaño, el formato y la calidad los
 agrega el `IMAGE_LOADER` que la aplicación registra en `app.config.ts`
@@ -328,8 +349,8 @@ el mapper emitió.
 Secuencia típica al tocar una query:
 
 1. Editar la query en `_queries/<dominio>.query.ts`.
-2. Re-extraer schema y regenerar tipos: `pnpm sanity:extract-schema` →
-   `pnpm sanity:run-typegen-generator` (cambian los `*QueryResult`).
+2. Re-extraer schema y regenerar tipos: `pnpm sanity:run-typegen-generator`, que extrae el
+   schema antes de generar (cambian los `*QueryResult`).
 3. Ajustar el/los `mapX(...)` en `_utils/functions.ts` para consumir el nuevo shape crudo.
 4. Si cambió la forma del dominio, actualizar el modelo en `@models/*`.
 5. Correr el [scan de impacto en documentación](../../CLAUDE.md#scan-de-impacto-en-documentación):
@@ -342,7 +363,7 @@ inmediato dónde el nuevo shape crudo dejó de encajar.
 
 ## Dirección DDD: repositorio como puerto + DI (#1503)
 
-Hoy el repository es un **módulo de funciones** (`fetch*()`) acoplado directamente al `client` de
+Hoy el repository es un **módulo de funciones** (`fetch*()`) acoplado directamente al `readClient` de
 Sanity. La dirección objetivo (ver [`clean-architecture.md`](clean-architecture.md), "Qualified
 Implementation") es invertir esa dependencia con un **puerto de repositorio** y dos
 implementaciones intercambiables:
@@ -360,7 +381,7 @@ repositorio ni DI salvo que el issue lo pida.
 
 `LiteraryWork` ya adoptó esta dirección — puerto (`LiteraryWorkRepository`) + adaptador
 (`SanityLiteraryWorkRepository`) + doble (`InMemoryLiteraryWorkRepository`), ver
-`docs/LITERARY_WORK_DESIGN.md` §6 —, pero con una divergencia adicional respecto de este patrón:
+`docs/SANITY.md` (Repository de LiteraryWork) —, pero con una divergencia adicional respecto de este patrón:
 la ACL (traducción raw → dominio) no queda en `_utils/functions.ts`, sino **dentro del repository**,
 como métodos privados de `SanityLiteraryWorkRepository`. El service (`getLiteraryWorkBySlug`) recibe
 el dominio ya mapeado y elige la implementación del repository por parámetro (default: la de

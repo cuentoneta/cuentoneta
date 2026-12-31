@@ -56,8 +56,8 @@ jobs:
           SANITY_STUDIO_DATASET: production
           SANITY_STUDIO_PROJECT_ID: ${{ secrets.SANITY_STUDIO_PROJECT_ID }}
           # `production` es un dataset **privado**: sin una credencial que lo alcance, cada conteo
-          # devuelve `0` sin error y el barrido reportaría que no hay nada que atender. De ahí que use
-          # el mismo token con el que `sync-datasets` lo lee, y que el script aborte si el dataset no
-          # devuelve documentos.
-          SANITY_STUDIO_TOKEN: ${{ secrets.SANITY_AUTH_TOKEN }}
+          # devuelve `0` sin error y el barrido reportaría que no hay nada que atender. De ahí que el
+          # script aborte si el dataset no devuelve documentos. El token es el de rol Viewer, porque el
+          # script nunca muta contenido (ver docs/CLOUDFLARE.md#tokens-de-sanity).
+          SANITY_READ_TOKEN: ${{ secrets.SANITY_READ_TOKEN }}
         run: pnpm ops field-shape:sweep --no-dry-run

@@ -27,11 +27,11 @@ function streamedHtml(html: string): Response {
 
 describe('ssrCacheControl', () => {
 	const originalProduction = environment.production;
-	const originalSMaxAge = environment.readCacheSMaxAge;
+	const originalTtl = environment.readCacheTtl;
 
 	afterEach(() => {
 		environment.production = originalProduction;
-		environment.readCacheSMaxAge = originalSMaxAge;
+		environment.readCacheTtl = originalTtl;
 	});
 
 	function appUnderTest(): Hono {
@@ -50,15 +50,13 @@ describe('ssrCacheControl', () => {
 		return app;
 	}
 
-	it('should cache a real SSR 200 at the CDN using the configured s-maxage', async () => {
+	it('should cache a real SSR 200 at the CDN using the configured TTL', async () => {
 		environment.production = true;
-		environment.readCacheSMaxAge = 600;
+		environment.readCacheTtl = 600;
 
 		const response = await appUnderTest().request('/literary-work/la-obra');
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toBe(
-			'public, s-maxage=600, stale-while-revalidate=604800',
-		);
+		expect(response.headers.get('CDN-Cache-Control')).toBe('public, max-age=600, stale-while-revalidate=604800');
 	});
 
 	it('should keep the browser copy fresh', async () => {
@@ -74,7 +72,7 @@ describe('ssrCacheControl', () => {
 
 		const response = await appUnderTest().request('/literary-work/csr');
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+		expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 	});
 
 	it('should not cache outside production even when the body is real SSR', async () => {
@@ -82,7 +80,7 @@ describe('ssrCacheControl', () => {
 
 		const response = await appUnderTest().request('/literary-work/la-obra');
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+		expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 	});
 
 	it('should not cache non-200 responses', async () => {
@@ -90,7 +88,7 @@ describe('ssrCacheControl', () => {
 
 		const response = await appUnderTest().request('/literary-work/missing');
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toBeNull();
+		expect(response.headers.get('CDN-Cache-Control')).toBeNull();
 	});
 
 	it('should preserve the downstream response body', async () => {
@@ -106,7 +104,7 @@ describe('ssrCacheControl', () => {
 
 		const response = await appUnderTest().request('/literary-work/streamed');
 
-		expect(response.headers.get('Vercel-CDN-Cache-Control')).toContain('s-maxage=');
+		expect(response.headers.get('CDN-Cache-Control')).toContain('max-age=');
 		expect(await response.text()).toBe('<html ng-server-context="ssr"><body>obra en stream</body></html>');
 	});
 
@@ -129,10 +127,10 @@ describe('ssrCacheControl', () => {
 		expect(serverRoutes.find(({ path }) => path === route)?.renderMode).toBe(RenderMode.Server);
 	});
 
-	// El montaje vive en `server.ts` y ningún test lo alcanza: los de arriba arman su propio Hono.
+	// El montaje vive en `create-http-app.ts` y ningún test lo alcanza: los de arriba arman su propio Hono.
 	// Se afirma leyendo la fuente, como hace el guardrail de directivas SEO.
 	function ssrCacheMountSource(): string {
-		const source = readFileSync(join(process.cwd(), 'src/server.ts'), 'utf-8');
+		const source = readFileSync(join(process.cwd(), 'src/create-http-app.ts'), 'utf-8');
 		// Se descartan los comentarios y se busca sobre el resto: mirar el archivo entero daría verde con
 		// el montaje comentado —que es justo la forma en que la caché se apagaría sin que nada lo note—,
 		// y mirar una única línea rompe en cuanto la registración crece y el formateo la parte en varias.
@@ -142,9 +140,10 @@ describe('ssrCacheControl', () => {
 			.join('\n');
 
 		const anchor = code.lastIndexOf('ssrCacheControl');
-		expect(anchor, '`server.ts` no monta `ssrCacheControl`: la caché de las páginas SSR está apagada').toBeGreaterThan(
-			-1,
-		);
+		expect(
+			anchor,
+			'`create-http-app.ts` no monta `ssrCacheControl`: la caché de las páginas SSR está apagada',
+		).toBeGreaterThan(-1);
 
 		return code.slice(code.lastIndexOf('app.on(', anchor), anchor);
 	}
@@ -154,7 +153,7 @@ describe('ssrCacheControl', () => {
 	});
 
 	// La dirección recíproca: un `Server` que no entre a la tabla se renderiza en cada visita sin caché
-	// de borde, y ni la tabla ni `server.ts` lo notan. Con las dos direcciones —toda entrada montada y
+	// de borde, y ni la tabla ni `create-http-app.ts` lo notan. Con las dos direcciones —toda entrada montada y
 	// toda ruta `Server` en la tabla— la sincronización entre los dos archivos queda cerrada.
 	it('should list every RenderMode.Server route in the cache table', () => {
 		const listed = new Set(CACHED_SSR_ROUTES.map(({ route }) => route));

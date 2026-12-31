@@ -14,7 +14,7 @@ const VALID_BREADCRUMB = {
 	'@type': 'BreadcrumbList',
 	itemListElement: [
 		{ '@type': 'ListItem', position: 1, name: 'Inicio', item: { '@id': 'https://x/' } },
-		{ '@type': 'ListItem', position: 2, name: 'El Aleph', item: { '@id': 'https://x/story/el-aleph' } },
+		{ '@type': 'ListItem', position: 2, name: 'El Aleph', item: { '@id': 'https://x/literary-work/el-aleph' } },
 	],
 };
 
@@ -35,7 +35,9 @@ describe('validateJsonLd', () => {
 			url: 'https://x/collection/verano-2022',
 			mainEntity: {
 				'@type': 'ItemList',
-				itemListElement: [{ '@type': 'ListItem', position: 1, name: 'El Aleph', url: 'https://x/story/el-aleph' }],
+				itemListElement: [
+					{ '@type': 'ListItem', position: 1, name: 'El Aleph', url: 'https://x/literary-work/el-aleph' },
+				],
 			},
 		};
 		expect(await validateJsonLd(collection)).toEqual([]);

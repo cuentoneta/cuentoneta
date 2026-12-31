@@ -1,0 +1,18 @@
+# Convierte el mínimo de `engines.node` en una barrera de instalación y no solo en documentación.
+# El hook de edición corre con `node` puro y depende del type-stripping del runtime: sin esto, una
+# máquina por debajo del piso instala igual y el guardarraíl degrada en abierto, sin aviso.
+engineStrict: true
+
+# Va en `false` la dependencia que ya trae su binario precompilado por plataforma y usa el script solo
+# para compilar desde fuente cuando falta. Va en `true` la que necesita el script para funcionar:
+# el `postinstall` de esbuild y el de workerd verifican e instalan el binario de la plataforma.
+allowBuilds:
+  esbuild: true
+  workerd: true
+  '@parcel/watcher': false
+  lmdb: false
+  msgpackr-extract: false
+
+overrides:
+  'postcss@8': '>=8.5.10 <9'
+  'fflate@0': '>=0.7.5 <1'

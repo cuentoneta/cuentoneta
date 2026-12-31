@@ -1,5 +1,5 @@
 // Sanity
-import { client } from '../../_helpers/sanity-connector';
+import { readClient } from '../../_helpers/sanity-connector';
 import { allContributorsQuery } from '@queries/contributor.query';
 
 // Interfaces
@@ -10,7 +10,7 @@ import { CONTRIBUTOR_AREA_LABELS } from '@models/contributor.model';
  * Obtiene todos los colaboradores ordenados alfabéticamente por nombre
  */
 export async function fetchAllContributors(): Promise<Contributor[]> {
-	const result = await client.fetch(allContributorsQuery);
+	const result = await readClient.fetch(allContributorsQuery);
 
 	if (!result) {
 		throw new Error('Could not fetch the list of contributors.');

@@ -63,7 +63,7 @@ describe('slugToTitlePattern', () => {
 
 describe('toPath', () => {
 	it('extrae el pathname de una URL absoluta', () => {
-		expect(toPath('https://www.cuentoneta.ar/story/el-fin')).toBe('/story/el-fin');
+		expect(toPath('https://www.cuentoneta.ar/literary-work/el-fin')).toBe('/literary-work/el-fin');
 	});
 
 	it('devuelve null ante una URL inválida', () => {
@@ -73,8 +73,8 @@ describe('toPath', () => {
 
 describe('parseSitemap', () => {
 	it('extrae los paths de los <loc> (absolutos → pathname)', () => {
-		const xml = `<?xml version="1.0"?><urlset><url><loc>https://x.ar/story/a</loc></url><url><loc>https://x.ar/author/b</loc></url></urlset>`;
-		expect(parseSitemap(xml)).toEqual(['/story/a', '/author/b']);
+		const xml = `<?xml version="1.0"?><urlset><url><loc>https://x.ar/literary-work/a</loc></url><url><loc>https://x.ar/author/b</loc></url></urlset>`;
+		expect(parseSitemap(xml)).toEqual(['/literary-work/a', '/author/b']);
 	});
 
 	it('devuelve [] para un sitemap sin urls', () => {
@@ -146,7 +146,7 @@ describe('expectationsFor', () => {
 
 describe('slugOf', () => {
 	it('toma el último segmento del path', () => {
-		expect(slugOf('/story/el-aleph')).toBe('el-aleph');
+		expect(slugOf('/literary-work/el-aleph')).toBe('el-aleph');
 	});
 });
 
@@ -159,7 +159,7 @@ describe('collectSitemapViolations', () => {
 	// Fechas dispersas: una por entrada, ninguna concentrada.
 	const spread = (count: number) =>
 		Array.from({ length: count }, (_, index) =>
-			urlEntry(`/story/obra-${index}`, `2025-01-${`${index + 1}`.padStart(2, '0')}`),
+			urlEntry(`/literary-work/obra-${index}`, `2025-01-${`${index + 1}`.padStart(2, '0')}`),
 		);
 
 	it('no reporta nada para un sitemap con fechas dispersas y en secuencia', () => {
@@ -174,7 +174,7 @@ describe('collectSitemapViolations', () => {
 	// La proporción del caso es la que servía producción cuando el `lastmod` derivaba de la fecha de
 	// escritura: el chequeo no sirve de nada si no marca ese estado.
 	it('reporta una fecha concentrada en casi la mitad del corpus', () => {
-		const clustered = Array.from({ length: 48 }, (_, index) => urlEntry(`/story/lote-${index}`, '2026-06-29'));
+		const clustered = Array.from({ length: 48 }, (_, index) => urlEntry(`/literary-work/lote-${index}`, '2026-06-29'));
 
 		const report = collectSitemapViolations(sitemapOf([...clustered, ...spread(52)]));
 
@@ -184,7 +184,7 @@ describe('collectSitemapViolations', () => {
 	});
 
 	it('reporta la fecha emitida antes de la ubicación', () => {
-		const inverted = '<url><lastmod>2025-01-01</lastmod><loc>https://www.cuentoneta.ar/story/a</loc></url>';
+		const inverted = '<url><lastmod>2025-01-01</lastmod><loc>https://www.cuentoneta.ar/literary-work/a</loc></url>';
 
 		const report = collectSitemapViolations(sitemapOf([inverted, ...spread(9)]));
 
@@ -194,7 +194,7 @@ describe('collectSitemapViolations', () => {
 
 	it('reporta los elementos que los buscadores ignoran', () => {
 		const withIgnored =
-			'<url><loc>https://www.cuentoneta.ar/story/a</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>';
+			'<url><loc>https://www.cuentoneta.ar/literary-work/a</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>';
 
 		const report = collectSitemapViolations(sitemapOf([withIgnored, ...spread(9)]));
 

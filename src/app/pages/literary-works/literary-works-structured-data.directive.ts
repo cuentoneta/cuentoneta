@@ -15,19 +15,20 @@ export class LiteraryWorksStructuredData extends AbstractStructuredData {
 	private readonly breadcrumbSchemaId = 'breadcrumb-literary-work-catalog';
 
 	protected applyStructuredData(): void {
-		const literaryWorks = this.host.literaryWorks();
-		// Un `ItemList` vacío afirma que el sitio no tiene obras; no emitir nada no afirma nada.
-		if (literaryWorks.length === 0) {
-			return;
-		}
+		const entries = this.host.entries();
 		untracked(() => {
-			this.schemaOrg.setPageScopedJsonLd(
-				this.pageSchemaId,
-				buildLiteraryWorkCatalogSchema(literaryWorks, environment.website),
-			);
+			// Siempre: "Inicio → Obras" es verdad haya o no elementos en el catálogo.
 			this.schemaOrg.setPageScopedJsonLd(
 				this.breadcrumbSchemaId,
 				buildLiteraryWorkCatalogBreadcrumb(environment.website),
+			);
+			// Un `ItemList` vacío afirma que el sitio no tiene obras; no emitir nada no afirma nada.
+			if (entries.length === 0) {
+				return;
+			}
+			this.schemaOrg.setPageScopedJsonLd(
+				this.pageSchemaId,
+				buildLiteraryWorkCatalogSchema(entries, environment.website),
 			);
 		});
 	}

@@ -13,6 +13,180 @@ La lista de características futuras a implementar puede hallarse en la sección
 
 Los hitos futuros de desarrollo, en los cuales se detallan las funcionalidades a desarrollar y los cambios a implementar, pueden encontrarse en las secciones [milestones](https://github.com/cuentoneta/cuentoneta/milestones) y [projects](https://github.com/cuentoneta/cuentoneta/projects) del repositorio de Github del proyecto.
 
+## Versión 2.12.1 (2026-12-24)
+
+La versión 2.12.1 corrige lo que el cutover a Cloudflare Workers de la 2.12.0 dejó desalineado entre el repositorio y lo que se arregló a mano en producción, y ajusta las redirecciones de las URLs viejas de obras.
+
+El primer cambio es el **cutover a Cloudflare**. El dataset `production` de Sanity es privado, al contrario de lo que suponía la 2.12.0, así que el Worker de producción necesita un token: `deploy.yml` sube en cada deploy de producción un token de solo lectura (`SANITY_READ_TOKEN`) y antes de buildear verifica que con él se lean autores, porque Sanity responde con cero documentos, y no con un error, ante un token ausente o inválido. Staging y los previews siguen sin token. `docs/CLOUDFLARE.md` incorpora las dos reglas de zona que hacen falta porque la caché de Workers no distingue host ni esquema —Always Use HTTPS y la redirección del dominio pelado a `www`—, completa el rollback, que antes de recrear los registros DNS exige quitar los custom domains del Worker, y endurece el checklist de verificación (#2744).
+
+El segundo son las **redirecciones de `/story/`**, que pasan a trasladar siempre el slug tal cual a `/literary-work/`. Se quita la tabla de slugs renombrados: su entrada para la obra de Salinger terminaba en 404 después del cambio de slug, y las otras dos ya no tenían tráfico de búsqueda, así que salen también del sitemap temporal (#2751).
+
+### Cambios completos
+
+Ver el changelog completo en [2.12.1](https://github.com/cuentoneta/cuentoneta/releases/tag/2.12.1)
+
+### Cambios
+
+#### Hosting
+
+- [#2744] - Sube un token de lectura de Sanity al Worker de producción y verifica que lea el dataset antes del deploy; documenta las reglas de zona, el rollback y el checklist del cutover en `docs/CLOUDFLARE.md` (#2745).
+
+#### Rutas heredadas
+
+- [#2751] - Quita la tabla de slugs renombrados de las redirecciones de `/story/` y retira del sitemap temporal las rutas que quedan sin destino (#2752).
+
+#### Dependencias
+
+- [#2733] - Actualiza `@analogjs/vitest-angular` a 3.0.0.
+- [#2734] - Actualiza `actions/setup-node` a 7.2.0.
+
+## Versión 2.12.0 (2026-12-13)
+
+La versión 2.12.0 muda el sitio de Vercel a Cloudflare Workers. La app —el SSR de Angular y la API de Hono— sigue siendo una sola, ahora con dos puntos de entrada: Node para desarrollo, build y e2e, y Workers para staging, producción y un preview por cada PR. El despliegue deja la integración Git de Vercel y pasa a GitHub Actions con `wrangler`, y el código deja de depender de la plataforma (#316).
+
+Donde existe una opción agnóstica, se usa esa: `APP_ENV` reemplaza las variables `VERCEL_*`, la caché de borde se pide con el header estándar `CDN-Cache-Control` (RFC 9213), la API se despacha en proceso —un Worker no puede pedirse algo a su propio dominio— y la redirección a `https://www` la hace la app. Lo nativo de Cloudflare que es obligatorio —`wrangler.jsonc`, la configuración `cloudflare` del build, el alias de `xhr2` y los previews— queda inventariado con su porqué en `docs/CLOUDFLARE.md`, junto con el orden de cutover. El Worker no lleva token de Sanity, porque los datasets que lee son públicos, y el endpoint de imágenes OG responde 500 en Workers; hoy ninguna página lo usa.
+
+### Cambios completos
+
+Ver el changelog completo en [2.12.0](https://github.com/cuentoneta/cuentoneta/releases/tag/2.12.0)
+
+### Cambios
+
+#### Hosting
+
+- [#316] - Migra el despliegue de Vercel a Cloudflare Workers: pipeline HTTP compartido entre los entries de Node y de Workers, `deploy.yml` (`develop` → staging, `master` → producción), `preview.yml` (un preview por PR) y retiro de `vercel.json`, `api/index.mjs` y toda mención a Vercel (#2737).
+
+## Versión 2.11.6 (2026-11-26)
+
+La versión 2.11.6 redefine el vocabulario de dominio del proyecto a partir de un ejercicio de diseño del catálogo y, sobre él, recorta el catálogo de obras a lo que su página usa: la respuesta del API y el estado que el servidor transfiere al navegador bajan en torno a un 80 %, y el HTML de `/literary-work` cerca de un 68 % en brotli.
+
+El primero es el **vocabulario de dominio**. Los contextos acotados pasan a ser cinco —Acervo, Catálogo, Selecciones, Lectura y Administración—, con un mapeo explícito de contexto a módulo y un glosario que define cada término sin darle dos significados a la misma palabra: el catálogo es el instrumento para localizar y acceder a lo publicado, cada entidad tiene en él una entrada, y el avance es la vista de las selecciones. Los homónimos fuera del dominio se renombran: la lista de tareas de `pnpm ops`, la documentación de Storybook y las referencias completas de `CLAUDE.md` (#2533).
+
+El segundo es el **catálogo de obras**. `GET /api/literary-work` sirve el catálogo como `{ entries, total }`, con una entrada de obra que transporta solo lo que justifican sus criterios —slug, título, autores, tiempo de lectura y etiquetas—, ordenado por slug en Sanity y sin reordenar en el cliente; cualquier query param responde 400. Los avances de la página de autor y de las sugerencias de lectura pasan a `GET /api/literary-work/teasers?author=`, y el Studio reserva `teasers` como slug. Cada endpoint registra con su propia consecuencia la obra mal formada que descarta (#2503).
+
+### Cambios completos
+
+Ver el changelog completo en [2.11.6](https://github.com/cuentoneta/cuentoneta/releases/tag/2.11.6)
+
+### Cambios
+
+#### Vocabulario de dominio
+
+- [#2533] - Redefine los contextos acotados y el lenguaje ubicuo en `DOMAIN_MODEL.md`, y renombra los homónimos de "catálogo" fuera del dominio.
+
+#### Catálogo de obras
+
+- [#2503] - Sirve los avances por autor en `GET /api/literary-work/teasers` (#2720), agrega la entrada de obra del catálogo y su lectura desde Sanity (#2721), y sirve el catálogo en `GET /api/literary-work` como `{ entries, total }`, consumido por `/literary-work` (#2722).
+
+#### Dependencias
+
+- [#2709] - Actualiza el grupo minor-and-patch (11 paquetes).
+- [#2708] - Actualiza el grupo minor-and-patch del Studio (4 paquetes).
+
+## Versión 2.11.5 (2026-11-20)
+
+La versión 2.11.5 corrige defectos visuales de la lectura, vuelve a servir el catálogo de obras renderizado en el servidor, cierra dos huecos de seguridad y saca Nx del proyecto, que pasa a correr cada herramienta directo, sobre Angular 22.3 y pnpm 12.
+
+El primero es la **lectura**. Los enlaces del texto Markdown pasan a subrayarse (#2632), las portadas de obras y colecciones cubren su caja sin dejar una franja gris cuando la imagen es más apaisada (#2633) y los títulos de sección de las obras vuelven a verse en negrita (#2634). En la página de colección, cada obra muestra su propia etiqueta en lugar de la de la colección (#2653), y las etiquetas en sus variantes suaves dejan de pasar a minúscula los nombres propios (#2640). Los títulos de las tarjetas de colección bajan a `h3`, un nivel por debajo del encabezado de su sección, en la home y en `/collection` (#2698).
+
+El segundo es el **catálogo de obras**. Su listado superaba el límite de 1 MiB que `HttpClient` acepta en el render del servidor, y la página respondía 503: el extracto de cada obra queda acotado a 200 caracteres visibles, recortado sobre el HTML ya saneado (#2658, #2656). Los catálogos publican su `BreadcrumbList` aunque el listado esté vacío (#2393), y el panel de descripción de la colección se compara contra la descripción con enlaces en los e2e (#2657).
+
+El tercero es la **seguridad**. El tooltip sanitiza su contenido antes de inyectarlo como HTML, para que pueda conectarse a texto no confiable (#2035). pnpm pasa a la versión 12, que dejó de leer la configuración en `.npmrc`: los settings se migran a `pnpm-workspace.yaml`, se podan los overrides que ya no cambiaban ninguna resolución y queda activa la regla que no instala versiones publicadas hace menos de 24 horas (#2597).
+
+El cuarto es el **tooling**. El proyecto deja de usar Nx: el build, el dev server y el SSR corren con Angular CLI, y Vitest, Stylelint, Playwright, Storybook, ESLint y los scripts del Studio, cada uno directo; CI deja de invocar Nx y de cachear un directorio que no guardaba nada (#2673). Angular sube a 22.3, salen `webpack` y `@angular-devkit/build-angular`, y se activan `strictUnknownElements` y `strictNgTemplateTypes` (#2672). El sync de datasets fortalece las referencias que el import deja débiles con un ritmo que el API acepta (#2638), los modelos de configuración de UI salen del kernel compartido (#2522), y se retiran comentarios que citaban issues cerrados (#2445).
+
+### Cambios completos
+
+Ver el changelog completo en [2.11.5](https://github.com/cuentoneta/cuentoneta/releases/tag/2.11.5)
+
+### Cambios
+
+#### Lectura
+
+- [#2632] - Subraya los enlaces del texto Markdown.
+- [#2633] - Cubre el alto de las portadas de obras y colecciones sin dejar fondo gris.
+- [#2634] - Pone en negrita los títulos de sección de la obra.
+- [#2653] - Muestra en cada obra de la página de colección su propia etiqueta.
+- [#2640] - Deja de pasar a minúscula los nombres propios en las variantes suaves de la etiqueta.
+- [#2698] - Baja a `h3` el título de la tarjeta de colección y le da encabezado al listado de `/collection`.
+
+#### Catálogo de obras
+
+- [#2658] - Acota el extracto del teaser de obra a 200 caracteres visibles; resuelve el 503 del catálogo (#2656).
+- [#2393] - Publica el `BreadcrumbList` de los catálogos aunque el listado esté vacío.
+- [#2657] - Compara el panel de descripción de la colección contra la descripción con enlaces.
+
+#### Seguridad
+
+- [#2035] - Sanitiza el sink `innerHTML` de la directiva de tooltip.
+- [#2597] - Actualiza pnpm a 12.21.0, migra la configuración a `pnpm-workspace.yaml` y poda los overrides sin efecto.
+- [#2704] - Genera el environment en el build de Storybook y en CI sin depender del `postinstall`, que pnpm 12 saltea cuando el install no tiene nada que hacer.
+- [#2705] - Genera el environment antes del build de la app, con la postura indexable en el job `e2e`.
+
+#### Tooling
+
+- [#2673] - Saca Nx del proyecto: build y dev server con Angular CLI (#2674), Vitest, Stylelint y Playwright directos (#2675), Storybook sin executor (#2676), ESLint sin presets de Nx (#2677), scripts del Studio sin Nx (#2678), CI sin Nx (#2679), dependencias y configuración (#2680) y documentación (#2681).
+- [#2672] - Actualiza Angular a 22.3, retira `webpack` y `@angular-devkit/build-angular`, y activa los flags estrictos de plantillas.
+- [#2638] - Fortalece con throttle las referencias débiles del sync de datasets.
+- [#2522] - Saca del kernel los modelos de configuración de UI.
+- [#2445] - Retira los comentarios que citaban issues cerrados.
+
+#### Dependencias
+
+- [#2631] - Actualiza el grupo minor-and-patch (51 paquetes).
+- [#2643] - Actualiza el grupo minor-and-patch (35 paquetes).
+- [#2701] - Actualiza el grupo minor-and-patch (15 paquetes).
+- [#2630] - Actualiza el grupo minor-and-patch del Studio (10 paquetes).
+- [#2690] - Actualiza el grupo minor-and-patch del Studio (6 paquetes).
+- [#2642] - Actualiza el grupo minor-and-patch del Studio (4 paquetes).
+- [#2530] - Actualiza `@googleapis/searchconsole` a 11.0.1.
+- [#2531] - Actualiza `eslint-plugin-unicorn` a 77.0.0.
+- [#2641] - Actualiza `pnpm/action-setup` a 6.1.1.
+
+## Versión 2.11.4 (2026-10-17)
+
+La versión 2.11.4 es un patch de mantenimiento con un cambio de cara a los buscadores: actualiza Sanity Studio a la v6, completa el catálogo de nacionalidades, deja que el compilador garantice los imports type-only y da a los perfiles de autor y a las obras una descripción e imagen propias.
+
+El primero es **Sanity**. El Studio pasa a la v6 con su CLI 8 y retira los dos plugins sin mantenimiento que lo trababan: los años de nacimiento y fallecimiento de un autor dejan de ser un campo calculado y se derivan de la fecha completa en el API, y las obras vuelven al panel nativo (#2579). El catálogo de nacionalidades queda completo: cada bandera disponible en `public/flags` tiene su documento en Sanity (#2334).
+
+El segundo es el **indexado**. Los perfiles de autor y las obras sirven una descripción derivada de su contenido en lugar de la plantilla común, y una imagen propia, en JPG y con URL absoluta, como `og:image` y `twitter:image`. Las páginas sin imagen usan una por defecto que también es absoluta y rasterizada, en vez del logo SVG relativo que Google no usa como miniatura (#2606).
+
+El tercero es el **tooling**. `verbatimModuleSyntax` pasa a verificar los imports type-only en el compilador y no solo en el linter, y `consistent-type-imports` rige sobre todo el árbol TypeScript (#2324, #1679, #2325). Las directivas y los pipes pierden el sufijo de su tipo, con una regla de lint que lo mantiene (#2404). Los specs del corpus ya no sustituyen `@sanity/image-url` con `vi.mock`: el ACL recibe un resolver de imágenes inyectable (#2366). Los overrides de pnpm pasan a `pnpm-workspace.yaml`, que es donde pnpm 11 los lee, y se cubren los avisos de `pnpm audit` que tienen versión parchada (#2320). Queda fijada la política de Node 24 (#2321), y la prosa del catálogo de Storybook se realinea con los nombres de página vigentes (#2467).
+
+### Cambios completos
+
+Ver el changelog completo en [2.11.4](https://github.com/cuentoneta/cuentoneta/releases/tag/2.11.4)
+
+### Cambios
+
+#### Sanity
+
+- [#2579] - Actualiza Sanity Studio a la v6 y retira los plugins `computed-field` y `bulk-actions-table`; el API deriva el año de la fecha completa.
+- [#2334] - Completa el catálogo de nacionalidades con las banderas de `public/flags`.
+
+#### Indexado
+
+- [#2606] - Da a perfiles y obras una descripción derivada de su contenido y un `og:image` / `twitter:image` propio, absoluto y rasterizado.
+
+#### Tooling
+
+- [#2324] - Activa `verbatimModuleSyntax` en la app y el Studio, y suma `no-import-type-side-effects`.
+- [#1679] - Extiende `consistent-type-imports` a todo el árbol TypeScript y migra los archivos que quedaban fuera.
+- [#2325] - Cubre `cms/` y `scripts/` con `consistent-type-imports`.
+- [#2404] - Quita el sufijo de tipo a directivas y pipes, y agrega la regla `class-name-without-type-suffix`.
+- [#2366] - Inyecta un resolver de imágenes en el ACL y retira los `vi.mock` de los specs del corpus.
+- [#2320] - Mueve los overrides de pnpm a `pnpm-workspace.yaml` y cubre los avisos de `pnpm audit` con versión parchada.
+- [#2321] - Documenta y fija la política de Node 24 con piso en 24.18.
+
+#### Documentación
+
+- [#2467] - Realinea la prosa de cuatro stories del catálogo con las páginas vigentes.
+
+#### Dependencias
+
+- [#2576] - Actualiza el grupo minor-and-patch (25 paquetes).
+- [#2589] - Actualiza `actions/setup-node` a 7.1.0.
+
 ## Versión 2.11.3 (2026-10-13)
 
 La versión 2.11.3 es un patch de mantenimiento: actualiza el framework, aprovecha lo que trae Angular 22.2 para simplificar la carga de datos y endurecer las plantillas, y hace más rápido y confiable el flujo local de tests y de caché.

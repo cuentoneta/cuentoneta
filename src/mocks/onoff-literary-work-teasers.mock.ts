@@ -60,8 +60,8 @@ export const onoffLiteraryWorkTeasersWithMediaSourcesMock: LiteraryWorkTeaser[] 
 
 // Los teasers de navegación proyectan solo la vista base (LiteraryWorkBase): las vistas de navegación
 // no muestran el paratexto editorial, el cuerpo ni la sección de apertura. La variante sin autores deja
-// `authors` vacío (Array<never>); la variante con autores lo resume a AuthorTeaser — ver
-// LITERARY_WORK_DESIGN.md §2 y las interfaces en literary-work.model.ts.
+// `authors` vacío (Array<never>); la variante con autores lo resume a AuthorTeaser — ver las
+// interfaces en literary-work.model.ts.
 function toNavigationTeaser(literaryWork: LiteraryWork): LiteraryWorkNavigationTeaser {
 	return {
 		_id: literaryWork._id,

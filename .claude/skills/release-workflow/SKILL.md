@@ -150,7 +150,8 @@ Ramificación tras la respuesta:
       mismo por la anti-recursión del `GITHUB_TOKEN`; la señal de CI está en la corrida sobre
       `develop`). Revisarlo y mergearlo a `master`
       → dispara `release.yml` (tag <x> + GitHub Release + deploy de Sanity Studio).
-      El deploy de la app lo cubre Vercel por integración Git nativa.
+      El deploy de la app a Cloudflare Workers lo hace `deploy.yml` con el mismo push a `master`;
+      verificar que su corrida quede verde.
       Si el milestone no estaba completo, el Action hace skip con warning; re-disparar
       con workflow_dispatch + force si corresponde.
    3. Correr las migraciones de Sanity pendientes contra producción, en el momento que
@@ -175,7 +176,7 @@ Ramificación tras la respuesta:
 
 ## Restricciones (todas las fases)
 
-- Usar `pnpm <script>`; no construir variantes de `nx` a mano.
+- Usar `pnpm <script>` para ejecutar tareas.
 - Nunca prefijar comandos git con `cd` — el working dir ya está resuelto; regla completa en [`coding-agent-policies.md`](../../references/coding-agent-policies.md) Sección 8.
 - Nunca correr migraciones de Sanity automáticamente: mutan producción, son paso manual del usuario.
 - Nunca mergear `develop → master` desde el skill: ese es el gatillo del release y lo hace el usuario.

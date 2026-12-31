@@ -34,9 +34,10 @@ jobs:
             echo "PR del mismo repo: el guard no aplica (los maintainers pueden cambiar config)."
             exit 0
           fi
-          # Rutas sensibles: env/target de Sanity (SANITY_STUDIO_PROJECT_ID/DATASET viven acá) + toda
-          # la config de CI. Sumar nuevas rutas a medida que aparezcan más valores sensibles.
-          protected='^(scripts/set-environment\.ts|cms/set-environment\.ts|src/api/_helpers/environment\.ts|cms/sanity\.config\.ts|cms/sanity\.cli\.ts|\.github/)'
+          # Rutas sensibles: env/target de Sanity (SANITY_STUDIO_PROJECT_ID/DATASET viven acá), la config
+          # del Worker de Cloudflare (dominios y entornos de despliegue) + toda la config de CI. Sumar
+          # nuevas rutas a medida que aparezcan más valores sensibles.
+          protected='^(scripts/set-environment\.ts|cms/set-environment\.ts|src/api/_helpers/environment\.ts|cms/sanity\.config\.ts|cms/sanity\.cli\.ts|wrangler\.jsonc|\.github/)'
           changed=$(gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/files" --jq '.[].filename')
           offending=$(echo "$changed" | grep -E "$protected" || true)
           if [ -n "$offending" ]; then

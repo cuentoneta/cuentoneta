@@ -7,7 +7,7 @@ export const coleccionCompletaContentCampaignDocument: ContentCampaign = {
 	_type: 'contentCampaign',
 	title: 'Diez tapas, una sola obra',
 	slug: slugField('coleccion-completa-onoff'),
-	url: '../author/francois-onoff',
+	url: '/author/francois-onoff',
 	contents: {
 		xs: {
 			image: {

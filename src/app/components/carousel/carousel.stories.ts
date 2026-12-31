@@ -17,7 +17,7 @@ const meta: Meta<Carousel> = {
 	title: 'Componentes V3/Carousel',
 	parameters: {
 		// El carousel elige imagen y controles a partir del ancho de la ventana, no del contenedor: la
-		// única forma de catalogar sus dos formas es cambiar el viewport del canvas. El de 1600px es el
+		// única forma de documentar en Storybook sus dos formas es cambiar el viewport del canvas. El de 1600px es el
 		// que muestra el comportamiento por encima del ancho intrínseco de la imagen.
 		viewport: {
 			options: {
@@ -136,7 +136,7 @@ const extendedSlidesMock: ContentCampaign[] = [
 	{
 		title: 'Geometrías del desvelo',
 		slug: 'geometrias-del-desvelo',
-		url: '../collection/geometrias-del-desvelo',
+		url: '/collection/geometrias-del-desvelo',
 		contents: {
 			xs: {
 				imageUrl: 'assets/img/mocks/banners/banner-geometrias-del-desvelo-mobile.png',
@@ -153,7 +153,7 @@ const extendedSlidesMock: ContentCampaign[] = [
 	{
 		title: 'Onoff, la voz de las fronteras',
 		slug: 'onoff-autor-en-foco',
-		url: '../author/francois-onoff',
+		url: '/author/francois-onoff',
 		contents: {
 			xs: {
 				imageUrl: 'assets/img/mocks/banners/banner-onoff-autor-mobile.png',

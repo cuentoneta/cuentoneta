@@ -5,7 +5,7 @@
 		"types": ["node"],
 		"rootDir": "src"
 	},
-	"files": ["src/main.ts", "src/main.server.ts", "src/server.ts"],
+	"files": ["src/main.ts", "src/main.server.ts", "src/server.ts", "src/worker.ts"],
 	"include": ["src/**/*.d.ts"],
 	"exclude": ["src/**/*.test.ts", "src/**/*.spec.ts", "**/*.stories.ts", "**/*.stories.js"]
 }

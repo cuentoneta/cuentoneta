@@ -12,6 +12,9 @@ import type { MediaTeaser } from '@models/media.model';
 import { onoffSpotifyPodcastEpisodesMock, onoffYouTubeVideosMock, toMediaTeaser } from '@mocks/onoff-media.mock';
 import type { LiteraryWorkTeaser } from '@models/literary-work.model';
 import type { NavigationParams } from '@app-utils/navigation-params';
+import { createLiteraryWorkExcerpt } from '@models/literary-work-excerpt.model';
+import { createMarkdown } from '@models/markdown.model';
+import { markdownToExcerptHtml } from '@utils/markdown-pipeline.utils';
 
 const [teaser] = onoffLiteraryWorkTeasersMock;
 const [teaserAuthor] = teaser.authors;
@@ -147,6 +150,19 @@ describe('LiteraryWorkTeaserCard', () => {
 			expect(screen.getByTestId('cover-placeholder')).toBeInTheDocument();
 		});
 
+		// happy-dom no mide layout: se afirma la clase de la ranura, no la posición de la columna de texto.
+		it('should place the cover in a fixed-width slot so the text column starts at the same place in every card', async () => {
+			await render(LiteraryWorkTeaserCard, {
+				inputs: {
+					literaryWork: { ...teaser, coverImage: 'https://example.com/cover.jpg' },
+					navigationParams,
+				},
+			});
+			const slot = screen.getByTestId('cover-slot');
+			expect(slot).toHaveClass('w-33', 'shrink-0');
+			expect(slot).toContainElement(screen.getByTestId('cover-image'));
+		});
+
 		it('should keep the cover decorative, leaving a single accessible literary work link when the author is hidden', async () => {
 			await render(LiteraryWorkTeaserCard, {
 				inputs: {
@@ -207,6 +223,23 @@ describe('LiteraryWorkTeaserCard', () => {
 				inputs: { literaryWork: literaryWorkWithExcerpt, showExcerpt: true, excerptLines: 99 },
 			});
 			expect(screen.getByTestId('description')).toHaveClass('line-clamp-10');
+		});
+
+		// El extracto se pinta dentro del enlace estirado de la obra: un enlace propio anidaría anclas.
+		it('should not render a link inside the description when the work opening carries one', async () => {
+			const linkText = 'un enlace en el arranque';
+			const excerpt = createLiteraryWorkExcerpt({
+				bodyHtml: markdownToExcerptHtml(createMarkdown(`Empieza con [${linkText}](https://x.test) y sigue.`)),
+			});
+
+			await render(LiteraryWorkTeaserCard, {
+				inputs: { literaryWork: { ...literaryWorkWithExcerpt, excerpt }, showExcerpt: true },
+			});
+
+			const description = screen.getByTestId('description');
+			expect(within(description).queryByRole('link')).not.toBeInTheDocument();
+			// Control positivo: el texto del enlace sobrevive, así que la ausencia no es un extracto vacío.
+			expect(description).toHaveTextContent(linkText);
 		});
 
 		// La vista de navegación no transporta extracto, así que pedirlo no puede producir un hueco ni

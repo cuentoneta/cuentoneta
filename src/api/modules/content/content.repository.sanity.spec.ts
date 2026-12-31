@@ -7,6 +7,7 @@ import {
 	overflowingRawHighlightedAuthors,
 	untaggedRawHighlightedAuthor,
 } from '@mocks/onoff-raw-landing-page.mock';
+import type { ImageUrlResolver } from '../../_utils/functions';
 import { mapAuthorTeaser } from '../../_utils/functions';
 import { landingPageContentQuery, rotatingContentQuery } from '../../_queries/content.query';
 import { literaryWorkTeasers } from '../../_queries/literary-work.query';
@@ -157,7 +158,7 @@ describe('SanityContentRepository.fetchLandingPageContent', () => {
 	});
 
 	// La proyección devuelve la lista vacía tanto para la obra sin autores como para la que los perdió,
-	// y la tarjeta de la home muestra al primero sin preguntar: sin este rechazo, una obra mal curada
+	// y la tarjeta de la home muestra al primero sin preguntar: sin este rechazo, una obra mal formada
 	// tumba el render de la página entera en vez de fallar donde se puede corregir.
 	it('rejects a highlighted work with no authors', async () => {
 		const [work, ...rest] = onoffRawLandingPageMock.latestLiteraryWorks;
@@ -180,6 +181,35 @@ describe('SanityContentRepository.fetchLandingPageContent', () => {
 
 		expect(error?.message).toContain(LANDING_SLUG);
 		expect((error?.cause as Error).message).toContain(work.slug);
+	});
+});
+
+type LandingPageContent = NonNullable<Awaited<ReturnType<SanityContentRepository['fetchLandingPageContent']>>>;
+
+function imageUrlsOf(content: LandingPageContent): string[] {
+	return [
+		...content.campaigns.flatMap(({ contents }) => [contents.xs.imageUrl, contents.md.imageUrl]),
+		...content.collections.flatMap(({ imagery }) =>
+			imagery.kind === 'representative' ? [imagery.image] : imagery.images,
+		),
+		...content.mostRead.map(({ coverImage }) => coverImage),
+		...content.latestReads.map(({ coverImage }) => coverImage),
+		...content.highlightedAuthors.map(({ author }) => author.imageUrl),
+	];
+}
+
+describe('SanityContentRepository image resolution', () => {
+	const INJECTED_URL = 'https://images.example.org/injected.png';
+
+	it('resolves campaigns, collections, navigation teasers and highlighted authors through the injected image resolver', async () => {
+		const resolveImageUrl = fn<ImageUrlResolver>().mockReturnValue(INJECTED_URL);
+		const { client } = stubSanityClient([[rotatingContentQuery, onoffRawRotatingContentMock]], onoffRawLandingPageMock);
+
+		const result = await new SanityContentRepository(client, resolveImageUrl).fetchLandingPageContent(LANDING_SLUG);
+
+		const imageUrls = result ? imageUrlsOf(result) : [];
+		expect(imageUrls.length).toBeGreaterThan(0);
+		expect(imageUrls.every((url) => url === INJECTED_URL)).toBe(true);
 	});
 });
 
@@ -304,8 +334,8 @@ describe('SanityContentRepository.fetchLatestLandingPageReferences', () => {
 });
 
 describe('SanityContentRepository.updateMostReadLiteraryWorks', () => {
-	// El content lake devuelve en orden de documento, así que el doble responde al revés del orden
-	// pedido: una implementación que escribiera lo que la query devolvió no podría pasar.
+	// La query no devuelve en el orden pedido, así que el doble responde al revés de ese orden: una
+	// implementación que escribiera lo que la query devolvió no podría pasar.
 	const storedOutOfOrder = [
 		{ _id: 'work-tercera', slug: 'tercera' },
 		{ _id: 'work-primera', slug: 'primera' },

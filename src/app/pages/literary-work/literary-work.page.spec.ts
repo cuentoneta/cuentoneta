@@ -10,7 +10,14 @@ import { By } from '@angular/platform-browser';
 import { of, Subject, throwError, type Observable } from 'rxjs';
 
 // Models
-import { createLiteraryWork, type LiteraryWork, type LiteraryWorkTeaser } from '@models/literary-work.model';
+import {
+	createLiteraryWork,
+	type LiteraryWork,
+	type LiteraryWorkCatalogEntry,
+	type LiteraryWorkTeaser,
+} from '@models/literary-work.model';
+import { type Catalog, createCatalog } from '@models/catalog.model';
+import { onoffLiteraryWorkCatalogEntriesMock } from '@mocks/onoff-literary-work-catalog-entries.mock';
 import { createLiteraryWorkSection } from '@models/literary-work-section.model';
 import { createMarkdown } from '@models/markdown.model';
 import { createReadingTime } from '@models/reading-time.model';
@@ -27,7 +34,7 @@ import {
 } from '@mocks/onoff-literary-works.mock';
 import { provideLiteraryWorkApiMock, StubLiteraryWorkApi } from '../../providers/literary-work.mock';
 import { onoffCollectionsMock } from '@mocks/onoff-collections.mock';
-import { provideCollectionApiMock, StubCollectionApi } from '../../providers/collection.mock';
+import { provideCollectionApiMock, InMemoryCollectionApi } from '../../providers/collection.mock';
 import { onoffLiteraryWorkTeasersMock } from '@mocks/onoff-literary-work-teasers.mock';
 import { provideRouter } from '@angular/router';
 import type { LiteraryWorkApi } from '../../providers/literary-work.provider';
@@ -47,6 +54,10 @@ class StubFailingLiteraryWorkApi implements LiteraryWorkApi {
 	public getTeasers(): Observable<LiteraryWorkTeaser[]> {
 		return throwError(() => new HttpErrorResponse({ status: this.status, statusText: 'error' }));
 	}
+
+	public getCatalog(): Observable<Catalog<LiteraryWorkCatalogEntry>> {
+		return throwError(() => new HttpErrorResponse({ status: this.status, statusText: 'error' }));
+	}
 }
 
 // Sustituye el timing del entorno, no el dato: el test decide cuándo llega la obra, que es lo único que
@@ -62,6 +73,10 @@ class ControllableLiteraryWorkApi implements LiteraryWorkApi {
 	// para que el estado intermedio que estos casos observan sea el de la obra y no el del bloque.
 	public getTeasers(): Observable<LiteraryWorkTeaser[]> {
 		return of([...onoffLiteraryWorkTeasersMock]);
+	}
+
+	public getCatalog(): Observable<Catalog<LiteraryWorkCatalogEntry>> {
+		return of(createCatalog(onoffLiteraryWorkCatalogEntriesMock, onoffLiteraryWorkCatalogEntriesMock.length));
 	}
 
 	public emit(literaryWork: LiteraryWork): void {
@@ -135,7 +150,7 @@ const literaryWorkWithMaliciousBody = (base: LiteraryWork): LiteraryWork => {
 };
 
 // Estos tests cubren el layout de la página, sus estados y el cableado del contexto de navegación.
-// La cobertura de extremo a extremo y el catálogo de variantes viven en sus propios issues.
+// La cobertura de extremo a extremo y las variantes en Storybook viven en sus propios issues.
 describe('LiteraryWorkPage', () => {
 	const setup = async (
 		literaryWork: LiteraryWork,
@@ -148,8 +163,10 @@ describe('LiteraryWorkPage', () => {
 	) => {
 		return await render(LiteraryWorkPage, {
 			providers: [
-				provideLiteraryWorkApiMock(options.api ?? new StubLiteraryWorkApi(literaryWork, onoffLiteraryWorkTeasersMock)),
-				provideCollectionApiMock(new StubCollectionApi(onoffCollectionsMock)),
+				provideLiteraryWorkApiMock(
+					options.api ?? new StubLiteraryWorkApi({ literaryWork, teasers: onoffLiteraryWorkTeasersMock }),
+				),
+				provideCollectionApiMock(new InMemoryCollectionApi(onoffCollectionsMock)),
 				provideRouter([]),
 				...(options.responseInit ? [{ provide: RESPONSE_INIT, useValue: options.responseInit }] : []),
 			],
@@ -247,6 +264,20 @@ describe('LiteraryWorkPage', () => {
 
 			const heading = await screen.findByRole('heading', { level: 2, name: sectionTitle.value });
 			expect(heading.getAttribute('id')).toBe(sectionTitle.toAnchor());
+		},
+	);
+
+	// Se afirma la clase y no el peso computado: happy-dom no carga las hojas de estilo.
+	it.each(onoffLiteraryWorksWithSectionTitles)(
+		'pinta en negrita los títulos de sección de "$slug"',
+		async (literaryWork) => {
+			await setup(literaryWork);
+
+			for (const section of literaryWork.content) {
+				if (section.title === undefined) continue;
+				const heading = await screen.findByRole('heading', { level: 2, name: section.title.value });
+				expect(heading).toHaveClass('font-inter', 'text-2xl', 'font-bold');
+			}
 		},
 	);
 

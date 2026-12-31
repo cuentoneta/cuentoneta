@@ -148,11 +148,13 @@ De ahí que volver a exportar un handle por identidad desde un agregador reabra 
 | Una obra con o sin etiquetas                        | `onoffRawLiteraryWorksWith(out)Tags`                                                                                                                                                              |
 | Un teaser de obra                                   | `onoffLiteraryWorkTeasersMock`; con extracto no vacío, `onoffLiteraryWorkTeasersWithExcerptMock`                                                                                                  |
 | Un teaser de obra con multimedia                    | `onoffLiteraryWorkTeasersWithMediaSourcesMock` enriquece **todo** el canon; `onoffLiteraryWorkTeasersWithOwnMediaSourcesMock` conserva solo las obras que declaran medios propios                 |
+| Una entrada del catálogo de obras                   | `onoffLiteraryWorkCatalogEntriesMock` (o `onoffRawLiteraryWorkCatalogEntriesMock` en el backend), en el orden por slug en que las entrega la query                                                |
 | Una colección, o su teaser                          | `onoffCollectionsMock` / `onoffCollectionTeasersMock`, y desestructurá la primera                                                                                                                 |
 | Una colección por rama de `imagery`                 | `onoffCollections(Teasers)With(Representative\|Sample)ImageryMock`                                                                                                                                |
 | Una colección con etiquetas                         | `onoffCollectionsWithTagsMock` / `onoffCollectionTeasersWithTagsMock`                                                                                                                             |
 | Una colección sin etiquetas                         | `onoffCollections(Teasers)WithoutTagsMock`                                                                                                                                                        |
 | Una colección con una sola etiqueta, o con varias   | `onoffCollections(Teasers)With(Single\|Multiple)TagsMock`                                                                                                                                         |
+| Una colección con obras de etiqueta distinta        | `onoffCollectionsWithDivergentLiteraryWorkTagsMock` — compara la primera etiqueta por título; no todas sus obras divergen, así que elegí la obra por predicado                                    |
 | Una colección de título largo                       | `onoffCollections(Teasers)WithLongTitlesMock`                                                                                                                                                     |
 | Una colección con un enlace propio en su prosa      | `onoffCollections(Teasers)WithLinkedDescriptionMock` — el teaser llega sin el ancla, que es lo que el selector permite afirmar                                                                    |
 | Una colección cuyo título no empieza en ASCII       | `onoffCollections(Teasers)WithNonAsciiInitialMock` — para el orden con colación española                                                                                                          |
@@ -176,7 +178,7 @@ documentos (a mano)  →  (groq-js, query real)  →  raw (generado)  →  (ACL 
 
 El spec `src/mocks/onoff-documents.mock.spec.ts` es el **gate de frescura**: vuelve a evaluar esas mismas queries y compara, por valor, contra las fixtures raw commiteadas. Corre dentro de `pnpm test` (gate `test`) — no es un gate de CI aparte. El detalle completo —comando, qué se genera y la guarda contra referencias colgadas— vive en [`src/mocks/onoff/README.md`](../../src/mocks/onoff/README.md).
 
-Las **imágenes** del corpus atraviesan las tres capas por una única tabla, `src/mocks/onoff-image-assets.mock.ts`: cada entrada asocia la referencia que declara el documento con la ruta del asset local que declara el dominio. Los specs de cruce contra el ACL (`onoff-*.acl-alignment.spec.ts`, uno por agregado) sustituyen el builder de imágenes de Sanity por un resolutor sobre esa tabla, y por eso comparan portadas, retrato, bandera, avatar y banners de campaña **sin excluir ningún campo**. Un cruce que necesitara volver a excluir una imagen sería la señal de que la tabla quedó incompleta, no de que la comparación pide una excepción.
+Las **imágenes** del corpus atraviesan las tres capas por una única tabla, `src/mocks/onoff-image-assets.mock.ts`: cada entrada asocia la referencia que declara el documento con la ruta del asset local que declara el dominio. Los specs de cruce contra el ACL (`onoff-*.acl-alignment.spec.ts`, uno por agregado) reciben un resolver de imágenes inyectado (`stubImageUrlResolver`, de `@testing/image-url-resolver.stub`) apoyado en esa tabla, y por eso comparan portadas, retrato, bandera, avatar y banners de campaña **sin excluir ningún campo**. Un cruce que necesitara volver a excluir una imagen sería la señal de que la tabla quedó incompleta, no de que la comparación pide una excepción.
 
 ---
 
@@ -256,6 +258,16 @@ await render(LiteraryWorkPage, {
 
 expect(await screen.findByText(literaryWorkMock.title)).toBeInTheDocument();
 ```
+
+### Estilos de una hoja global
+
+`happy-dom` no carga `src/styles.css`, así que un spec que quiera afirmar el estilo computado de un nodo (`toHaveStyle`) tiene que inyectar la hoja. Tres hechos condicionan cómo:
+
+- **Solo CSS plano.** `getComputedStyle` resuelve contra un `<style>` inyectado, pero con `@layer` o selectores anidados el computado queda vacío.
+- **La hoja se lee del disco.** Un `?raw` llega vacío en Vitest, y no hay motivo para esperar otra cosa de un `import` común: se lee con `fs`.
+- **Un selector de elemento global no matchea.** Angular Testing Library monta el componente dentro de un `div`, no bajo su selector, así que una regla anclada a `cuentoneta-xxx` nunca aplica. Una regla anclada a un atributo de un elemento de la propia plantilla sí.
+
+`installMarkdownLinksSheet()` (`src/testing/markdown-links-sheet.ts`) aplica los tres: inyecta la hoja que subraya los enlaces del HTML de Markdown. Lo que el entorno no puede observar es la capa: que la regla le gane al preflight lo decide el `layer()` con el que `styles.css` importa la hoja, y lo fija un spec aparte (`src/app/markdown-links.spec.ts`).
 
 ---
 
@@ -430,7 +442,7 @@ Reglas del patrón:
 
 ### Qué cubre y qué no
 
-Cubre **lógica Node pura del Studio**: resolvers de Desk Structure, utils que corren dentro del proceso del Studio (p. ej. `cms/utils/landing-page.ts`), y las migraciones de datos de `cms/migrations/` (ver [`sanity-migrations.md`](sanity-migrations.md)). No cubre la declaración de un document type: ver el checklist al pie. No hay nada de Angular, ni Angular Testing Library, ni `happy-dom` — el Studio no renderiza componentes Angular ni corre en un DOM simulado con esa configuración.
+Cubre **lógica Node pura del Studio**: resolvers de Desk Structure, utils que corren dentro del proceso del Studio (p. ej. `cms/utils/landing-page.ts`), las migraciones de datos de `cms/migrations/` (ver [`sanity-migrations.md`](sanity-migrations.md)) y los scripts de `cms/scripts/` que un workflow corre con `sanity exec` (ver [`scripts.md`](scripts.md)). No cubre la declaración de un document type: ver el checklist al pie. No hay nada de Angular, ni Angular Testing Library, ni `happy-dom` — el Studio no renderiza componentes Angular ni corre en un DOM simulado con esa configuración.
 
 ### Por qué es una config aparte
 
@@ -441,7 +453,7 @@ Cubre **lógica Node pura del Studio**: resolvers de Desk Structure, utils que c
 - Los specs de `cms/` **importan `describe`/`it`/`expect` de `vitest` explícitamente** (`cms/vitest.config.ts` no declara `globals`), a diferencia de los specs de la app.
 - **No usan `@test-utils`.** Esos wrappers viven en el árbol de `node_modules` de la app; arrastrarlos a `cms/` acoplaría dos proyectos pnpm por casos que se resuelven con diez líneas.
 - Los dobles se escriben **a mano**, siguiendo la misma taxonomía por comportamiento del resto del repo — `Stub*`/`Fake*`/`Spy*`, **nunca** `Mock*` (ver [Naming](../../CLAUDE.md#naming)). El ejemplo vigente es `SpyGroqClient` en `cms/utils/landing-page.spec.ts`: registra la query y los params con los que se lo invocó, sin depender de `vi.fn()`.
-- `cms/` **sí** está cubierto por ESLint (el target `eslint:lint` de `project.json` corre sobre `./src ./e2e ./cms ./scripts ./tools`) y por su propio type-check (`cms/tsconfig.typecheck.json`, dentro del gate `studio-build`). Lo que sigue sin tener es `@test-utils`: los specs de `cms/` se mantienen deliberadamente simples, sin abstracciones de test propias y con dobles chicos anotados a mano.
+- `cms/` **sí** está cubierto por ESLint (`pnpm lint` corre ESLint sobre `./src ./e2e ./cms ./scripts ./tools`) y por su propio type-check (`cms/tsconfig.typecheck.json`, dentro del gate `studio-build`). Lo que sigue sin tener es `@test-utils`: los specs de `cms/` se mantienen deliberadamente simples, sin abstracciones de test propias y con dobles chicos anotados a mano.
 
 ```typescript
 import { describe, expect, it } from 'vitest';
@@ -497,11 +509,11 @@ Por eso cada paquete que el kernel importe tiene que estar declarado como depend
 
 ## Storybook
 
-Todo componente nuevo en **`src/app/components/`** lleva su `*.stories.ts` (documentación viva + catálogo visual). Los componentes de página (`src/app/pages/`) están exentos, y también el que **delega toda su vista** en otro componente ya catalogado — las cuatro condiciones de esa excepción, y su verificación, viven en [`coding-agent-policies.md`](coding-agent-policies.md) (Sección 2), que es su fuente. El `*.spec.ts` no se exime en ninguno de los dos casos.
+Todo componente nuevo en **`src/app/components/`** lleva su `*.stories.ts` (documentación viva + referencia visual en Storybook). Los componentes de página (`src/app/pages/`) están exentos, y también el que **delega toda su vista** en otro componente ya documentado en Storybook — las cuatro condiciones de esa excepción, y su verificación, viven en [`coding-agent-policies.md`](coding-agent-policies.md) (Sección 2), que es su fuente. El `*.spec.ts` no se exime en ninguno de los dos casos.
 
-**La exención de las páginas es un permiso, no una prohibición.** Una página _puede_ catalogarse cuando lo que se quiere mirar es el **ensamblado**: cómo conviven sus bloques a lo largo del scroll, y cómo responde a los parámetros con que la ruta la invoca. Esas entradas van bajo la sección **`Páginas/`**, separadas del catálogo de componentes, y se montan con `applicationConfig` sobre los dobles de sus proveedores, resolviendo **por el mismo parámetro que resuelve la ruta** —el slug— en vez de devolver siempre el mismo dato: así los controles mueven la página de verdad y los estados de borde (una obra inexistente, un contexto ausente) quedan alcanzables desde el propio catálogo.
+**La exención de las páginas es un permiso, no una prohibición.** Una página _puede_ documentarse en Storybook cuando lo que se quiere mirar es el **ensamblado**: cómo conviven sus bloques a lo largo del scroll, y cómo responde a los parámetros con que la ruta la invoca. Esas entradas van bajo la sección **`Páginas/`**, separadas de las entradas de componentes, y se montan con `applicationConfig` sobre los dobles de sus proveedores, resolviendo **por el mismo parámetro que resuelve la ruta** —el slug— en vez de devolver siempre el mismo dato: así los controles mueven la página de verdad y los estados de borde (una obra inexistente, un contexto ausente) quedan alcanzables desde el propio Storybook.
 
-`LiteraryWorkPage` es la primera. Lo que la hizo valer el catálogo es que ninguna otra vista permite evaluar el bloque de sugerencias contra los dos contextos de navegación sin levantar la aplicación entera.
+`LiteraryWorkPage` es la primera. Lo que justificó su entrada en Storybook es que ninguna otra vista permite evaluar el bloque de sugerencias contra los dos contextos de navegación sin levantar la aplicación entera.
 
 ### Convenciones (según las stories existentes)
 
@@ -543,7 +555,7 @@ export const Soft: Story = {
 
 Para dependencias de DI usá los decoradores `moduleMetadata({ imports, providers })` (imports/iconos por story) o `applicationConfig({ providers })` (providers de entorno).
 
-**Dónde va cada provider: el discriminante es la universalidad, no la gravedad.** Al preview va lo que _cualquier_ componente del catálogo podría necesitar sin declararlo — hoy `LayoutService`, un token sin factory, y el router. A la story va lo que depende de **ese** componente, por grave que sea su ausencia: los iconos que usa y sus imports de composición, como las directivas que el drawer proyecta o el esqueleto que el carrusel alterna.
+**Dónde va cada provider: el discriminante es la universalidad, no la gravedad.** Al preview va lo que _cualquier_ componente de Storybook podría necesitar sin declararlo — hoy `LayoutService`, un token sin factory, y el router. A la story va lo que depende de **ese** componente, por grave que sea su ausencia: los iconos que usa y sus imports de composición, como las directivas que el drawer proyecta o el esqueleto que el carrusel alterna.
 
 Que sin el provider el canvas quede en la pantalla de error **no decide dónde va**: es el umbral que separa un provider necesario de uno cosmético. Los imports de composición lo cruzan —sin ellos el template de la story referencia un elemento que Angular no conoce— y aun así son de la story, porque un provider global que solo un componente necesita le miente al lector sobre qué depende de qué.
 
@@ -553,13 +565,13 @@ El router se provee con `withDisabledInitialNavigation()`: sin eso arranca contr
 
 Storybook **acumula** los decoradores `applicationConfig`: los providers que declare una story se suman a los del preview, no los reemplazan. Aun así, una story no repite lo que el preview ya da — dos fuentes para la misma dependencia se desincronizan.
 
-**El catálogo no tiene gate que lo verifique.** `storybook:build` compila sin ejecutar las stories, así que un provider faltante deja el canvas en la pantalla de error y CI pasa en verde. Un spec tampoco lo cubre: Angular Testing Library aporta `ActivatedRoute` por su cuenta, con lo que un caso que monte el componente pasa con y sin el provider en el preview. La única comprobación real es montar cada story en el navegador y mirar el canvas y la consola.
+**Storybook no tiene gate que lo verifique.** `storybook:build` compila sin ejecutar las stories, así que un provider faltante deja el canvas en la pantalla de error y CI pasa en verde. Un spec tampoco lo cubre: Angular Testing Library aporta `ActivatedRoute` por su cuenta, con lo que un caso que monte el componente pasa con y sin el provider en el preview. La única comprobación real es montar cada story en el navegador y mirar el canvas y la consola.
 
-Todo archivo de la app que el preview importe debe estar en el `include` de `.storybook/tsconfig.json`. Si tiene decoradores de Angular y queda fuera del programa, el compilador no lo procesa y el bundle del preview revienta con un `SyntaxError: Unexpected token 'export'` que **tumba el catálogo entero**, no una story.
+Todo archivo de la app que el preview importe debe estar en el `include` de `.storybook/tsconfig.json`. Si tiene decoradores de Angular y queda fuera del programa, el compilador no lo procesa y el bundle del preview revienta con un `SyntaxError: Unexpected token 'export'` que **tumba Storybook entero**, no una story.
 
-**Embeds de terceros: el catálogo monta un reproductor de utilería dibujado con CSS.** `src/testing/storybook-embed-placeholders.ts` aporta `embedPlaceholdersDecorator` —que apaga la carga de la IFrame API de YouTube y pinta el reproductor sobre el propio placeholder que el player dibuja— y `withEmbedPlaceholder(s)`, que reapunta la URL del episodio de Spotify a una página HTML servida desde `assets/`. Son dos mecanismos porque hay dos seams distintos: el episodio expone su URL como dato, el video no (su `videoId` no es una URL). Los dos se dibujan en CSS y no con una imagen para que acompañen el ancho: el del video en unidades relativas a su caja, y la página del episodio con media queries que responden al ancho de su iframe.
+**Embeds de terceros: Storybook monta un reproductor de utilería dibujado con CSS.** `src/testing/storybook-embed-placeholders.ts` aporta `embedPlaceholdersDecorator` —que apaga la carga de la IFrame API de YouTube y pinta el reproductor sobre el propio placeholder que el player dibuja— y `withEmbedPlaceholder(s)`, que reapunta la URL del episodio de Spotify a una página HTML servida desde `assets/`. Son dos mecanismos porque hay dos seams distintos: el episodio expone su URL como dato, el video no (su `videoId` no es una URL). Los dos se dibujan en CSS y no con una imagen para que acompañen el ancho: el del video en unidades relativas a su caja, y la página del episodio con media queries que responden al ancho de su iframe.
 
-El **corpus conserva** sus URLs e identificadores de plataforma: son la forma que producción tiene y hay specs que la afirman. Lo que se sustituye es lo que el catálogo monta. Va a la story y no al preview por el discriminante de arriba — depende de esos componentes en concreto, no de cualquiera. Verificar un embed de verdad es un e2e contra el dataset real, no una entrada de catálogo.
+El **corpus conserva** sus URLs e identificadores de plataforma: son la forma que producción tiene y hay specs que la afirman. Lo que se sustituye es lo que Storybook monta. Va a la story y no al preview por el discriminante de arriba — depende de esos componentes en concreto, no de cualquiera. Verificar un embed de verdad es un e2e contra el dataset real, no una entrada de Storybook.
 
 **Siempre** actualizá las stories cuando cambien inputs, estados visuales o la API pública del componente.
 
@@ -569,7 +581,7 @@ El **corpus conserva** sus URLs e identificadores de plataforma: son la forma qu
 
 - **Una sola línea por descripción.** El render de Markdown trata cualquier línea con indentación (tab / ≥ 4 espacios) como bloque de código, así que un HTML multilínea indentado se muestra dentro de un recuadro de código. Escribí el HTML de la descripción en una sola línea (sin saltos ni indentación interna).
 - **Negrita para nombres de componentes.** El nombre del componente documentado y el de cualquier otro componente mencionado van en `<strong>…</strong>`.
-- **La referencia sale de la entrada, no del teclado.** Cada story tiene su módulo `*.docs.ts` al lado, que declara el `title` del catálogo. La prosa que nombra o enlaza otra entrada la importa y la pasa por un helper de [`@testing/storybook-docs`](../../src/testing/storybook-docs.ts), en vez de escribir el nombre y el `kind-id` a mano:
+- **La referencia sale de la entrada, no del teclado.** Cada story tiene su módulo `*.docs.ts` al lado, que declara el `title` de la entrada. La prosa que nombra o enlaza otra entrada la importa y la pasa por un helper de [`@testing/storybook-docs`](../../src/testing/storybook-docs.ts), en vez de escribir el nombre y el `kind-id` a mano:
 
   ```typescript
   import { literaryWorkTeaserCardDocs } from '@components/literary-work-teaser-card/literary-work-teaser-card.docs';
@@ -581,7 +593,7 @@ El **corpus conserva** sus URLs e identificadores de plataforma: son la forma qu
 
   El nombre visible y el `kind-id` salen los dos del mismo `title`, así que no pueden discrepar, y borrar una entrada rompe el `typecheck` de cada story que la referenciaba. El módulo aparte existe para romper el ciclo: hay pares de stories que se referencian mutuamente, y un módulo que no importa nada no puede formar un ciclo ESM.
 
-  El `title` del `meta` sigue siendo un **literal** porque el indexador CSF lo exige (leerlo de la entrada falla el build con `unexpected dynamic title`). Que ese literal siga igual al de su entrada lo verifica la regla de ESLint `storybook-docs-refs`, que además rechaza un `kind-id` escrito a mano y un nombre del catálogo puesto como texto en `<strong>` o `<code>`.
+  El `title` del `meta` sigue siendo un **literal** porque el indexador CSF lo exige (leerlo de la entrada falla el build con `unexpected dynamic title`). Que ese literal siga igual al de su entrada lo verifica la regla de ESLint `storybook-docs-refs`, que además rechaza un `kind-id` escrito a mano y un nombre de entrada de Storybook puesto como texto en `<strong>` o `<code>`.
 
   Una clase Angular **sin story propia** —un sub-componente, un skeleton, una directiva— no tiene entrada que la publique con nombre corto, así que la prosa la nombra por su clase (`CollectionTeaserCardSkeleton`) y la story la declara en un `export type DocsSymbols`: el import type-only rompe el `typecheck` si deja de existir. Para las clases de `src/app/` decoradas como componente, directiva, pipe o servicio la declaración es **obligatoria** —la regla marca la que la prosa nombra y la tupla no incluye—; un modelo o un tipo puede declararse igual, pero la regla no lo exige.
 
@@ -622,6 +634,7 @@ Si el componente **renderiza su propio skeleton** según un input (p. ej. cuando
 - **Mocks/timers** → siempre desde `@test-utils`; `clearAllMocks()` en `beforeEach`.
 - **Componente que usa `IntersectionObserver`** → `installIntersectionObserverStub()` en `beforeEach`; simular overflow con `markOutsideViewport` / `markInsideViewport`.
 - **Directiva que mide su host** → `installResizeObserverStub()` en `beforeEach`; fijar medidas con `setMeasuredSize`, entregar el callback con `triggerResize()` y llamar a `detectChanges()`; afirmar la desconexión con `activeObserverCount()`.
+- **Spec que afirma el estilo de HTML inyectado por `[innerHTML]`** → `installMarkdownLinksSheet()` en `beforeEach` y `toHaveStyle` sobre el nodo; ver [Estilos de una hoja global](#estilos-de-una-hoja-global).
 - **Lógica Node pura de `cms/`** → spec propio con Vitest standalone (`pnpm sanity:test`); dobles escritos a mano (`Spy*`/`Stub*`/`Fake*`), sin `@test-utils`.
 - **Migración de datos de Sanity (`cms/migrations/<slug>/`)** → `index.spec.ts` co-locado que ejercita `migrate.document`; corre con `pnpm sanity:test` dentro del gate `studio-build`; sin `@test-utils` (imports explícitos de `vitest`, igual que el resto de `cms/`) — ver [`sanity-migrations.md`](sanity-migrations.md).
 - **Document type de Sanity (`cms/schemas/<tipo>.ts`)** → **sin spec**. Un test que afirma que un campo se declara con cierto tipo, o que otro no está, repite lo que el archivo de al lado dice literalmente. Lo que sí protege contra una regresión ya existe: `cms/schema.json` y `src/sanity/types.ts` están versionados, así que un cambio de forma aparece en el diff de los generados, y el gate `studio-build` compila el Studio.

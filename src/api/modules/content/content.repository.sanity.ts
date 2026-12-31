@@ -6,9 +6,10 @@ import {
 	type LiteraryWorkNavigationTeaserWithAuthors,
 } from '@models/literary-work.model';
 import { createReadingTime } from '@models/reading-time.model';
+import type { ImageUrlResolver } from '../../_utils/functions';
 import { mapAuthorTeaser, mapContentCampaigns, mapTags, urlFor } from '../../_utils/functions';
 import { mapMediaTeasers } from '../../_utils/media-sources.functions';
-import { client as sanityClient } from '../../_helpers/sanity-connector';
+import { readClient } from '../../_helpers/sanity-connector';
 import {
 	landingPageContentQuery,
 	landingPageListQuery,
@@ -37,7 +38,10 @@ type SanityNavigationTeaser =
 const ROTATING_CONTENT_ID = 'rotatingContent';
 
 export class SanityContentRepository implements ContentRepository {
-	constructor(private readonly client: SanityClient = sanityClient) {}
+	constructor(
+		private readonly client: SanityClient = readClient,
+		private readonly resolveImageUrl: ImageUrlResolver = urlFor,
+	) {}
 
 	/** Entrega el contenido curado de una semana, con su bloque de lo más leído ya resuelto. */
 	public async fetchLandingPageContent(slug: string): Promise<LandingPageContent | null> {
@@ -62,7 +66,7 @@ export class SanityContentRepository implements ContentRepository {
 	public async fetchRotatingContent(): Promise<RotatingContent | null> {
 		const raw = await this.client.fetch(rotatingContentQuery);
 		if (!raw) {
-			// Su ausencia no es una curaduría incompleta sino una instalación incompleta, así que qué hacer
+			// Su ausencia no es una carga editorial incompleta sino una instalación incompleta, así que qué hacer
 			// con ella la decide el llamador y no este adaptador.
 			return null;
 		}
@@ -105,10 +109,10 @@ export class SanityContentRepository implements ContentRepository {
 		return Promise.all(landingPageObjects.map((object) => this.client.create(object)));
 	}
 
-	// Resuelve los slugs con el listado de obras, que ya filtra por pertenencia: transporta el teaser
+	// Resuelve los slugs con la query de avances, que ya acepta un lote de slugs: transporta el teaser
 	// entero para quedarse con el identificador, y a cambio no hay una query que exista solo para esto.
 	//
-	// Ese filtro devuelve en orden de documento, que no tiene nada que ver con el ranking, así que el
+	// Esa query devuelve ordenado por título, que no tiene nada que ver con el ranking, así que el
 	// resultado se reordena por el orden en que llegaron los slugs antes de escribirlo. El lote vacío no
 	// consulta ni escribe.
 	public async updateMostReadLiteraryWorks(slugs: readonly string[]): Promise<void> {
@@ -133,7 +137,7 @@ export class SanityContentRepository implements ContentRepository {
 			if (error instanceof MalformedLandingPageError) {
 				throw error;
 			}
-			// Envolver y no filtrar: una landing mal curada tumba la llamada entera en vez de servirse a
+			// Envolver y no filtrar: una landing mal formada tumba la llamada entera en vez de servirse a
 			// medias, porque un dato roto en la página de inicio es un bug que hay que ver, no esconder. El
 			// slug viaja en el error porque, sobre una landing por semana, saber que "alguna" está mal no
 			// alcanza para arreglarlo.
@@ -148,8 +152,8 @@ export class SanityContentRepository implements ContentRepository {
 		return {
 			_id: raw._id,
 			config: raw.config,
-			collections: raw.collections.map(mapSanityCollectionTeaser),
-			campaigns: mapContentCampaigns(raw.campaigns),
+			collections: raw.collections.map((collection) => mapSanityCollectionTeaser(collection, this.resolveImageUrl)),
+			campaigns: mapContentCampaigns(raw.campaigns, this.resolveImageUrl),
 			mostRead,
 			latestReads: raw.latestLiteraryWorks.map((work) => this.mapNavigationTeaser(work)),
 			highlightedAuthors: this.mapHighlightedAuthors(raw.highlightedAuthors),
@@ -160,7 +164,7 @@ export class SanityContentRepository implements ContentRepository {
 	// pintan las tarjetas de la página de inicio, que no muestran cuerpo y por eso no piden extracto.
 	//
 	// El error que sale de acá nombra la **obra**, y es el guard de arriba el que lo envuelve nombrando
-	// la semana: sin esa distinción, el mensaje culparía a la landing por una obra mal curada que puede
+	// la semana: sin esa distinción, el mensaje culparía a la landing por una obra mal formada que puede
 	// estar en cualquiera de las dos listas, o en el documento rotativo, que ni siquiera es una landing.
 	private mapNavigationTeaser(raw: SanityNavigationTeaser): LiteraryWorkNavigationTeaserWithAuthors {
 		if (raw.totalReadingTime === null) {
@@ -172,19 +176,19 @@ export class SanityContentRepository implements ContentRepository {
 			_id: raw._id,
 			slug: raw.slug,
 			title: raw.title,
-			coverImage: raw.coverImage ? urlFor(raw.coverImage) : '',
+			coverImage: raw.coverImage ? this.resolveImageUrl(raw.coverImage) : '',
 			totalReadingTime: createReadingTime(raw.totalReadingTime),
 			sectionCount: raw.sectionCount,
 			tags: mapTags(raw.tags),
 			mediaSources: mapMediaTeasers(raw.mediaSources),
-			authors: raw.authors.map(mapAuthorTeaser),
+			authors: raw.authors.map((author) => mapAuthorTeaser(author, this.resolveImageUrl)),
 		});
 	}
 
 	/** Traduce los autores que la semana destaca, con las etiquetas y el conteo que solo esta pantalla usa. */
 	private mapHighlightedAuthors(raw: SanityLandingPage['highlightedAuthors']): HighlightedAuthor[] {
 		return raw.map((entry) => ({
-			author: mapAuthorTeaser(entry.author),
+			author: mapAuthorTeaser(entry.author, this.resolveImageUrl),
 			// El teaser entrega su lista de etiquetas vacía en toda vista del repositorio, así que las del
 			// destacado se mapean acá aunque salgan del mismo autor.
 			tags: mapTags(entry.tags),

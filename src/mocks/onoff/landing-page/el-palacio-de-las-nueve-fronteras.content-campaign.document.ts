@@ -7,7 +7,7 @@ export const palacioNueveFronterasContentCampaignDocument: ContentCampaign = {
 	_type: 'contentCampaign',
 	title: 'El palacio de las nueve fronteras',
 	slug: slugField('el-palacio-de-las-nueve-fronteras'),
-	url: '../story/el-palacio-de-las-nueve-fronteras',
+	url: '/literary-work/el-palacio-de-las-nueve-fronteras',
 	contents: {
 		xs: {
 			image: { _type: 'image', asset: { _type: 'reference', _ref: onoffImageAssets.elPalacioBannerMobile.ref } },

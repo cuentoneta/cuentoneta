@@ -5,7 +5,9 @@ import remarkRehype from 'remark-rehype';
 import rehypeSanitize, { defaultSchema, type Options } from 'rehype-sanitize';
 import rehypeStringify from 'rehype-stringify';
 import type { Markdown } from '@models/markdown.model';
+import { LITERARY_WORK_EXCERPT_MAX_LENGTH } from '@models/literary-work-excerpt.model';
 import { createSanitizedHtml, type SanitizedHtml } from '@models/sanitized-html.model';
+import { rehypeTruncate } from '@utils/rehype-truncate.utils';
 
 // Tipado estructural mínimo del hast: alcanza para el walker sin acoplar @types/hast.
 interface HtmlNode {
@@ -50,8 +52,8 @@ function rehypeSanityImages() {
 	};
 }
 
-// Única fuente de verdad del allow-list (docs/LITERARY_WORK_DESIGN.md §9): cambiarla exige
-// actualizar los tests de XSS, y deja stale a la caché de borde hasta que revalide.
+// Única fuente de verdad del allow-list (docs/MARKDOWN_PIPELINE.md#allow-list-de-sanitización):
+// cambiarla exige actualizar los tests de XSS, y deja stale a la caché de borde hasta que revalide.
 // Privada hasta que exista otro consumidor real.
 const literaryWorkSanitizationSchema: Options = {
 	...defaultSchema,
@@ -70,25 +72,37 @@ const linklessSanitizationSchema: Options = {
 };
 
 // Singletons de módulo: construir el procesador unified es costoso y el pipeline es inmutable.
-function buildPipeline(schema: Options) {
+function buildPipeline(schema: Options, maxVisibleLength = Infinity) {
 	return (
 		unified()
 			.use(remarkParse)
 			// Va antes de remarkRehype: opera sobre mdast. El porqué del salto duro, en
-			// docs/LITERARY_WORK_DESIGN.md §9.
+			// docs/MARKDOWN_PIPELINE.md#saltos-de-línea.
 			.use(remarkBreaks)
 			.use(remarkRehype)
 			.use(rehypeSanityImages)
 			.use(rehypeSanitize, schema)
+			.use(rehypeTruncate, maxVisibleLength)
 			.use(rehypeStringify)
 	);
 }
 
 const pipeline = buildPipeline(literaryWorkSanitizationSchema);
 const linklessPipeline = buildPipeline(linklessSanitizationSchema);
+const excerptPipeline = buildPipeline(linklessSanitizationSchema, LITERARY_WORK_EXCERPT_MAX_LENGTH);
 
 export function markdownToSanitizedHtml(markdown: Markdown): SanitizedHtml {
 	return createSanitizedHtml(String(pipeline.processSync(markdown)));
+}
+
+/**
+ * Igual que `markdownToLinklessSanitizedHtml`, recortado a `LITERARY_WORK_EXCERPT_MAX_LENGTH` caracteres
+ * visibles en límite de palabra y terminado en `…`. Un texto que ya cabe sale idéntico a
+ * `markdownToLinklessSanitizedHtml`. Lo que queda después del corte se descarta entero, imágenes incluidas.
+ * Va sin enlaces porque el extracto se pinta dentro del enlace de su tarjeta.
+ */
+export function markdownToExcerptHtml(markdown: Markdown): SanitizedHtml {
+	return createSanitizedHtml(String(excerptPipeline.processSync(markdown)));
 }
 
 /**

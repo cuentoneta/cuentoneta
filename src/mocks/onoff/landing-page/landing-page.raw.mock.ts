@@ -90,7 +90,7 @@ export const onoffRawLandingPageMock: NonNullable<LandingPageContentQueryResult>
 			_id: 'onoff-content-campaign-coleccion-completa-onoff',
 			title: 'Diez tapas, una sola obra',
 			slug: 'coleccion-completa-onoff',
-			url: '../author/francois-onoff',
+			url: '/author/francois-onoff',
 			contents: {
 				xs: {
 					image: {
@@ -110,7 +110,7 @@ export const onoffRawLandingPageMock: NonNullable<LandingPageContentQueryResult>
 			_id: 'onoff-content-campaign-el-palacio-de-las-nueve-fronteras',
 			title: 'El palacio de las nueve fronteras',
 			slug: 'el-palacio-de-las-nueve-fronteras',
-			url: '../story/el-palacio-de-las-nueve-fronteras',
+			url: '/literary-work/el-palacio-de-las-nueve-fronteras',
 			contents: {
 				xs: {
 					image: {

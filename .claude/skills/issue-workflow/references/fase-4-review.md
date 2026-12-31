@@ -2,7 +2,7 @@
 
 **Propósito:** verificar que pasen los gates de CI y correr los agentes de review.
 
-1. Correr **el tier local** de los [gates de CI](../../../../CLAUDE.md#comandos-comunes) (con `pnpm`, nunca `nx` directo). Los gates se reparten en dos tiers, porque el borrador que abrió la Fase 3 ya está corriendo los diez en GitHub Actions:
+1. Correr **el tier local** de los [gates de CI](../../../../CLAUDE.md#comandos-comunes) (con `pnpm`). Los gates se reparten en dos tiers, porque el borrador que abrió la Fase 3 ya los está corriendo todos en GitHub Actions:
 
    | Tier                      | Gates                                                       | Por qué                                                                                                                                                                                                                                                         |
    | ------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -16,13 +16,12 @@
 
      Ante rojo el log aparece entero, así que el diagnóstico no pierde nada.
 
-   - **En modo worktree**, anteponer `NX_DAEMON=false` a todo gate de Nx y reemplazar `pnpm typecheck` por `pnpm exec tsc -p tsconfig.typecheck.json --noEmit` — ver [Modo worktree](modo-worktree.md) → "Ajustes transversales" (evita falsos rojos de teardown y resultados stale del daemon).
    - **Lanzalos concurrentemente**, no uno tras otro: son independientes entre sí. En serie tardan la **suma**; en paralelo, lo que tarde el más lento.
    - Si alguno falla: reportar cuál, diagnosticar, arreglar, commitear el fix (reglas de Fase 3) y re-correr **solo el que falló** mientras el resto sigue verde; re-correr todo solo si el fix toca superficie compartida.
 
    **Correr un gate delegado en local es válido** cuando el diff lo toca de lleno y conviene el ciclo corto — p. ej. `storybook` ante un cambio de stories. Lo que la tabla evita es correrlos _por rutina_.
 
-1. **Leer la señal del borrador, sin esperarla.** `gh pr checks <pr>` sobre el PR que abrió la Fase 3 da el estado de los gates delegados, junto con las integraciones externas del repo (los despliegues de Vercel, que el borrador también dispara). Para no bloquear la sesión, vigilarlos en segundo plano (`gh pr checks <pr> --watch --fail-fast`) y seguir con la review: si algo se pone rojo, la notificación llega sola. Si al momento de delegar la review el borrador sigue corriendo, se reporta **en curso** — la Fase 6 verifica el verde final antes de marcar listo.
+1. **Leer la señal del borrador, sin esperarla.** `gh pr checks <pr>` sobre el PR que abrió la Fase 3 da el estado de los gates delegados, junto con las integraciones externas del repo (el preview de Cloudflare del workflow `preview.yml`, que el borrador también dispara y que figura como `Cloudflare preview`). Para no bloquear la sesión, vigilarlos en segundo plano (`gh pr checks <pr> --watch --fail-fast`) y seguir con la review: si algo se pone rojo, la notificación llega sola. Si al momento de delegar la review el borrador sigue corriendo, se reporta **en curso** — la Fase 6 verifica el verde final antes de marcar listo.
 
    > **"Sin esperarla" significa seguir trabajando, no cortar.** No bloquear la sesión es lo contrario de terminar el turno: mientras CI corre, la fase sigue —se delega la review, se abordan sus hallazgos—. Anunciar que se espera un resultado y devolver el control es la forma de convertir una optimización en una interrupción.
 

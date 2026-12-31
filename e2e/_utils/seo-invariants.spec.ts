@@ -3,6 +3,7 @@ import {
 	checkInternalLink,
 	checkJsonLdBlocks,
 	checkNoSkeletonMarkers,
+	checkOgImage,
 	checkPrimaryContentLength,
 	checkPrimaryHeading,
 	checkRobotsIndexable,
@@ -18,8 +19,9 @@ const primaryText = 'texto '.repeat(40); // 240 caracteres, por encima del umbra
 
 const GOOD_HTML = `<!doctype html><html lang="es"><head>
 	<title>El Aleph — La Cuentoneta</title>
-	<link rel="canonical" href="https://www.cuentoneta.org/story/el-aleph" />
+	<link rel="canonical" href="https://www.cuentoneta.org/literary-work/el-aleph" />
 	<meta name="robots" content="index, follow" />
+	<meta property="og:image" content="https://www.cuentoneta.org/assets/img/og-default.jpg" />
 	<script type="application/ld+json" data-schema-id="organization">{"@context":"https://schema.org","@type":"Organization","name":"La Cuentoneta","url":"https://x"}</script>
 	<script type="application/ld+json" data-schema-id="website">{"@context":"https://schema.org","@type":"WebSite","name":"La Cuentoneta","url":"https://x"}</script>
 </head><body>
@@ -31,7 +33,7 @@ const GOOD_HTML = `<!doctype html><html lang="es"><head>
 </body></html>`;
 
 const GOOD_EXPECTATIONS: IndexableHtmlExpectations = {
-	path: '/story/el-aleph',
+	path: '/literary-work/el-aleph',
 	titlePattern: /aleph/i,
 	h1Pattern: /aleph/i,
 	requiredJsonLdIds: ['organization', 'website'],
@@ -77,11 +79,11 @@ describe('checkTitle', () => {
 
 describe('checkCanonical', () => {
 	it('pasa cuando la canónica contiene el path', () => {
-		expect(checkCanonical(GOOD_HTML, '/story/el-aleph')).toBeNull();
+		expect(checkCanonical(GOOD_HTML, '/literary-work/el-aleph')).toBeNull();
 	});
 
 	it('viola cuando la canónica apunta a otro path', () => {
-		expect(checkCanonical(GOOD_HTML, '/story/otro-cuento')?.rule).toBe('canonical');
+		expect(checkCanonical(GOOD_HTML, '/literary-work/otro-cuento')?.rule).toBe('canonical');
 	});
 
 	it('viola cuando no hay canónica', () => {
@@ -100,6 +102,34 @@ describe('checkRobotsIndexable', () => {
 
 	it('viola cuando no hay meta robots', () => {
 		expect(checkRobotsIndexable('<head></head>')?.rule).toBe('robots-indexable');
+	});
+});
+
+describe('checkOgImage', () => {
+	const withOgImage = (content: string) => `<head><meta property="og:image" content="${content}" /></head>`;
+
+	it.each([
+		'https://www.cuentoneta.org/assets/img/og-default.jpg',
+		'https://cdn.sanity.io/images/p/d/abc-1200x800.png?fm=jpg',
+		// Lo que emite un build con `website` local, como el de los e2e.
+		'/assets/img/og-default.jpg',
+	])('acepta "%s"', (content) => {
+		expect(checkOgImage(withOgImage(content))).toBeNull();
+	});
+
+	it.each([
+		'assets/svg/logo.svg',
+		'https://www.cuentoneta.org/assets/svg/logo.svg',
+		'https://cdn.sanity.io/images/p/d/abc-600x800.SVG?rect=0,0,300,300',
+		'assets/img/og-default.jpg',
+		'http://www.cuentoneta.org/assets/img/og-default.jpg',
+		'//www.cuentoneta.org/assets/img/og-default.jpg',
+	])('rechaza "%s"', (content) => {
+		expect(checkOgImage(withOgImage(content))?.rule).toBe('og-image');
+	});
+
+	it('rechaza la ausencia del tag', () => {
+		expect(checkOgImage('<head></head>')?.rule).toBe('og-image');
 	});
 });
 
@@ -208,13 +238,14 @@ describe('checkInternalLink', () => {
 	});
 
 	it('viola cuando no hay enlace con el prefijo', () => {
-		expect(checkInternalLink(GOOD_HTML, '/story/')?.rule).toBe('internal-link');
+		expect(checkInternalLink(GOOD_HTML, '/literary-work/')?.rule).toBe('internal-link');
 	});
 
 	it('ignora enlaces fuera de main', () => {
-		expect(checkInternalLink('<header><a href="/story/x">x</a></header><main><p>ok</p></main>', '/story/')?.rule).toBe(
-			'internal-link',
-		);
+		expect(
+			checkInternalLink('<header><a href="/literary-work/x">x</a></header><main><p>ok</p></main>', '/literary-work/')
+				?.rule,
+		).toBe('internal-link');
 	});
 });
 
@@ -236,9 +267,12 @@ describe('getInternalLinkHrefs', () => {
 	});
 
 	it('ignora enlaces fuera de main', () => {
-		expect(getInternalLinkHrefs('<header><a href="/story/x">x</a></header><main><p>ok</p></main>', '/story/')).toEqual(
-			[],
-		);
+		expect(
+			getInternalLinkHrefs(
+				'<header><a href="/literary-work/x">x</a></header><main><p>ok</p></main>',
+				'/literary-work/',
+			),
+		).toEqual([]);
 	});
 
 	// Un ancla sin destino no es un enlace: cuenta como cero, no como una entrada vacía que descuadre
@@ -250,7 +284,7 @@ describe('getInternalLinkHrefs', () => {
 	});
 
 	it('devuelve lista vacía cuando ningún enlace matchea el prefijo', () => {
-		expect(getInternalLinkHrefs(GOOD_HTML, '/story/')).toEqual([]);
+		expect(getInternalLinkHrefs(GOOD_HTML, '/literary-work/')).toEqual([]);
 	});
 });
 
@@ -295,6 +329,7 @@ describe('collectIndexableHtmlViolations', () => {
 				'title',
 				'canonical',
 				'robots-indexable',
+				'og-image',
 				'primary-heading',
 				'primary-content',
 				'no-skeleton',
@@ -305,7 +340,7 @@ describe('collectIndexableHtmlViolations', () => {
 	});
 
 	it('afirma la canónica con canonicalContains cuando difiere del path', async () => {
-		const homeLike = GOOD_HTML.replace('/story/el-aleph', 'https://www.cuentoneta.org');
+		const homeLike = GOOD_HTML.replace('/literary-work/el-aleph', 'https://www.cuentoneta.org');
 		const expectations = { path: '/home', requiredJsonLdIds: [], canonicalContains: 'cuentoneta.org' };
 		expect(
 			(await collectIndexableHtmlViolations(homeLike, expectations)).map((violation) => violation.rule),

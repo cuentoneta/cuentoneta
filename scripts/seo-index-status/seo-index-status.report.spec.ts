@@ -4,7 +4,7 @@ import { formatReport, formatSummaryMarkdown } from './seo-index-status.report';
 const CHECKED_AT = '2026-08-14T00:00:00Z';
 
 function snapshot(overrides: Partial<InspectionSnapshot> = {}): InspectionSnapshot {
-	return { url: 'https://www.cuentoneta.ar/story/a-la-deriva', ...overrides };
+	return { url: 'https://www.cuentoneta.ar/literary-work/a-la-deriva', ...overrides };
 }
 
 function row(overrides: Partial<InspectionSnapshot> = {}): ClassifiedRow {
@@ -32,16 +32,16 @@ describe('formatReport', () => {
 		const report = formatReport({
 			rows: [
 				row({
-					url: 'https://www.cuentoneta.ar/story/amor',
-					userCanonical: 'https://www.cuentoneta.ar//story/amor',
-					googleCanonical: 'https://www.cuentoneta.ar/story/amor',
+					url: 'https://www.cuentoneta.ar/literary-work/amor',
+					userCanonical: 'https://www.cuentoneta.ar//literary-work/amor',
+					googleCanonical: 'https://www.cuentoneta.ar/literary-work/amor',
 				}),
 			],
 		}).join('\n');
 
 		expect(report).toContain('Canónica distinta de la declarada');
-		expect(report).toContain('declarada:     https://www.cuentoneta.ar//story/amor');
-		expect(report).toContain('Google eligió: https://www.cuentoneta.ar/story/amor');
+		expect(report).toContain('declarada:     https://www.cuentoneta.ar//literary-work/amor');
+		expect(report).toContain('Google eligió: https://www.cuentoneta.ar/literary-work/amor');
 	});
 
 	it('muestra los movimientos confirmados de coverageState agrupados por par', () => {
@@ -270,9 +270,9 @@ describe('formatSummaryMarkdown', () => {
 	it('destaca las canónicas reasignadas por Google', () => {
 		const rows = [
 			row({
-				url: 'https://www.cuentoneta.ar/story/amor',
-				userCanonical: 'https://www.cuentoneta.ar//story/amor',
-				googleCanonical: 'https://www.cuentoneta.ar/story/amor',
+				url: 'https://www.cuentoneta.ar/literary-work/amor',
+				userCanonical: 'https://www.cuentoneta.ar//literary-work/amor',
+				googleCanonical: 'https://www.cuentoneta.ar/literary-work/amor',
 			}),
 		];
 

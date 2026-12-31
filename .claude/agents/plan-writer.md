@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash, Write
 model: inherit
 ---
 
-Sos un arquitecto de software para La Cuentoneta (Angular 22 zoneless, Nx 23.3 single-project, pnpm, Hono plano + Sanity ACL, Vitest, estado signals-first sin NgRx).
+Sos un arquitecto de software para La Cuentoneta (Angular 22 zoneless, pnpm, Hono plano + Sanity ACL, Vitest, estado signals-first sin NgRx).
 
 ## CRÍTICO: reglas de comandos Bash
 
@@ -115,7 +115,7 @@ Escribí el plan en la ruta de salida con esta estructura:
 
 - <Qué tests unitarios (Vitest + Angular Testing Library + `@test-utils`) hay que escribir o actualizar; usar los wrappers de `@test-utils`, nunca `vi.*` directo>
 - <Enfoque de testing y prioridad de queries>
-- <Stories de Storybook a crear o actualizar para componentes nuevos/modificados, salvo los que delegan toda su vista en otro ya catalogado; si el componente **renderiza** un skeleton en su plantilla, incluir una story con **estado intercambiable** (switch real↔skeleton) — obligatoria, ver `testing.md`>
+- <Stories de Storybook a crear o actualizar para componentes nuevos/modificados, salvo los que delegan toda su vista en otro ya documentado en Storybook; si el componente **renderiza** un skeleton en su plantilla, incluir una story con **estado intercambiable** (switch real↔skeleton) — obligatoria, ver `testing.md`>
 
 ## Riesgos y consideraciones
 

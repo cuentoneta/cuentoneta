@@ -21,6 +21,8 @@ Las queries de GROQ pueden ser nulas en caso de que no se encuentre el documento
 
 Para aquellos casos en los que los campos sean de tipo array debe hacerse uso de la función `coalesce` en las consultas GROQ para evitar que el campo sea `null` y devolver, en cambio, un array vacío que pueda ser tipado mediante `Array<never>`. Puede observarse un ejemplo en la consulta `src/api/_queries/author.query.ts`.
 
+El script `extract-schema` del Studio (`cms/package.json`) extrae el schema con `--enforce-required-fields`, así que un campo con `Rule.required()` se tipa como no opcional en `src/sanity/types.ts`. El flag garantiza el **tipo**, no el **dato**: un documento anterior a la regla, un borrador o uno escrito por un script pueden violar el schema, y las proyecciones GROQ parciales tienen sus propios shapes. Por eso el ACL hace cumplir las invariantes igual, sin confiar en el tipo (ver [`sanity-acl.md`](../.claude/references/sanity-acl.md)).
+
 ---
 
 ## Anti-Corruption Layer y Mapeo de Dominio
@@ -30,6 +32,93 @@ Los tipos generados por Sanity representan la estructura del CMS externo. Sin em
 Para comprender cómo se relacionan estos modelos y cómo se mapean los datos del CMS al modelo de dominio, consulta la sección sobre **Capa Anti-Corrupción** en el documento de [Modelo de Dominio - DDD](./DOMAIN_MODEL.md#patrón-capa-anti-corrupción-anti-corruption-layer).
 
 Este patrón asegura que los cambios en el esquema de Sanity no afecten directamente el dominio de la aplicación, manteniendo una separación clara entre la infraestructura (Sanity) y el modelo de negocio.
+
+El HTML del contenido lo produce el pipeline de Markdown, y su reescritura de imágenes asume el CDN de Sanity: ver [MARKDOWN_PIPELINE.md → Reescritura de imágenes](MARKDOWN_PIPELINE.md#reescritura-de-imágenes).
+
+## Shape de sección de LiteraryWork
+
+Una obra es un array de **secciones** (`content`). La interfaz de dominio de la sección y de la obra está en [DOMAIN_MODEL.md](DOMAIN_MODEL.md#agregado-literarywork-obra-literaria); acá se documenta cómo se traduce desde el CMS.
+
+El shape en el schema `literaryWork` (`cms/schemas/literaryWork.ts`), campo `content`:
+
+```
+section {
+	title?: string
+	epigraphs?: Array<{ text: markdown, reference: markdown }>
+	body: markdown (required)
+	readingTime?: number (derivado, de solo lectura)
+}
+```
+
+A nivel de documento, y no de sección, viven `editorialNote?: markdown` y `totalReadingTime?: number`.
+
+- **El tipo `markdown` se almacena como `string` crudo.** El typegen lo tipa como `string`: en la frontera el ACL lo valida como `Markdown` (`createMarkdown`, que rechaza el contenido vacío) y produce el `SanitizedHtml` del dominio.
+- **`epigraphs` conserva su nombre en todas las capas**: schema de Sanity, GROQ, DTO de wire y dominio. Lo que cambia es el tipo de sus elementos, que en el dominio son `AttributedText` (ver [DOMAIN_MODEL.md](DOMAIN_MODEL.md#agregado-literarywork-obra-literaria)).
+- **El corpus es mono-sección.** El título de sección es opcional a propósito, y la vista de lectura lo consume con optional chaining.
+
+El mapeo campo a campo, que es responsabilidad del [repository](#repository-de-literarywork):
+
+| CMS                                     | Dominio                                 | Transformación                                                                                                                                                                                                                                                            |
+| --------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title?: string`                        | `title?: SectionTitle`                  | `createSectionTitle`, si hay título.                                                                                                                                                                                                                                      |
+| `epigraphs[].text: markdown`            | `epigraphs[].text: SanitizedHtml`       | Pasa por el [pipeline](MARKDOWN_PIPELINE.md#contrato-del-pipeline), igual que el cuerpo. Un epígrafe sin texto lanza: `createMarkdown` rechaza el vacío y no se silencia.                                                                                                 |
+| `epigraphs[].reference: markdown`       | `epigraphs[].reference?: SanitizedHtml` | Mismo [pipeline](MARKDOWN_PIPELINE.md#contrato-del-pipeline). Ausente o vacío en el CMS, `undefined` en el dominio.                                                                                                                                                       |
+| `body: markdown`                        | `bodyHtml: SanitizedHtml`               | [Pipeline](MARKDOWN_PIPELINE.md#contrato-del-pipeline), con la reescritura de imágenes.                                                                                                                                                                                   |
+| `readingTime?: number`                  | `readingTime: ReadingTime`              | Si está persistido, se usa. Si falta, se deriva del cuerpo (`deriveSectionReadingTime`) sin escribirlo.                                                                                                                                                                   |
+| —                                       | `position: number`                      | El índice en el array de secciones, 0-based, sin transformación: el orden del array en Sanity es la fuente de verdad. Es una identidad numérica estable de la sección. La numeración humana ("Sección 1 de N") es de presentación (`position + 1`), nunca del transporte. |
+| `totalReadingTime?: number` (documento) | `totalReadingTime: ReadingTime`         | Si está persistido, manda: es editable, y en una obra recitada o audiovisual es la duración del medio. Si falta, la factory lo deriva sumando las secciones.                                                                                                              |
+| `editorialNote?: markdown` (documento)  | `editorialNote?: SanitizedHtml`         | Mismo [pipeline](MARKDOWN_PIPELINE.md#contrato-del-pipeline). Ausente o vacío en el CMS, `undefined` en el dominio: las factories de `Markdown` y de `SanitizedHtml` rechazan el vacío, y por eso la query la trae sin `coalesce`.                                        |
+
+## Repository de LiteraryWork
+
+`LiteraryWork` es el módulo que adoptó por completo la dirección que describe [`sanity-acl.md`](../.claude/references/sanity-acl.md): un puerto, un adaptador de Sanity y un doble en memoria, con el repository como dueño de su propia ACL. El patrón genérico (flujo GROQ → repository → mapper → dominio, naming de capas) está en esa referencia y en [`clean-architecture.md`](../.claude/references/clean-architecture.md); acá queda lo específico de este módulo.
+
+### El puerto
+
+`LiteraryWorkRepository` (`literary-work.repository.ts`) devuelve **dominio ya mapeado**, no el resultado crudo de Sanity: es una desviación intencional del patrón `fetch*()` crudo del resto de los módulos.
+
+| Método                  | Devuelve                        | Contrato                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `fetchBySlug(slug)`     | `LiteraryWork \| null`          | `null` si no existe. Una obra que no se puede traducir lanza `MalformedLiteraryWorkError`, con su slug y la causa.                                                                                                                                                                                                                                                                                                                                                                                           |
+| `fetchTeasers(filter)`  | `{ teasers, malformed }`        | **Reporta y no decide.** La misma obra intraducible debe tumbar el agregado que la transporta (una colección), pero no puede tumbar un bloque accesorio, así que la política la define el service, que conoce el caso de uso. El filtro es un registro (`author`, `slugs`): un criterio nuevo suma un campo opcional, no una firma. Un avance sin sección de apertura es una obra mal formada, igual que uno sin `totalReadingTime` persistido (ver [Tiempo de lectura](DOMAIN_MODEL.md#tiempo-de-lectura)). |
+| `fetchCatalogEntries()` | `{ catalogEntries, malformed }` | Entrega las entradas ordenadas por slug, sin paginar, y la ACL no reordena: entre slugs iguales el orden es estable, pero cuál va primero no forma parte del contrato. Reporta y no decide, igual que los avances. **Una obra sin `totalReadingTime` persistido es mal formada** (ver [Tiempo de lectura](DOMAIN_MODEL.md#tiempo-de-lectura)).                                                                                                                                                               |
+
+La lectura de una sección puntual no está en el puerto: ver [API.md → Lectura de una sección puntual](API.md#lectura-de-una-sección-puntual).
+
+### Archivos
+
+El puerto, el adaptador y el doble se reparten en tres archivos del módulo (`src/api/modules/literary-work/`). La interfaz vive con quien la **usa** y no con quien la implementa, para que el doble no dependa del adaptador de Sanity: ambos importan del puerto y nunca entre sí.
+
+| Archivo                              | Rol                                                                                                                                                                                |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `literary-work.repository.ts`        | **Puerto**: la interfaz `LiteraryWorkRepository`, el filtro `LiteraryWorkTeaserFilter` y los resultados `LiteraryWorkTeaserFetchResult` y `LiteraryWorkCatalogEntryFetchResult`.   |
+| `literary-work.repository.sanity.ts` | **Adaptador de Sanity**: `SanityLiteraryWorkRepository`, con su ACL en métodos privados. El cliente de Sanity y el resolver de imágenes entran por el constructor, con un default. |
+| `literary-work.repository.mock.ts`   | **Doble**: `InMemoryLiteraryWorkRepository`. Se califica `InMemory*` porque sustituye almacenamiento; es un `Fake*` según la taxonomía, nunca `Mock*`.                             |
+
+Los errores tipados del módulo están en `literary-work.errors.ts`.
+
+### La ACL vive en el repository
+
+`SanityLiteraryWorkRepository` no delega el ensamblado del agregado a funciones de `src/api/_utils/`: traduce el resultado crudo con métodos privados propios, y reutiliza de `_utils/` las primitivas transversales que no son de ningún agregado (autores, recursos, etiquetas, medios e imágenes). Es la divergencia intencional: el repository es la única frontera que conoce el shape de Sanity y entrega `LiteraryWork` listo, y el service recibe dominio sin una capa de mappers intermedia.
+
+Lo que la ACL del repository hace:
+
+- **Hace cumplir las invariantes** contra el shape del typegen. Lo que la factory del agregado rechaza (título vacío, ninguna sección, ningún autor, …) sale como `MalformedLiteraryWorkError` con el slug de la obra culpable, porque sobre un lote saber que "algo" está mal no alcanza para corregirlo.
+- **Corre el pipeline de Markdown** sobre el cuerpo, los epígrafes y la nota editorial. Ver [MARKDOWN_PIPELINE.md](MARKDOWN_PIPELINE.md#contrato-del-pipeline).
+- **Deriva el reading time faltante de la obra completa como fallback puro**, sin persistir: la sección desde su cuerpo y el total sumando las secciones (ver [Tiempo de lectura](DOMAIN_MODEL.md#tiempo-de-lectura)).
+- **Acota el extracto.** La query de avances recorta el arranque al primer bloque de la sección de apertura, y el pipeline pone el tope de largo. Ver [MARKDOWN_PIPELINE.md → Extracto](MARKDOWN_PIPELINE.md#extracto).
+- **No normaliza la autoría.** La referencia al autor "Anónimo" viaja al dominio como cualquier otra.
+
+### El doble
+
+`InMemoryLiteraryWorkRepository` guarda y devuelve **dominio**, no crudo: las obras, los avances y las entradas de catálogo ya construidos. Por eso nunca reporta obras mal formadas y no ejercita la ACL, que se prueba contra el adaptador de Sanity. Sí respeta lo que el puerto promete: las entradas del catálogo las entrega ordenadas por slug, porque entregarlas en orden de almacenamiento dejaría a un consumidor probando contra un orden que producción no tiene.
+
+### El service
+
+Las funciones del service (`literary-work.service.ts`) reciben el repository por parámetro, con el de Sanity como default, que es lo que permite probarlas con el doble sin un contenedor de DI.
+
+- `getLiteraryWorkBySlug` resuelve el caso "no encontrado": si el repository devuelve `null`, lanza `LiteraryWorkNotFoundError`.
+- `getLiteraryWorkTeasers` y `getLiteraryWorkCatalog` aplican la política que el repository dejó abierta: descartan o excluyen las obras mal formadas y las registran en el servidor. Ver [API.md → Convenciones](API.md#convenciones).
 
 ## Actualización y generación automática de contenido
 

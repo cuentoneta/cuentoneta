@@ -13,7 +13,7 @@
  * que nadie toque el repositorio, y consultarla exige red: atarla a un PR haría fallar diffs que no
  * la tocaron.
  */
-import { client } from '../../src/api/_helpers/sanity-connector';
+import { readClient } from '../../src/api/_helpers/sanity-connector';
 import { environment } from '../../src/api/_helpers/environment';
 import { WATCHED_FIELDS } from './field-shape-sweep.fields';
 import { buildShapeCountQueries } from './field-shape-sweep.groq';
@@ -30,7 +30,7 @@ import type { OpsTask } from '../ops/registry';
 const TRACKING_TITLE = 'Campos cuya forma persistida no coincide con la que el schema declara';
 
 // Sin CDN: el barrido tiene que ver el estado real, no una copia que puede tener minutos de atraso.
-const sanityClient = client.withConfig({ useCdn: false });
+const sanityClient = readClient.withConfig({ useCdn: false });
 
 /**
  * Un dataset que no se puede leer **no falla**: sin permiso, una consulta de conteo devuelve `0` en

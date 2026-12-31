@@ -30,71 +30,110 @@ En **La Cuentoneta** buscamos progresivamente la aplicación de los principios f
 
 ## Contextos Acotados (Bounded Contexts)
 
-Un **Contexto Acotado** (Bounded Context) es un límite explícito dentro del cual un modelo de dominio es aplicable. En La Cuentoneta, identificamos cuatro contextos acotados principales:
+Un **Contexto Acotado** (Bounded Context) es un límite explícito dentro del cual un modelo de dominio es aplicable. En La Cuentoneta identificamos cinco. El contexto es un límite de **lenguaje y de modelo**, no una capa: controller → service → repository y el ACL atraviesan todos los contextos, y un mismo módulo de `src/api/modules/` puede servir a más de uno (ver [Mapeo contexto → módulo](#mapeo-contexto--módulo)).
 
-### 1. **Contexto de Catálogo de Contenido**
+| Contexto           | Código           | Propósito                                                                                                                                  | Actores                                      | Escribe                                                                 | Modelos                                                                                                                                                                         | Relación                                                                                |
+| ------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **Acervo**         | `Holdings`       | Gestionar los bienes digitales y su ciclo de vida. Contiene borradores y documentos publicados; "publicado" es un estado dentro del Acervo | Editor; a futuro, autores que cargan su obra | Sí: crear, editar, publicar, despublicar, calcular el tiempo de lectura | `LiteraryWork`, `Author` y `Collection` como documentos; `Resource`, `Media`, `Tag`                                                                                             | Upstream de todos. Hoy lo implementa Sanity                                             |
+| **Catálogo**       | `Catalog`        | Localizar y acceder a lo publicado                                                                                                         | Lector, buscadores, bots de IA               | No                                                                      | `CatalogEntry` (unión) con `LiteraryWorkCatalogEntry`, y `Catalog<E>`; las entradas de autor y colección, pendientes (#2515 y #2725)                                            | Downstream del Acervo a través del ACL; decide la pertenencia                           |
+| **Selecciones**    | `Selections`     | Elegir y ordenar parte del Acervo para presentarlo. Dos orígenes: **curadas** (editor) y **generadas** (métricas o algoritmo)              | Editor; algoritmo o métricas                 | Sí, la curaduría                                                        | `LandingPageContent` (selecciones de la home, temporales), `ContentCampaign`, `HighlightedAuthor`, lo más leído, sugerencias de lectura; la colección como selección permanente | Downstream del Acervo                                                                   |
+| **Lectura**        | `Reading`        | Leer una obra y lo que el lector hace al leer                                                                                              | Lector                                       | Cuando los lectores escriban (resaltados, #2015)                        | La obra para leer (`LiteraryWork`, vista completa); a futuro `Highlight`                                                                                                        | Downstream del Acervo. **Condicional**: su definición completa es prerequisito de #2015 |
+| **Administración** | `Administration` | Colaboradores del proyecto                                                                                                                 | Equipo                                       | Sí                                                                      | `Contributor`                                                                                                                                                                   | Independiente                                                                           |
 
-**Propósito:** Gestionar el inventario completo de obras literarias, autores y sus metadatos.
+> **Destino** no es un contexto sino una **relación** entre el Catálogo y la vista completa de cada entidad. Ver el [glosario](#términos-clave).
 
-**Agregados Raíz:**
+### 1. Contexto de Acervo (`Holdings`)
 
-- `Author` - Autores del contenido
-- `LiteraryWork` - Obras literarias con secciones/capítulos
+**Propósito:** los bienes digitales (obras, autores, colecciones) y su ciclo de vida: borrador, publicación, despublicación. Sus referencias son fuertes: nada referenciado por un documento publicado puede despublicarse.
+
+**Modelos:** `LiteraryWork`, `Author`, `Collection` como documentos; objetos de valor `Resource`, `Media`, `Tag`.
 
 **Responsabilidades:**
 
-- Almacenar y recuperar obras literarias seccionadas con contenido Markdown saneado a HTML
-- Mantener perfiles completos de autores con biografías y referencias
-- Gestionar metadatos como tiempo de lectura, idioma, advertencias de contenido
-- Proporcionar múltiples vistas del contenido (teaser, navegación, preview)
+- Almacenar obras seccionadas en Markdown
+- Mantener perfiles de autor
+- Agrupar obras en colecciones
+- Calcular y persistir el tiempo de lectura
+- Impedir publicar lo incompleto (_objetivo_, #2714: hoy el Studio exige los campos requeridos, pero no el tiempo de lectura ni la fecha de publicación)
+
+**La colección** es siempre un documento del Acervo (schema `collection`). Su contenido puede cambiar, pero sin una temporalidad definida: está pensada para ser, en general, inmutable. Eso la distingue de las selecciones de la home, que son temporales y rotan.
+
+**Interfaces:** el Studio de Sanity (`/cms`), las migraciones de datos de `cms/migrations/` (corren con `sanity migration run`) y las tareas de `pnpm ops` que completan o corrigen documentos, como `reading-time:backfill` o `normalize:bare-published-at` (la lista de tareas está en `.claude/references/ops.md`). No expone endpoints públicos propios: los endpoints de lectura sirven a los contextos de abajo.
+
+---
+
+### 2. Contexto de Catálogo (`Catalog`)
+
+**Propósito:** localizar y acceder a lo publicado. Es un **modelo de lectura**, no un aggregate: no escribe.
+
+**Superficies:** las páginas `/literary-work`, `/authors` y `/collection`, el sitemap, el JSON-LD de esas páginas y, a futuro, `/llms.txt` (#2717). **No** son catálogo la lista de obras de la página de autor (parte del destino del autor), la de la página de colección (contenido del destino de la colección), las sugerencias de lectura (selección generada) ni los bloques de la home (selecciones): consumen el Acervo directamente.
+
+**Modelos objetivo:** una entrada por entidad (`LiteraryWorkCatalogEntry`, `AuthorCatalogEntry`, `CollectionCatalogEntry`) y `Catalog<E>`. La entrada de obra y `Catalog<E>` están implementados (`createLiteraryWorkCatalogEntry`, `createCatalog`, `fetchCatalogEntries`): los sirve `GET /api/literary-work`, que consume `/literary-work`. `/authors` y `/collection` siguen consumiendo avances (`*Teaser`) hasta que existan sus entradas (#2515 y #2725).
+
+**Pertenencia:** ver `CatalogMembership` en el [glosario](#términos-clave) (objetivo, no vigente).
+
+**Interfaces de API (hoy):**
+
+```
+GET /api/literary-work             # Catálogo de obras: { entries, total }, ordenado por slug
+GET /api/collection                # Catálogo de colecciones, en vista de avance
+GET /api/author                    # Catálogo de autores
+```
+
+El sitemap también es superficie del Catálogo. Los endpoints de los destinos (`GET /api/author/:slug`, `GET /api/collection/:slug`) figuran en el [mapeo](#mapeo-contexto--módulo). Ver la nota de transición del mapeo.
+
+---
+
+### 3. Contexto de Selecciones (`Selections`)
+
+**Propósito:** elegir y ordenar parte del Acervo para presentarlo.
+
+**Orígenes:** **curadas** por el editor (colecciones destacadas, campañas, autores destacados) y **generadas** por métricas o algoritmo (lo más leído, que actualiza el cron sobre Clarity; las sugerencias de lectura).
+
+**Modelos:** `LandingPageContent` (temporal, rota por semana), `ContentCampaign`, `HighlightedAuthor`, `RotatingContent`, y la colección como selección permanente.
+
+**Vista propia:** el **avance** (`*Teaser`), que comparte con las listas de obras dentro de un destino (perfil del autor, página de colección).
+
+**Escritura:** la curaduría se carga en el Studio de Sanity (`/cms`). Las selecciones generadas las escriben tareas de `pnpm ops` agendadas, como `landing-pages:add-next-weeks` (la landing de la semana) o `most-read:update` (lo más leído).
+
+**Interfaces de API (hoy):**
+
+```
+GET /api/content/landing-page          # Contenido de la página de inicio
+GET /api/literary-work/teasers?author= # Avances de las obras de un autor (sugerencias de lectura; también la lista del perfil del autor)
+```
+
+Las sugerencias de lectura, al pie de la página de una obra, eligen sobre las obras del contexto desde el que se llegó (`pickReadingSuggestions`): leen `GET /api/literary-work/teasers?author=` cuando se llega desde un autor, y `GET /api/collection/:slug` cuando se llega desde una colección. Esas dos llamadas sirven también a destinos: la lista de obras del perfil del autor y la página de la colección, que **no** son selecciones generadas. Las colecciones sugeridas al pie de la página de una colección leen `GET /api/collection`, la misma llamada que sirve al catálogo `/collection`. Ver la nota de transición del [mapeo](#mapeo-contexto--módulo).
+
+---
+
+### 4. Contexto de Lectura (`Reading`)
+
+**Propósito:** leer una obra y lo que el lector hace al leer.
+
+> **Contexto condicional:** su definición completa es prerequisito de #2015 (resaltados). Hasta entonces se documenta solo lo que existe: la obra completa como destino de lectura. No se modelan aggregates ni endpoints de Lectura más allá de eso.
 
 **Interfaces de API:**
 
 ```
-GET /api/author/:slug              # Obtener autor completo
-GET /api/literary-work/:slug       # Obtener obra literaria completa
-GET /api/literary-work             # Catálogo de obras (teasers), filtrable por query params
+GET /api/literary-work/:slug       # Obra literaria completa (destino de lectura)
 ```
 
 ---
 
-### 2. **Contexto de Curación y Colecciones**
+### 5. Contexto de Administración (`Administration`)
 
-**Propósito:** Organizar obras literarias en colecciones temáticas, cronológicas o editoriales.
+**Propósito:** registrar a los colaboradores del proyecto y su área de trabajo.
 
-**Agregados Raíz:**
-
-- `Collection` - Colecciones de obras literarias, única raíz de este contexto, con página propia que sirve su catálogo y su detalle; el sitemap la lista por slug. Ver [el agregado](#agregado-collection-colección-de-obras-literarias)
-
-**Responsabilidades:**
-
-- Crear y mantener colecciones de obras (antologías, certámenes, curadurías)
-- Gestionar el orden y el estado de publicación de obras dentro de colecciones
-- Definir metadatos de colecciones (descripción, imagen destacada, etiquetas)
-- Proporcionar información sobre próximas publicaciones
-
-**Interfaces de API:**
-
-```
-GET /api/collection                # Catálogo de colecciones, en vista de teaser
-GET /api/collection/:slug          # Colección completa, con sus obras literarias
-```
-
----
-
-### 3. **Contexto de Administración del Proyecto**
-
-**Propósito:** Gestionar información sobre los colaboradores y contribuyentes del proyecto.
-
-**Agregados Raíz:**
-
-- `Contributor` - Miembros del equipo y colaboradores
+**Modelos:** `Contributor`.
 
 **Responsabilidades:**
 
 - Mantener registro de contribuyentes
 - Clasificar contribuyentes por área de trabajo (staff, programación, generación de contenido, curación)
 - Proporcionar información de contacto y redes sociales
+
+`ContributorArea` "curación" (`content-pick`) nombra un área de trabajo de colaboradores, no al contexto de Selecciones.
 
 **Interfaces de API:**
 
@@ -104,27 +143,32 @@ GET /api/contributor               # Obtener lista de colaboradores
 
 ---
 
-### 4. **Contexto de Página de Inicio**
+### Mapeo contexto → módulo
 
-**Propósito:** Agregar y organizar contenido para la página de inicio.
+> El contexto no es una capa ni un módulo. La tabla dice a qué contexto sirve cada pieza hoy. La separación física por contexto es **objetivo**, no estado (ver `.claude/references/domain-model.md`).
 
-**Agregados Raíz:**
+| Pieza                                                                           | Contexto                                         | Nota                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cms/` (schemas y Studio), `src/api/_queries/`, adaptadores `Sanity*Repository` | Acervo                                           | El Acervo hoy es Sanity; las queries y los adaptadores son su borde de lectura                                                                                                                                             |
+| `literary-work` — `GET /api/literary-work`                                      | Catálogo                                         | Superficie `/literary-work`                                                                                                                                                                                                |
+| `literary-work` — `GET /api/literary-work/teasers?author=`                      | Destino del autor · Selecciones (generada)       | Sirve a dos consumidores: la lista de obras del perfil del autor (parte de su destino, leída del Acervo) y las sugerencias de lectura (selección generada)                                                                 |
+| `literary-work` — `GET /api/literary-work/:slug`                                | Lectura                                          | Destino de la obra                                                                                                                                                                                                         |
+| `collection` — `GET /api/collection`                                            | Catálogo · Selecciones (generada)                | Sirve a dos consumidores: la superficie `/collection` (hoy devuelve avances) y las colecciones sugeridas al pie de `/collection/:slug` (selección generada)                                                                |
+| `collection` — `GET /api/collection/:slug`                                      | Destino de la colección · Selecciones (generada) | Sirve a dos consumidores: la página de la colección, cuyo contenido es una selección permanente del Acervo, y las sugerencias de lectura de la página de una obra cuando se llega desde esa colección (selección generada) |
+| `author` — `GET /api/author`                                                    | Catálogo                                         | Superficie `/authors`                                                                                                                                                                                                      |
+| `author` — `GET /api/author/:slug`                                              | Destino del autor                                | Perfil; la lista de sus obras llega por `GET /api/literary-work/teasers?author=`                                                                                                                                           |
+| `content`                                                                       | Selecciones                                      | Home semanal, lo más leído, campañas, autores destacados                                                                                                                                                                   |
+| `sitemap`                                                                       | Catálogo                                         | Superficie para buscadores                                                                                                                                                                                                 |
+| `contributor`                                                                   | Administración                                   | —                                                                                                                                                                                                                          |
+| `og` (`src/api/og.controller.ts`)                                               | Transversal                                      | Imágenes de previsualización de cualquier destino                                                                                                                                                                          |
 
-- `LandingPageContent` - Contenido de la página principal
-- `ContentCampaign` - Contenido destacado/promocionado en la plataforma
+> **Transición (#2598).** Esta tabla y las interfaces de arriba describen los endpoints de hoy. #2598 los cambia en un solo cambio: al cumplirlo, borra de esta nota su punto y actualiza las filas que nombra, y con eso la nota se borra entera.
+>
+> - **#2598:** las colecciones sugeridas al pie de `/collection/:slug` dejan de leer `GET /api/collection` y pasan al endpoint de sugeridas. La fila `GET /api/collection` vuelve a ser solo Catálogo, el endpoint nuevo suma su fila en Selecciones (generada), y la interfaz de Selecciones también lo cita.
 
-**Responsabilidades:**
+### Subdominios (provisorio)
 
-- Organizar colecciones destacadas
-- Gestionar campañas de contenido con variantes responsivas
-- Mantener listados de obras más leídas y recientes
-- Proporcionar múltiples vistas según dispositivo (xs, md)
-
-**Interfaces de API:**
-
-```
-GET /api/content                   # Obtener contenido de página inicio
-```
+> Selecciones y Lectura son **core**; Catálogo y Acervo, **de soporte**; Administración, **genérico**. Es provisorio hasta redefinir los pilares del proyecto (#2718).
 
 ---
 
@@ -136,7 +180,7 @@ Un **Agregado** es un cluster de objetos de dominio (entidades y objetos de valo
 
 **Raíz de Agregado:** `LiteraryWork`
 
-> Contratos completos y decisiones de diseño en [`LITERARY_WORK_DESIGN.md`](LITERARY_WORK_DESIGN.md). `LiteraryWork` es el agregado que sirve todo el contenido narrativo del catálogo, con **invariantes implementadas en código** (factory `createLiteraryWork` + value objects brandeados en `src/models/`).
+> El shape de sección y su traducción desde el CMS están en [`SANITY.md`](SANITY.md#shape-de-sección-de-literarywork); el repository, en [`SANITY.md`](SANITY.md#repository-de-literarywork); los endpoints, en [`API.md`](API.md#literarywork); el pipeline de Markdown, en [`MARKDOWN_PIPELINE.md`](MARKDOWN_PIPELINE.md#contrato-del-pipeline). `LiteraryWork` es el agregado que sirve todo el contenido narrativo del Acervo, con **invariantes implementadas en código** (factory `createLiteraryWork` + value objects brandeados en `src/models/`, ver [Objetos de valor brandeados](#objetos-de-valor-brandeados)).
 
 ```typescript
 interface LiteraryWork {
@@ -147,10 +191,11 @@ interface LiteraryWork {
 	// Contenido
 	title: string; // Título de la obra
 	content: LiteraryWorkSection[]; // Secciones/capítulos (nunca vacío)
+	editorialNote?: SanitizedHtml; // Paratexto editorial de la redacción; opcional, solo en la vista completa
 
 	// Metadatos
 	totalReadingTime: ReadingTime; // Derivado: suma de los readingTime de sus secciones
-	sectionCount: number; // Derivado: total real de secciones (en proyecciones parciales puede superar a content.length)
+	sectionCount: number; // Derivado: total real de secciones (en la vista completa, content.length)
 	badLanguage?: boolean; // Advertencia de lenguaje explícito
 	originalPublication: string; // Atribución/publicación original
 	publishedAt: IsoDateTime; // Fecha ISO de publicación en la plataforma
@@ -185,30 +230,72 @@ interface AttributedText {
 
 `AttributedText` nombra la **forma** —un bloque de texto con atribución opcional— y no un rol: la comparten el epígrafe de una sección (cita a un tercero) y `editorialNote` de `LiteraryWork` (comentario de la redacción, no cita a nadie; en el dominio es un `SanitizedHtml` plano, no un `AttributedText`, y el frontend lo adapta al construir el binding del componente que lo renderiza). No está brandeado: su factory `createAttributedText` es composición pura sin invariante propia, la sostienen los `SanitizedHtml` de sus campos.
 
-**Invariantes de Negocio:**
+`editorialNote` es opcional y no suma ninguna invariante a `createLiteraryWork`: su ausencia es un estado válido del agregado, que se expresa como campo ausente y nunca como un string vacío.
+
+**Invariantes de Negocio (hechas cumplir por `createLiteraryWork`, que lanza ante una violación; la de `resources` la sostiene el mapeo):**
 
 - El slug debe ser único (garantizado por Sanity) y con formato válido (validado por el value object `Slug`)
+- El `title` no puede estar vacío
 - La obra debe tener al menos una sección de contenido
-- `totalReadingTime` es la suma de los `readingTime` de sus secciones (derivado en la factory); a nivel schema es un campo editable/persistido que el backend materializa (ver [`LITERARY_WORK_DESIGN.md`](LITERARY_WORK_DESIGN.md) §5)
-- `sectionCount` es el número real de secciones (derivado en la factory; en proyecciones parciales lo provee el mapper)
-- Las posiciones de sección son contiguas desde 0 en el agregado completo (`content[i].position === i`); las proyecciones parciales conservan el `position` de origen
-- `authors` exige al menos un autor (1..N) — la **obra anónima** referencia explícitamente al author "Anónimo" (slug `anonimo`, valor bien conocido del dominio; policy `isAnonymous` compara por slug, nunca por `_id`)
+- `totalReadingTime` es la suma de los `readingTime` de sus secciones (derivado en la factory); a nivel schema es un campo editable/persistido que el backend materializa (ver [Tiempo de lectura](#tiempo-de-lectura))
+- `sectionCount` es el número real de secciones (derivado en la factory; en las vistas que no transportan secciones lo provee la query)
+- Las posiciones de sección son contiguas desde 0 en el agregado completo (`content[i].position === i`)
+- `authors` exige al menos un autor (1..N) — la **obra anónima** referencia explícitamente al author "Anónimo" (slug `anonimo`, valor bien conocido del dominio; policy `isAnonymous` compara por slug, nunca por `_id`; ver [Autoría y obra anónima](#autoría-y-obra-anónima))
 - `resources` nunca contiene un ítem con `url` ausente o vacía (ver [Resource](#resource-recurso-externo))
 
 **Ciclo de Vida:**
 
 ```
-Borrador en Sanity → Publicación → Accesible para lectura en /literary-work/:slug
+Borrador en el Acervo → Publicado en el Acervo → Entrada del catálogo + destino en Lectura (/literary-work/:slug)
 ```
 
-**Vistas Polimórficas:**
+#### Vistas de LiteraryWork
+
+La interfaz de arriba es la vista completa, aplanada. En `src/models/literary-work.model.ts` las vistas comparten una base, `LiteraryWorkBase`, con lo que toda vista de una obra transporta: `_id`, `slug`, `title`, `coverImage`, `totalReadingTime`, `sectionCount` y `tags`. Cada vista declara por su cuenta lo que su proyección sí trae, `authors` y `mediaSources` con el tipo de su vista. Solo la vista completa transporta `content`, `resources`, `badLanguage`, `originalPublication`, `publishedAt` y `editorialNote`: las tarjetas y la navegación no los muestran ni deben transportarlos.
 
 - `LiteraryWork` - Vista completa (todas las secciones, autores completos)
-- `LiteraryWorkTeaser` - Vista resumida: expone un **extracto** del arranque de la obra (`excerpt`), que no declara tiempo de lectura ni posición porque su cuerpo va recortado
+- `LiteraryWorkTeaser` - Avance — vista para selecciones y para las listas de obras dentro de un destino (perfil del autor, página de colección): expone un **extracto** del arranque de la obra (`excerpt`), que no declara tiempo de lectura ni posición porque su cuerpo va recortado, a lo sumo a `LITERARY_WORK_EXCERPT_MAX_LENGTH` caracteres visibles, y sin enlaces, porque se pinta dentro del enlace de la tarjeta
 - `LiteraryWorkNavigationTeaser` - Vista mínima para navegación
 - `LiteraryWorkNavigationTeaserWithAuthors` - Vista mínima con autores resumidos
+- `LiteraryWorkCatalogEntry` - Entrada del catálogo. Es la vista del contexto Catálogo y no del Acervo, así que no extiende `LiteraryWorkBase`: no transporta `_id`, `coverImage` ni `sectionCount`. Qué propiedades lleva y por qué, en [Criterios de una entrada](#patrón-criterios-de-una-entrada)
 
-`mediaSources` lo exponen **todas** las vistas, cada una con el tipo de su vista: `LiteraryWork` transporta `Media[]` (la vista completa, con la carga del recurso); `LiteraryWorkTeaser`, `LiteraryWorkNavigationTeaser` y `LiteraryWorkNavigationTeaserWithAuthors` transportan `MediaTeaser[]` (solo el `type`), que es lo único que la tarjeta de listado necesita para pintar el ícono de la plataforma — ver [Media](#media-contenido-multimedia).
+`mediaSources` lo exponen **todas** las vistas, cada una con el tipo de su vista: `LiteraryWork` transporta `Media[]` (la vista completa, con la carga del recurso); `LiteraryWorkTeaser`, `LiteraryWorkNavigationTeaser` y `LiteraryWorkNavigationTeaserWithAuthors` transportan `MediaTeaser[]` (solo el `type`), que es lo único que el avance necesita para pintar el ícono de la plataforma — ver [Media](#media-contenido-multimedia).
+
+#### Tiempo de lectura
+
+El tiempo de lectura se deriva del texto de la obra y se persiste una sola vez.
+
+**La regla.** `countWords` cuenta las palabras del texto legible de la sección sobre el AST de `remark-parse`, sin el HTML crudo ni el `alt` de las imágenes; `deriveReadingTime` las convierte en minutos a 200 palabras por minuto, con un mínimo de 1; y `sumReadingTimes` suma las secciones para obtener el total. El texto de una obra es inmutable una vez creada, así que el valor es **write-once**: se computa una vez y se guarda en `section.readingTime`, para cada sección, y en `totalReadingTime`, en el documento, en vez de recalcularse en cada lectura. Los dos campos son opcionales en el schema y arrancan vacíos. `deriveSectionReadingTime` y `deriveTotalReadingTime` (`src/models/reading-time-derivation.model.ts`) son la fuente única del algoritmo, y viven aparte del value object `ReadingTime` para que quien solo necesita la aritmética no arrastre el parser al bundle del navegador.
+
+**El fallback.** La obra completa deriva el valor que falte sin escribirlo: la sección, desde su cuerpo, y el total, sumando las secciones. Mientras la obra no tenga lo persistido, cada lectura vuelve a derivar. La entrada del catálogo no puede hacerlo, porque su proyección no trae los cuerpos: sin `totalReadingTime` persistido, la obra queda mal formada y el catálogo la excluye. Lo mismo vale para el avance.
+
+**Obras recitadas o audiovisuales.** Cuando el contenido principal es un recitado o un audiovisual, la duración relevante es la del medio y no la del texto. No hay un campo aparte: `totalReadingTime` es editable, el editor lo carga con la duración del medio y nunca se pisa, porque un valor persistido manda sobre la suma de las secciones. El `readingTime` de cada sección siempre se deriva del texto.
+
+**Obras solo recitado.** Una obra sin versión textual mantiene la invariante de al menos una sección y se publica con:
+
+1. Una **sección editorial mínima**, de presentación o contexto curatorial del recitado. Le da a `/literary-work/:slug` el cuerpo SSR indexable que exige la estrategia SEO, y mantiene válidos el extracto y `sectionCount`.
+2. El medio en `mediaSources`.
+3. `totalReadingTime` cargado a mano con la duración real del medio.
+
+Una obra con `content: []` quedó descartada: degeneraría `totalReadingTime`, que tendría un mínimo de 1 falso; el extracto, que pasaría a opcional en cascada; y la premisa de un documento SSR indexable.
+
+> **Transitorio.** Hoy los persiste la tarea `reading-time:backfill` de `pnpm ops`, agendada a diario, con `setIfMissing`. El issue #2714 la reemplaza por el cálculo desde el Studio y una precondición de publicación; al cerrarlo, este párrafo se reescribe.
+
+#### Autoría y obra anónima
+
+**"Anónimo" es un Author real del Acervo.** La obra anónima referencia explícitamente al author de slug `anonimo`, en el CMS y en el dominio por igual. No existe el estado "sin autores": una obra tiene siempre al menos un autor.
+
+- **En el CMS**, `authors` exige al menos uno y no admite duplicados, así que el array vacío no es un estado válido y existe una única representación del anonimato, la referencia explícita. El alta arranca con Anónimo precargado (`initialValue` del schema): el editor parte de una atribución válida y la reemplaza cuando la obra tiene autoría real.
+- **El orden expresa prioridad.** El primer autor es el principal.
+- **En el dominio no hay normalización.** El ACL no filtra la referencia: el dominio recibe `authors: [Author('Anónimo')]` como cualquier otra autoría, y el mapeo es directo, sin caso especial.
+- **Se compara por slug, con `every` y no con `some`.** Si una obra referencia a Anónimo y a un autor real, tiene autoría real y no es anónima. El caso esperado de anonimato es exactamente `[Anónimo]`.
+- **El costo aceptado** es que el dominio conoce un valor especial, el slug `anonimo`. A cambio, la atribución "Anónimo" es visible y navegable como la de cualquier autor.
+
+Consecuencias:
+
+- **UI:** el byline sale natural del modelo, y la página del autor Anónimo existe y lista las obras anónimas: es un comportamiento aceptado y deseado.
+- **JSON-LD:** la obra anónima emite `author` como una `Person` "Anónimo", la representación real del Acervo, y una obra con varios autores emite un arreglo de `Person`.
+- **Carga editorial:** las obras anónimas se consultan por referencia al autor `anonimo`, con GROQ estándar y sin queries especiales por array vacío.
 
 ---
 
@@ -258,13 +345,13 @@ interface AuthorNationality {
 **Ciclo de Vida:**
 
 ```
-Borrador de perfil -> Publicación de perfil -> Perfil disponible para búsqueda
+Borrador de perfil -> Publicación de perfil -> Entrada del catálogo /authors + perfil como destino
 ```
 
 **Vistas Polimórficas:**
 
 - `Author` - Vista completa (incluye biografía y recursos)
-- `AuthorTeaser` - Vista resumida: no declara `biography` (la ausencia se expresa en el tipo, no en un valor vacío) ni `resources` (`Array<never>`)
+- `AuthorTeaser` - Avance: no declara `biography` (la ausencia se expresa en el tipo, no en un valor vacío) ni `resources` (`Array<never>`)
 
 ---
 
@@ -272,7 +359,7 @@ Borrador de perfil -> Publicación de perfil -> Perfil disponible para búsqueda
 
 **Raíz de Agregado:** `Collection`
 
-> `Collection` es la única raíz de este contexto, con página propia que sirve su catálogo y su detalle. El sitemap la lista por slug. Sus invariantes están **hechas cumplir en código** (factory `createCollection` + el value object `Slug`, en `src/models/collection.model.ts`) — la dirección del proyecto es que cada entidad nueva del catálogo sume sus invariantes al código en vez de solo documentarlas.
+> `Collection` es un documento del Acervo; su página es el destino de la colección y su contenido funciona como selección permanente. El listado `/collection` es superficie del Catálogo, y el sitemap la lista por slug. Sus invariantes están **hechas cumplir en código** (factory `createCollection` + el value object `Slug`, en `src/models/collection.model.ts`) — la dirección del proyecto es que cada entidad nueva del Acervo sume sus invariantes al código en vez de solo documentarlas.
 
 ```typescript
 interface Collection {
@@ -310,16 +397,16 @@ interface Collection {
 - `count` se deriva en la factory (`literaryWorks.length`); no se recibe como dato, así que no puede discrepar del número real de obras **mientras la query no acote `literaryWorks`**. Si el listado se pagina, el total pasa a ser un dato de entrada y la derivación deja de valer.
 - El abanico de portadas (`imagery.kind === 'sample'`) tiene **exactamente tres** imágenes. La tupla lo garantiza en compilación, pero el agregado se construye desde GROQ, donde un abanico corto encaja igual.
 
-**La vista de teaser tiene su propia factory (`createCollectionTeaser`):**
+**La vista de avance tiene su propia factory (`createCollectionTeaser`):**
 
-Muestra la colección **sin transportar sus obras**, así que no puede derivar `count`: lo **recibe** como dato —la query lo trae contando referencias sin resolverlas— y exige que sea al menos uno. Es la invariante "al menos una obra" traducida a lo único que el teaser sí transporta. Las demás —título no vacío, slug válido, abanico de tres— le siguen aplicando igual.
+Muestra la colección **sin transportar sus obras**, así que no puede derivar `count`: lo **recibe** como dato —la query lo trae contando referencias sin resolverlas— y exige que sea al menos uno. Es la invariante "al menos una obra" traducida a lo único que el avance sí transporta. Las demás —título no vacío, slug válido, abanico de tres— le siguen aplicando igual.
 
-Existe como factory y no como proyección suelta porque el repository produce teasers desde la query: armarlos como objeto literal perdería esas reglas sin que nada avise. El ensamblado del teaser (`mapSanityCollectionTeaser`, `mapSharedCollectionFields`, `resolveCollectionImagery`) vive en `src/api/modules/collection/collection-teaser.acl.ts` — módulo compartido entre `SanityCollectionRepository` y `SanityContentRepository`, porque las dos proyectan una colección referenciada, cada una desde su propio agregado. Ver [`sanity-acl.md`](../.claude/references/sanity-acl.md).
+Existe como factory y no como proyección suelta porque el repository produce avances desde la query: armarlos como objeto literal perdería esas reglas sin que nada avise. El ensamblado del avance (`mapSanityCollectionTeaser`, `mapSharedCollectionFields`, `resolveCollectionImagery`) vive en `src/api/modules/collection/collection-teaser.acl.ts` — módulo compartido entre `SanityCollectionRepository` y `SanityContentRepository`, porque las dos proyectan una colección referenciada, cada una desde su propio agregado. Ver [`sanity-acl.md`](../.claude/references/sanity-acl.md).
 
 **Ciclo de Vida:**
 
 ```
-Creación de colección → Adición de obras literarias → Publicación de colección
+Borrador en el Acervo → Publicado en el Acervo → Entrada del catálogo + destino (/collection/:slug)
 ```
 
 **Relación con LiteraryWork:**
@@ -340,7 +427,7 @@ Las obras se referencian directamente en el array `literaryWorks`. Cada entrada 
 **Vistas Polimórficas:**
 
 - `Collection` - Vista completa (incluye todas las obras literarias)
-- `CollectionTeaser` - Vista sin obras (`literaryWorks: Array<never>`)
+- `CollectionTeaser` - Avance: vista sin obras (`literaryWorks: Array<never>`)
 
 ---
 
@@ -395,6 +482,8 @@ interface ContributorLink {
 
 **Raíz de Agregado:** `LandingPageContent`
 
+> Pertenece al contexto de **Selecciones**: es una selección temporal que rota por semana.
+
 ```typescript
 interface LandingPageContent {
 	// Identidad
@@ -428,10 +517,10 @@ El campo `storyCount` cuenta los documentos de **ambos** `_type` que hoy convive
 
 **Responsabilidades:**
 
-- Agregar contenido de múltiples contextos para presentación en página inicio
+- Elegir y ordenar contenido del Acervo para presentarlo en la página inicio
 - Mantener datos de lectura y estadísticas
 
-`HighlightedAuthor` es una proyección de curación de este contexto, no una vista del agregado `Author`: su conteo es un dato que solo esta pantalla paga, y sus etiquetas viajan en el wrapper porque `AuthorTeaser` entrega la suya vacía en toda vista del repositorio.
+`HighlightedAuthor` es una proyección de Selecciones, no una vista del agregado `Author`: su conteo es un dato que solo esta pantalla paga, y sus etiquetas viajan en el wrapper porque `AuthorTeaser` entrega la suya vacía en toda vista del repositorio.
 
 El tope de seis rige la edición en el Studio y no lo ya persistido, así que el mapeo lo vuelve a aplicar como salvaguarda.
 
@@ -443,13 +532,39 @@ El tope de seis rige la edición en el Studio y no lo ya persistido, así que el
 
 Los **Objetos de Valor** son objetos sin identidad propia que representan conceptos del dominio. Son inmutables y se comparan por su contenido, no por su referencia.
 
+### Objetos de valor brandeados
+
+Los value objects de `LiteraryWork` siguen el patrón _branded type_ + factory: un tipo primitivo con una marca que solo produce una factory `create*`, que valida y lanza si no se cumple la invariante. Viven en `src/models/*.model.ts`. `Author` todavía usa tipos primitivos para estos conceptos: promoverlos es roadmap (#1503).
+
+| VO              | Tipo                          | Invariante (la factory lanza si no se cumple)                                                                                                                                                                                                          | Archivo                   |
+| --------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
+| `Slug`          | `string & Brand`              | Formato `/^[a-z0-9]+(?:-[a-z0-9]+)*$/`                                                                                                                                                                                                                 | `slug.model.ts`           |
+| `WordCount`     | `number & Brand`              | Entero `>= 0`. **Interno**: lo produce `countWords` y lo consume `deriveReadingTime`; no forma parte de ninguna interfaz de dominio pública                                                                                                            | `word-count.model.ts`     |
+| `ReadingTime`   | `number & Brand`              | Entero `>= 1` (minutos)                                                                                                                                                                                                                                | `reading-time.model.ts`   |
+| `Markdown`      | `string & Brand`              | No vacío (`trim() !== ''`). Marca la **frontera CMS**: markdown crudo validado                                                                                                                                                                         | `markdown.model.ts`       |
+| `SanitizedHtml` | `string & Brand`              | No vacío, y sin las construcciones que el pipeline nunca emite (`<script>`, handlers `on…=`, `javascript:`). **No sanea**: la garantía de que el HTML es seguro la da el [pipeline](MARKDOWN_PIPELINE.md#contrato-del-pipeline), que brandea este tipo | `sanitized-html.model.ts` |
+| `SectionTitle`  | `{ value; toAnchor(): Slug }` | No vacío; `toAnchor()` deriva un `Slug` válido vía `slugify`                                                                                                                                                                                           | `section-title.model.ts`  |
+
+`IsoDateTime` es el tipo de `publishedAt`, definido en `src/utils/date.utils.ts`. No es un brand sino un tipo de plantilla (`YYYY-MM-DDT…`), y su factory validadora `createIsoDateTime` lanza si el valor no tiene esa forma.
+
+#### Anclas de sección
+
+`SectionTitle.toAnchor()` normaliza el título de la sección con `slugify` (`lower: true, strict: true`: quita tildes y signos, en kebab-case) y valida el resultado con `createSlug`: `createSectionTitle('¡Capítulo Uno!').toAnchor()` devuelve `'capitulo-uno'`, tipado como `Slug`. Sirve a la **navegación dentro del documento** de `/literary-work/:slug`: anclas estables para una tabla de contenidos y deep-links (`/literary-work/la-obra#capitulo-uno`), que consumirá la navegación multi-sección (#1854). Es complementaria de la obtención de una sección puntual ([API.md](API.md#lectura-de-una-sección-puntual)): el ancla desplaza dentro del documento ya cargado, mientras que traer una porción por request no está implementado.
+
+Dos casos quedan abiertos hasta que se construya esa navegación (#1854):
+
+- **Títulos duplicados** producen anclas duplicadas. La deduplicación, por ejemplo con un sufijo `-2`, es responsabilidad de la capa que renderiza la navegación.
+- **Secciones sin `title`** no tienen un ancla derivable del título. El fallback natural es un ancla posicional construida desde `position` (como `#seccion-3`), y su formato exacto se decide al construir la navegación.
+
+---
+
 ### Media (Contenido Multimedia)
 
 **Propósito:** Encapsular diferentes tipos de contenido multimedia.
 
 Dos ejes **ortogonales** organizan el modelo, y conviene no confundirlos:
 
-1. **Qué transporta la proyección.** `Media` es la vista **completa** — la de la página, con la carga (`data`, obligatorio) con la que un widget reproduce el recurso. `MediaTeaser` es la vista de **listado** — el `type`, con el que la tarjeta pinta el ícono de la plataforma, y el `title`, que está por **identidad**: sin él dos recursos de la misma plataforma son indistinguibles, y quien ofrezca elegir entre ellos no puede decir cuál se eligió ni nombrarlos. Ninguno de los dos arrastra costo: son campos planos del documento, a diferencia de la descripción (que cruza el pipeline de Markdown) y de la URL del audio (que dereferencia un asset). Cada una tiene su propia proyección GROQ y su propio mapper (`mapMediaSources` y `mapMediaTeasers`, respectivamente); el teaser no puede prometer lo que su proyección no trae. `data` es obligatorio en `Media` para que la carga no se pueda omitir al armar la vista completa: mientras fue opcional, copiar los campos textuales de un recurso bastaba para construir algo que el compilador aceptaba como reproducible.
+1. **Qué transporta la proyección.** `Media` es la vista **completa** — la de la página, con la carga (`data`, obligatorio) con la que un widget reproduce el recurso. `MediaTeaser` es la vista de **avance** — el `type`, con el que el avance pinta el ícono de la plataforma, y el `title`, que está por **identidad**: sin él dos recursos de la misma plataforma son indistinguibles, y quien ofrezca elegir entre ellos no puede decir cuál se eligió ni nombrarlos. Ninguno de los dos arrastra costo: son campos planos del documento, a diferencia de la descripción (que cruza el pipeline de Markdown) y de la URL del audio (que dereferencia un asset). Cada una tiene su propia proyección GROQ y su propio mapper (`mapMediaSources` y `mapMediaTeasers`, respectivamente); el teaser no puede prometer lo que su proyección no trae. `data` es obligatorio en `Media` para que la carga no se pueda omitir al armar la vista completa: mientras fue opcional, copiar los campos textuales de un recurso bastaba para construir algo que el compilador aceptaba como reproducible.
 2. **Cómo se correlaciona el tag con su carga.** Dentro de la vista completa, `Media` es el **supertipo** —`data: unknown`, sin correlación entre el tag y la forma de la carga— y `MediaTypes` la **unión discriminada** que consumen los widgets, donde cada tag ya fija su `data`. Se pasa de uno al otro con los type guards de abajo, nunca con una aserción.
 
 ```typescript
@@ -516,7 +631,7 @@ interface ResourceType {
 
 > `url` es la razón de ser del recurso: sin un enlace válido, no hay nada que enlazar. El schema de Sanity la exige y valida su forma de URL, pero esa regla rige la **edición** en el Studio, no el dato ya persistido — un documento anterior a la regla, o escrito por script o migración, puede tenerla ausente o vacía sin que el Studio lo señale. El ACL cierra esa brecha en la frontera: `mapResources` descarta, con un `console.warn` para hacerlo visible en logs, todo recurso cuyo `url` no sea un string no vacío. Por eso `Author.resources` y `LiteraryWork.resources` nunca transportan un ítem incompleto — la garantía es del mapeo, no del schema.
 
-> El ícono que acompaña a un recurso en la interfaz lo resuelve el frontend a partir del `slug` del tipo, contra el mapa local de `@models/icon.model`. No viaja desde el CMS.
+> El ícono que acompaña a un recurso en la interfaz lo resuelve el frontend a partir del `slug` del tipo, contra el mapa local de `@app-models/icon.model`. No viaja desde el CMS.
 
 > El nombre `description` no implica un mismo tipo en todo el modelo: en `ResourceType` y en [`Tag`](#tag-etiqueta) es texto plano, mientras que `Media.description` es HTML saneado y `Collection.description` es Markdown saneado a HTML. Conviene mirar la interfaz antes de asumir el formato.
 
@@ -547,50 +662,6 @@ interface Tag {
 > El nombre `description` no implica un mismo tipo en todo el modelo: en `Tag` y en [`ResourceType`](#resource-recurso-externo) es texto plano, mientras que `Media.description` es HTML saneado y `Collection.description` es Markdown saneado a HTML. Conviene mirar la interfaz antes de asumir el formato.
 
 > Una etiqueta no lleva ícono: el componente `Tag` renderiza solo su título. El CMS supo tener un campo de ícono, pero ninguna superficie lo mostraba.
-
----
-
-### Icon (Ícono)
-
-**Propósito:** Referenciar iconos desde diferentes proveedores.
-
-> Ninguna entidad del dominio lo declara ya: ni `Tag` ni `ResourceType` llevan ícono. Otras superficies sí muestran íconos, cada una por su cuenta —el pie de página y los botones de compartir los nombran literalmente en el código—, pero ninguna usa este tipo.
-
-```typescript
-interface Icon {
-	name: string; // Identificador del ícono
-	provider: string; // Proveedor ('FontAwesome', 'SimpleIcons', etc.)
-}
-```
-
-**Proveedores soportados:**
-
-- FontAwesome - Iconos versátiles
-- SimpleIcons - Logos de marcas
-- Custom - Iconos personalizados
-
----
-
-### Link (Enlace)
-
-**Propósito:** Representar enlaces internos y externos.
-
-```typescript
-interface InternalLink {
-	path: string; // Ruta interna (ej: "/literary-work/la-casa-de-los-espíritus")
-	label: string; // Texto del enlace
-}
-
-interface UrlLink {
-	url: string; // URL externa
-	label: string; // Texto del enlace
-	ariaLabel: string; // Etiqueta de accesibilidad
-	icon: IconName; // Nombre de un ícono de los sets de @ng-icons instalados
-	alt: string; // Texto alternativo
-}
-```
-
-**Patrón:** Polimorfismo mediante tipos específicos.
 
 ---
 
@@ -627,23 +698,56 @@ El **Lenguaje Ubicuo** es el lenguaje estructurado alrededor del modelo de domin
 
 ### Términos Clave
 
-| Término                  | Definición                                                                                                    | Contexto              |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------- | --------------------- |
-| **Obra literaria**       | Obra con secciones/capítulos (`LiteraryWork`)                                                                 | Catálogo de Contenido |
-| **Sección / Capítulo**   | Unidad de contenido de una obra literaria: epígrafes + cuerpo Markdown saneado                                | Catálogo de Contenido |
-| **Anónimo**              | Author real del catálogo (slug `anonimo`) que representa la obra sin autoría atribuida (policy `isAnonymous`) | Catálogo de Contenido |
-| **Slug**                 | Identificador amigable, único e inmutable basado en el título                                                 | Todos                 |
-| **Teaser**               | Vista reducida de una entidad para listados y navegación                                                      | Todos                 |
-| **Colección**            | Agrupación temática u editorial de obras literarias (`Collection`)                                            | Curación              |
-| **Colaborador**          | Persona que contribuye al proyecto en algún rol                                                               | Administración        |
-| **Recurso**              | Enlace externo a información complementaria                                                                   | Catálogo de Contenido |
-| **Campaña de Contenido** | Promoción temporal de contenido con variantes responsivas                                                     | Página de Inicio      |
-| **Curaduría**            | Proceso de seleccionar, ordenar y presentar obras                                                             | Curación              |
-| **Faceta**               | Etiqueta con su conteo dentro del resultado visible y su estado de selección (`CollectionFacet`)              | Curación              |
+| Término                  | Código                     | Definición                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Contexto                                                |
+| ------------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **Acervo**               | `Holdings`                 | Obras, autores y colecciones como bienes digitales, con borradores y documentos publicados. Entran y salen del catálogo al publicarse y despublicarse                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Acervo                                                  |
+| **Obra literaria**       | `LiteraryWork`             | Obra con secciones/capítulos                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Acervo                                                  |
+| **Sección / Capítulo**   | `LiteraryWorkSection`      | Unidad de contenido de una obra: epígrafes + cuerpo Markdown saneado                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Acervo                                                  |
+| **Autor**                | `Author`                   | Persona a la que se atribuye una obra; tiene perfil propio                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Acervo                                                  |
+| **Anónimo**              | —                          | Autor real del Acervo (slug `anonimo`) que representa la obra sin autoría atribuida (policy `isAnonymous`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Acervo                                                  |
+| **Colección**            | `Collection`               | Documento que agrupa obras con un criterio temático o editorial. Su contenido cambia sin temporalidad definida: en general es inmutable, y por eso funciona como selección permanente                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Acervo (documento) · Selecciones (selección permanente) |
+| **Recurso**              | `Resource`                 | Enlace externo a información complementaria                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Acervo                                                  |
+| **Etiqueta**             | `Tag`                      | Término de taxonomía referenciable desde obras, autores y colecciones                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Todos                                                   |
+| **Slug**                 | `Slug`                     | Identificador amigable, único e inmutable basado en el título                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Todos                                                   |
+| **Mal formado**          | `Malformed<Agregado>Error` | Estado de un documento del Acervo cuyos datos no permiten construir el modelo de dominio. No depende de quién lo consume: el error nombra el estado, y la consecuencia la nombra quien descarta el documento.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Acervo                                                  |
+| **Catálogo**             | `Catalog`                  | Instrumento para localizar y acceder a las entradas del Acervo publicado. Modelo de lectura, no aggregate. Publica sus entradas en el sobre `Catalog<E>` = `{ entries, total }` (`src/models/catalog.model.ts`), donde `total` cuenta las entradas que publica después de excluir lo mal formado y antes de paginar: una página lista algunas, nunca más                                                                                                                                                                                                                                                                                                                                                                                                                         | Catálogo                                                |
+| **Entrada**              | `<Entidad>CatalogEntry`    | Lo que el catálogo muestra de una obra, un autor o una colección. Unión discriminada `CatalogEntry` sobre `CatalogEntryBase<K>` (`kind` + `slug`), con `K` restringido a `CatalogEntryKind`, la unión de los tipos de entrada que existen (`CATALOG_ENTRY_KINDS`); la base no lleva etiqueta común, cada entrada conserva su campo natural (`title` o `name`). `CatalogEntryBase<K>` y `CatalogEntry` viven en `src/models/catalog.model.ts`; `LiteraryWorkCatalogEntry`, en `src/models/literary-work.model.ts`, y su factory hace cumplir slug válido, título no vacío y al menos un autor, y proyecta exactamente las propiedades de la tabla de abajo. `/literary-work` consume `LiteraryWorkCatalogEntry`; las entradas de autor y colección, _pendientes_ (#2515 y #2725). | Catálogo                                                |
+| **Pertenencia**          | `CatalogMembership`        | Especificación del Catálogo: "publicada y cumple las invariantes de su entrada". La aplica el ACL y la compartirá el sitemap (#2715). El Acervo va a impedir publicar lo incompleto (#2714), y el Catálogo igual verifica, por las escrituras que no pasan por el Studio. _Objetivo: hoy la aproximan la query GROQ, que solo trae publicados, y el ACL, que descarta lo mal formado; no existe como función ni como spec_                                                                                                                                                                                                                                                                                                                                                       | Catálogo                                                |
+| **Criterios**            | —                          | **Acceso**: llegar al destino (`slug` y la etiqueta del enlace, `title` o `name`). **Localización**: el orden (por slug) y los filtros (etiquetas, autores). **Decisión**: decidir si ir (tiempo de lectura, nacionalidad, años, etc.). Toda propiedad de una entrada se justifica por al menos uno; la que no cumple ninguno no se consulta                                                                                                                                                                                                                                                                                                                                                                                                                                     | Catálogo                                                |
+| **Faceta**               | `CollectionFacet`          | Etiqueta con su conteo dentro del resultado visible y su estado de selección                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Catálogo                                                |
+| **Destino**              | `Destination`              | **Relación**, no contexto ni tipo: lleva de una entrada a la vista completa de su entidad (la obra en Lectura; el autor en su perfil, que incluye la lista de sus obras; la colección en su página, con sus obras). Se resuelve con `destinationOf(entry)` a partir de `kind` y `slug` (_pendiente_, #2717: se introduce cuando una superficie consuma la unión `CatalogEntry` y no una sola entrada). Se puede promover a tipo propio si aparece un destino que no sea una página                                                                                                                                                                                                                                                                                               | Catálogo → Lectura / perfil / colección                 |
+| **Selección**            | —                          | Parte del Acervo elegida y ordenada para presentarla. **Curada** (la elige el editor) o **generada** (la producen métricas o un algoritmo)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Selecciones                                             |
+| **Curaduría**            | —                          | Elegir y ordenar parte del Acervo para presentarlo: el origen de las selecciones curadas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Selecciones                                             |
+| **Avance**               | `*Teaser`                  | Vista para selecciones y para las listas de obras dentro de un destino (perfil del autor, página de colección), con lo que invita a leer o visitar la entidad (portada, extracto, medios)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Selecciones · destinos                                  |
+| **Campaña de contenido** | `ContentCampaign`          | Promoción temporal de contenido con variantes responsivas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Selecciones                                             |
+| **Lectura**              | `Reading`                  | Leer una obra y lo que el lector hace al leer. Contexto condicional                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Lectura                                                 |
+| **Colaborador**          | `Contributor`              | Persona que contribuye al proyecto en algún rol                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Administración                                          |
+
+> **Uso del vocabulario.** _Listado_ es una palabra genérica, sin significado de dominio: nombra cualquier lista que una superficie muestre, sea del catálogo, de un destino o de una selección. _Catálogo_ nombra solo el contexto; el inventario completo de lo cargado es el Acervo, y ni Storybook ni la lista de tareas de `pnpm ops` se llaman catálogo. _Entrada_ a secas es la del catálogo; la de Storybook se nombra siempre calificada ("entrada de Storybook"), y _punto de acceso_ no se usa como sinónimo. _Teaser_ es el avance, no la vista de los listados del catálogo.
 
 ---
 
 ## Patrones y Estrategias
+
+### Patrón: Criterios de una entrada
+
+Toda propiedad de una entrada del catálogo se justifica por al menos uno de tres criterios:
+
+- **Acceso**: lo que hace falta para llegar al destino y nombrar el enlace: el `slug` y la etiqueta (`title` en obras y colecciones, `name` en autores). El `kind` no es una propiedad que se consulte: lo fija el tipo de entrada y, junto con el `slug`, resuelve el destino.
+- **Localización**: el orden, por slug, y los filtros, por etiquetas y por autores.
+- **Decisión**: lo que ayuda a decidir si ir: el tiempo de lectura, la nacionalidad o los años del autor, etc.
+
+La que no cumple ninguno no se consulta. Esto distingue a la entrada del avance: el avance puede llevar portada, extracto y medios porque su trabajo es invitar, no permitir localizar.
+
+Propiedades de cada entrada (la de obra está implementada y la sirve `GET /api/literary-work`: la proyecta la query `literaryWorkCatalogEntriesQuery` y la construye `createLiteraryWorkCatalogEntry`; las de autor y colección, pendientes en #2515 y #2725). La entrada transporta además `kind`, el discriminante que fija su tipo, que no se consulta:
+
+| Entrada                    | Propiedades                                                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `LiteraryWorkCatalogEntry` | `slug`, `title`, `authors{slug, name}`, `totalReadingTime`, `tags{slug, title}`                                   |
+| `AuthorCatalogEntry`       | `slug`, `name`, `nationality{flag, country}`, `bornOnYear`, `diedOnYear`, `tags{slug, title}`                     |
+| `CollectionCatalogEntry`   | `slug`, `title`, `description`, `imagery`, `count`, `tags{slug, title}` (todas las etiquetas, no solo la primera) |
+
+La factory de la entrada **proyecta** autores y etiquetas campo por campo, en lugar de esparcirlos: el tipado estructural dejaría pasar un `Author` o un `Tag` completo, y la entrada transportaría campos que su contrato excluye.
 
 ### Patrón: Faceta (Faceted Navigation)
 
@@ -653,7 +757,7 @@ El **Lenguaje Ubicuo** es el lenguaje estructurado alrededor del modelo de domin
 
 **Semántica que hay que preservar:**
 
-- El conteo se calcula sobre lo que está a la vista, **no** sobre el catálogo entero: al elegir una etiqueta, las demás ajustan su número a lo que queda.
+- El conteo se calcula sobre lo que está a la vista, **no** sobre el conjunto completo que se está filtrando: al elegir una etiqueta, las demás ajustan su número a lo que queda.
 - Una faceta que llegaría a cero no se ofrece. De ahí se sigue una garantía que conviene no romper: elegir filtros **nunca puede vaciar el listado**, porque toda faceta ofrecida tiene al menos una entidad detrás.
 - Combinar dos facetas es conjunción, no disyunción: el resultado son las entidades que llevan **todas** las etiquetas elegidas.
 - La selección no es estado de la faceta sino del listado: quien filtra decide, y la faceta se limita a reflejar esa decisión. Así el panel nunca puede discrepar de lo que se está mostrando.
@@ -695,18 +799,28 @@ GET /api/author/jorge-luis-borges
 **Implementación:**
 
 ```typescript
-// Vista completa para lectura profunda
-LiteraryWork → incluye secciones, autores completos
+// Vista completa — destino: Lectura (obra), perfil (autor), página (colección)
+LiteraryWork → secciones, autores completos
+Author → biografía y recursos
+Collection → sus obras, como avances
 
-// Vista para listados
+// Avance — vista para selecciones y para las listas de obras dentro de un destino (perfil del
+// autor, página de colección): lo que invita a leer o visitar (portada, extracto, medios)
 LiteraryWorkTeaser → extracto del arranque, sin secciones completas
+AuthorTeaser · CollectionTeaser
 
-// Vista para navegación
+// Navegación — enlace mínimo dentro de una selección (lo más leído, lo último)
 LiteraryWorkNavigationTeaser → información mínima
+LiteraryWorkNavigationTeaserWithAuthors → con autores resumidos
 
-// Vista con autores para contexto
-LiteraryWorkNavigationTeaserWithAuthors → referencia a los autores
+// Entrada de catálogo — la de obra implementada; las de autor y colección, pendientes (#2515, #2725): lo mínimo que justifican los criterios
+LiteraryWorkCatalogEntry · AuthorCatalogEntry · CollectionCatalogEntry
+
+// Catálogo — el sobre en el que el catálogo publica sus entradas
+Catalog<E> → { entries, total }
 ```
+
+> **Transitorio.** Hoy los endpoints del Catálogo `GET /api/collection` y `GET /api/author`, y las páginas `/authors` y `/collection`, todavía sirven y consumen avances, aunque el avance sea la vista de las selecciones y de las listas dentro de un destino. Deja de ser así cuando existan sus entradas de catálogo (#2515 para autores, #2725 para colecciones).
 
 **Beneficios:**
 
@@ -752,6 +866,8 @@ Frontend / API Client
 
 **Ubicación:** `src/api/_utils/functions.ts`
 
+`LiteraryWork` es la excepción: su ACL vive dentro del repository, no en `_utils/`. Ver [`SANITY.md`](SANITY.md#repository-de-literarywork).
+
 **Funciones Clave:**
 
 - `mapAuthor()` - Author completo
@@ -787,9 +903,16 @@ La arquitectura de La Cuentoneta sigue un modelo de capas explícito:
 
 ### Responsabilidades por Capa
 
+**Kernel compartido (src/)**
+
+- `models/` - Modelo de dominio compartido por la app, el backend y el Studio (capa de dominio)
+- `utils/` - Utilidades puras compartidas
+- `sanity/` - Tipos generados del schema de Sanity
+- `mocks/` - Corpus de prueba compartido
+
 **Frontend (src/app)**
 
-- `models/` - Definición de tipos (capa de dominio)
+- `models/` - Tipos de configuración de UI (capa de presentación)
 - `providers/` - Servicios Angular (capa de aplicación)
 - `pages/` - Componentes de página (capa de presentación)
 - `components/` - Componentes reutilizables (capa de presentación)
@@ -799,9 +922,11 @@ La arquitectura de La Cuentoneta sigue un modelo de capas explícito:
 - `modules/*/` - Servicios de negocio (capa de aplicación/dominio)
 - `_queries/` - Consultas GROQ (capa de infraestructura)
 - `_utils/functions.ts` - Mapeo (capa anti-corrupción)
-- `_helpers/sanity.ts` - Cliente Sanity (capa de infraestructura)
+- `_helpers/sanity-connector.ts` - Clientes de Sanity de lectura y de escritura (capa de infraestructura)
 
 ---
+
+## Referencias
 
 ### Conceptos Clave
 
@@ -814,7 +939,7 @@ La arquitectura de La Cuentoneta sigue un modelo de capas explícito:
 
 - [Guía de Desarrollo](./DEVELOPMENT_GUIDE.md) - Setup y proceso de desarrollo
 - [Sanity CMS Integration](./SANITY.md) - Detalles de CMS y tipado
-- [Documentación de Arquitectura](./DEVELOPMENT_GUIDE.md#arquitectura) - Visión general técnica
+- [Tech Stack](./DEVELOPMENT_GUIDE.md#tech-stack) - Visión general técnica
 - [Estrategias de Actualización de Contenido](./CONTENT_UPDATE_STRATEGIES.md) - cron jobs y generación automática de configuraciones
 
 ### Comunidad y Aprendizaje
@@ -828,32 +953,31 @@ La arquitectura de La Cuentoneta sigue un modelo de capas explícito:
 ## Apéndice: Diagrama de Contextos
 
 ```
-┌────────────────────────────────────────────────────────────────┐
-│                     LA CUENTONETA                              │
-├────────────────────────────────────────────────────────────────┤
-│                                                                │
-│  ┌─────────────────────────┐  ┌─────────────────────────┐   │
-│  │  CATÁLOGO DE CONTENIDO  │  │ CURACIÓN Y COLECCIONES │   │
-│  │                         │  │                         │   │
-│  │  • LiteraryWork         │  │  • Collection          │   │
-│  │  • Author               │  │                        │   │
-│  │  • Resource             │  │                        │   │
-│  │  • Media                │  └─────────────────────────┘   │
-│  │                         │           ▲                     │
-│  │                         │           │                     │
-│  └────────────────────────►├──────────┘                     │
-│                            │                                 │
-│  ┌─────────────────────────┼─────────────────────────┐     │
-│  │                         │                         │     │
-│  │  ADMINISTRACIÓN         │  PÁGINA DE INICIO       │     │
-│  │                         │                         │     │
-│  │  • Contributor          │  • LandingPageContent  │     │
-│  │  • ContributorArea      │  • ContentCampaign     │     │
-│  │                         │  • mostRead            │     │
-│  │                         │  • latestReads         │     │
-│  │                         │  • campaigns           │     │
-│  │                         │                         │     │
-│  └─────────────────────────┴─────────────────────────┘     │
-│                                                                │
-└────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────┐
+│                           LA CUENTONETA                              │
+├──────────────────────────────────────────────────────────────────────┤
+│                    ┌──────────────────────────────┐                  │
+│                    │            ACERVO            │                  │
+│                    │  LiteraryWork · Author ·     │                  │
+│                    │  Collection (documentos)     │                  │
+│                    │  borrador ⇄ publicado        │                  │
+│                    └──────────────┬───────────────┘                  │
+│                                   │ upstream (ACL)                   │
+│          ┌────────────────────────┼────────────────────────┐         │
+│          ▼                        ▼                        ▼         │
+│  ┌───────────────┐       ┌─────────────────┐      ┌────────────────┐ │
+│  │   CATÁLOGO    │       │   SELECCIONES   │      │    LECTURA     │ │
+│  │ solo lectura  │       │ curadas ·       │      │ (condicional)  │ │
+│  │ entradas      │       │ generadas       │      │ obra para leer │ │
+│  │ pertenencia   │       │ avances         │      │                │ │
+│  └───────┬───────┘       └─────────────────┘      └───────▲────────┘ │
+│          │  Destino (relación): obra → Lectura ·          │          │
+│          │  autor → perfil · colección → su página        │          │
+│          └────────────────────────────────────────────────┘          │
+│                                                                      │
+│  ┌────────────────┐                                                  │
+│  │ ADMINISTRACIÓN │  independiente                                   │
+│  │  Contributor   │                                                  │
+│  └────────────────┘                                                  │
+└──────────────────────────────────────────────────────────────────────┘
 ```

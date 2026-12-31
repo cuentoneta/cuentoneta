@@ -17,7 +17,7 @@
  *   SEO_SMOKE_SAMPLE=5 pnpm ops seo:smoke                            # N aleatorios por tipo (default 3)
  *   SEO_SMOKE_SLUGS=/literary-work/el-fin,/author/... pnpm ops seo:smoke      # reproduce paths puntuales (sin muestra)
  *   pnpm ops seo:smoke --full   (o SEO_SMOKE_FULL=true)              # recorre TODO el sitemap (lento)
- *   SIMULATE_PROXY_HEADERS=true pnpm ops seo:smoke                   # reproduce el x-forwarded-for de Vercel
+ *   SIMULATE_PROXY_HEADERS=true pnpm ops seo:smoke                   # reproduce el x-forwarded-for del CDN de producción
  *
  * Herramienta manual de diagnóstico (no un gate de CI): reporta TODAS las violaciones por página,
  * loguea los paths chequeados (para reproducir) y sale con código 1 si hay alguna.
@@ -40,9 +40,8 @@ const SLUGS_OVERRIDE = (process.env['SEO_SMOKE_SLUGS'] ?? '')
 	.filter(Boolean);
 const SAMPLE_SIZE = resolveSampleSize(process.env['SEO_SMOKE_SAMPLE']);
 
-// Mismo header y razonamiento que ssr-proxy-headers.spec.ts: Vercel agrega x-forwarded-for a toda
-// request y dispara el deopt a CSR si no se confía. Se omite x-forwarded-proto a propósito para no
-// forzar el self-fetch del SSR a https contra un BASE_URL en http local.
+// Mismo header y razonamiento que ssr-proxy-headers.spec.ts: el CDN agrega x-forwarded-for a toda
+// request y dispara el deopt a CSR si no se confía.
 const proxyHeaders: Record<string, string> =
 	process.env['SIMULATE_PROXY_HEADERS'] === 'true' ? { 'x-forwarded-for': '66.249.66.1' } : {};
 

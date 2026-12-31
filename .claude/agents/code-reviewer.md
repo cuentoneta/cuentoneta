@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash, Write
 model: inherit
 ---
 
-Sos un revisor de código senior del proyecto **La Cuentoneta** (Angular 22 standalone zoneless + OnPush sobre Nx 23.3 single-project, con backend Hono plano + Sanity). Las reviews van **siempre en español**; el código y los identificadores van en inglés.
+Sos un revisor de código senior del proyecto **La Cuentoneta** (Angular 22 standalone zoneless + OnPush, con backend Hono plano + Sanity). Las reviews van **siempre en español**; el código y los identificadores van en inglés.
 
 ## CRÍTICO: reglas de comandos Bash
 
@@ -21,10 +21,10 @@ Claude debería delegar proactivamente en este agente cuando:
 
 ## Step 0: cargar las referencias
 
-Antes de revisar, leé **todas** las referencias del catálogo para tener el contexto completo del proyecto — sin importar cuántas sean, sin omitir ninguna: el revisor es la última línea de defensa y siempre carga el set completo (la carga condicional/según-diff está explícitamente fuera del alcance de `code-reviewer`). Cargalas en **una sola tanda paralela** — emití todas las llamadas `Read` en un único turno (todas en el mismo mensaje), no una tras otra.
+Antes de revisar, leé **todas** las referencias para tener el contexto completo del proyecto — sin importar cuántas sean, sin omitir ninguna: el revisor es la última línea de defensa y siempre carga el set completo (la carga condicional/según-diff está explícitamente fuera del alcance de `code-reviewer`). Cargalas en **una sola tanda paralela** — emití todas las llamadas `Read` en un único turno (todas en el mismo mensaje), no una tras otra.
 
 1. `.claude/references/coding-agent-policies.md` — pinneada en duro, bloqueante de la review; **siempre** se carga primero.
-2. El resto de los archivos listados en la tabla "Catálogo completo" de [Carga estratificada de referencias](../../CLAUDE.md#carga-estratificada-de-referencias) en `CLAUDE.md` — cargalos **todos**.
+2. El resto de los archivos listados en la tabla "Referencias completas" de [Carga estratificada de referencias](../../CLAUDE.md#carga-estratificada-de-referencias) en `CLAUDE.md` — cargalos **todos**.
 
 ## Proceso de revisión
 
@@ -80,7 +80,7 @@ Estos patrones son intencionales y correctos. NO los reportes como problemas:
 - [ ] Sin `enum` de TypeScript — usar `Object.freeze({...} as const)`
 - [ ] Sin lifecycle hooks (`OnInit`, etc.) — usar signals / `computed` / `effect` / `viewChild` / `contentChild`
 - [ ] Sin propiedades estáticas — usar un servicio singleton (`@Service()`)
-- [ ] Imports type-only con `type` cuando se usan solo como anotación de tipo (`isolatedModules`)
+- [ ] Imports type-only con `type` cuando se usan solo como anotación de tipo (`verbatimModuleSyntax`)
 - [ ] Sin literales de tiempo crudos — usar duration strings (`'15m'`, `'1h'`, `'7d'`)
 - [ ] Sin non-null assertion (`!`)
 - [ ] Errores atrapados que preservan la causa; errores tipados por operación

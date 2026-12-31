@@ -26,7 +26,7 @@ import {
 } from './seo-index-status.helpers';
 
 function snapshot(overrides: Partial<InspectionSnapshot> = {}): InspectionSnapshot {
-	return { url: 'https://www.cuentoneta.ar/story/a-la-deriva', ...overrides };
+	return { url: 'https://www.cuentoneta.ar/literary-work/a-la-deriva', ...overrides };
 }
 
 function row(overrides: Partial<InspectionSnapshot> = {}): ClassifiedRow {
@@ -90,8 +90,8 @@ describe('classify', () => {
 	it('detecta que Google eligió otra canónica', () => {
 		const result = classify(
 			snapshot({
-				userCanonical: 'https://www.cuentoneta.ar/story/a-la-deriva',
-				googleCanonical: 'https://www.cuentoneta.ar/story/otro',
+				userCanonical: 'https://www.cuentoneta.ar/literary-work/a-la-deriva',
+				googleCanonical: 'https://www.cuentoneta.ar/literary-work/otro',
 			}),
 		);
 
@@ -99,7 +99,7 @@ describe('classify', () => {
 	});
 
 	it('no reporta mismatch cuando Google todavía no expresó una canónica', () => {
-		const result = classify(snapshot({ userCanonical: 'https://www.cuentoneta.ar/story/a-la-deriva' }));
+		const result = classify(snapshot({ userCanonical: 'https://www.cuentoneta.ar/literary-work/a-la-deriva' }));
 
 		expect(result.canonicalMismatch).toBe(false);
 	});
@@ -574,12 +574,12 @@ describe('parseSitemapLocs', () => {
 	it('extrae las URLs absolutas del sitemap', () => {
 		const xml = `<?xml version="1.0" encoding="UTF-8"?>
 			<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-				<url><loc>https://www.cuentoneta.ar/story/a-la-deriva</loc><lastmod>2026-08-03</lastmod></url>
+				<url><loc>https://www.cuentoneta.ar/literary-work/a-la-deriva</loc><lastmod>2026-08-03</lastmod></url>
 				<url><loc>https://www.cuentoneta.ar/author/alice-munro</loc></url>
 			</urlset>`;
 
 		expect(parseSitemapLocs(xml)).toEqual([
-			'https://www.cuentoneta.ar/story/a-la-deriva',
+			'https://www.cuentoneta.ar/literary-work/a-la-deriva',
 			'https://www.cuentoneta.ar/author/alice-munro',
 		]);
 	});

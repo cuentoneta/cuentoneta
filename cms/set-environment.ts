@@ -13,7 +13,7 @@
 // NodeJS & env
 import { writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import type { TEnvironmentType } from '../scripts/vercel-environments.model';
+import type { TEnvironmentType } from '../scripts/environments.model';
 
 export const defaultEnvVariables = {
 	SANITY_STUDIO_DATASET: 'development',
@@ -21,7 +21,7 @@ export const defaultEnvVariables = {
 };
 
 // Constantes para generar el archivo de environment
-const environment: TEnvironmentType = (process.env['VERCEL_ENV'] as TEnvironmentType) ?? 'development';
+const environment: TEnvironmentType = (process.env['APP_ENV'] as TEnvironmentType) ?? 'development';
 
 function createSanityStudioEnvFile() {
 	const envFilePath = join(process.cwd(), '.env');

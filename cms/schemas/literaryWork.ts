@@ -2,7 +2,7 @@ import { BookIcon } from '@sanity/icons/Book';
 import { resource } from './resourceType';
 import { defineArrayMember, defineField, defineType } from 'sanity';
 import { audioRecording, pdfLink, spaceRecording, spotifyPodcastEpisode, youtubeVideo } from './media-sources';
-import { validateSlugFormat } from '../utils/validations';
+import { validateLiteraryWorkSlug } from '../utils/validations';
 
 const section = defineArrayMember({
 	name: 'section',
@@ -41,8 +41,8 @@ const section = defineArrayMember({
 		// Derivado del texto, poblado por el script de backfill (`pnpm ops reading-time:backfill`, fuera
 		// del CMS), no editable. Opcional a propósito: arranca vacío y sigue vacío hasta que corra el
 		// backfill — mientras tanto la lectura deriva un fallback puro, sin persistir. Ver
-		// docs/LITERARY_WORK_DESIGN.md §5. Podrá volverse required en un increment futuro, una vez
-		// pobladas todas las obras.
+		// docs/DOMAIN_MODEL.md#tiempo-de-lectura.
+		// TODO(#2714): volverlo required cuando el Studio lo calcule al publicar.
 		defineField({
 			name: 'readingTime',
 			title: 'Tiempo de lectura de la sección (minutos)',
@@ -66,7 +66,7 @@ export default defineType({
 	type: 'document',
 	icon: BookIcon,
 	// authors[0] = "Anónimo" al crear: el editor arranca con la representación real de la obra
-	// anónima (la referencia explícita al author "anonimo" — ver docs/LITERARY_WORK_DESIGN.md §10)
+	// anónima (la referencia explícita al author "anonimo" — ver docs/DOMAIN_MODEL.md#autoría-y-obra-anónima)
 	// y la reemplaza cuando la obra tiene autoría real. El _id va fijo porque es idéntico en
 	// production/staging/development y evita resolver por slug en un initialValue asíncrono.
 	initialValue: {
@@ -84,7 +84,7 @@ export default defineType({
 			title: 'Slug',
 			type: 'slug',
 			options: { source: 'title', maxLength: 96 },
-			validation: (Rule) => Rule.required().custom(validateSlugFormat),
+			validation: (Rule) => Rule.required().custom(validateLiteraryWorkSlug),
 		}),
 		defineField({
 			name: 'authors',

@@ -1,7 +1,7 @@
 {
 	"name": "@cuentoneta/cms",
 	"private": true,
-	"version": "2.11.3",
+	"version": "2.12.1",
 	"description": "",
 	"main": "package.json",
 	"author": "Ramiro Olivencia <ramiro@olivencia.com.ar>",
@@ -16,40 +16,36 @@
 		"dev": "sanity dev",
 		"test": "vitest run",
 		"typecheck": "tsc -p tsconfig.typecheck.json",
+		"extract-schema": "sanity schema extract --enforce-required-fields --workspace=production --force",
+		"typegen": "pnpm run extract-schema && sanity typegen generate",
 		"config": "node --import tsx ./set-environment.ts"
 	},
 	"keywords": [
 		"sanity"
 	],
 	"dependencies": {
-		"@sanity/icons": "^5.2.3",
-		"@sanity/ui": "^4.4.4",
-		"@sanity/vision": "^6.19.0",
+		"@sanity/icons": "^5.4.1",
+		"@sanity/ui": "^4.4.16",
+		"@sanity/vision": "^6.24.0",
 		"date-fns": "^4.4.0",
 		"prop-types": "^15.8.1",
-		"react": "^19.3.0",
-		"react-dom": "^19.3.0",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
 		"react-icons": "^5.7.0",
-		"react-is": "^19.3.0",
-		"sanity": "^6.19.0",
-		"sanity-plugin-markdown": "^9.0.17",
-		"sanity-plugin-singleton-management": "^1.1.1",
-		"styled-components": "^6.5.3"
+		"react-is": "^19.3.1",
+		"sanity": "^6.28.2",
+		"sanity-plugin-markdown": "^9.0.19",
+		"sanity-plugin-singleton-management": "^1.1.2",
+		"styled-components": "^6.7.0"
 	},
 	"devDependencies": {
-		"@types/node": "^24.19.2",
-		"@types/react": "^19.3.0",
+		"@sanity/import": "^7.1.2",
+		"@types/node": "^24.19.5",
+		"@types/react": "^19.3.4",
 		"@types/react-dom": "^19.3.0",
-		"groq-js": "^2.0.0",
-		"tsx": "^4.23.15",
+		"groq-js": "^2.0.4",
+		"tsx": "^4.23.16",
 		"typescript": "6.0.3",
-		"vitest": "^5.0.3"
-	},
-	"pnpm": {
-		"overrides": {
-			"uuid": ">=11.1.1",
-			"ws": ">=8.20.1",
-			"brace-expansion@5": ">=5.0.6"
-		}
+		"vitest": "^5.1.2"
 	}
 }

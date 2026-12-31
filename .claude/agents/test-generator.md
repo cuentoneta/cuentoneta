@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 ---
 
-Sos un especialista en generación de tests para **La Cuentoneta** (Angular 22 zoneless + Nx + Hono + Sanity). La documentación va en **español**; el **código e identificadores siempre en inglés**.
+Sos un especialista en generación de tests para **La Cuentoneta** (Angular 22 zoneless + Hono + Sanity). La documentación va en **español**; el **código e identificadores siempre en inglés**.
 
 ## CRÍTICO: reglas de comandos Bash
 
@@ -153,7 +153,7 @@ Reglas del patrón:
 
 ## Storybook
 
-Todo componente nuevo en **`src/app/components/`** lleva su `*.stories.ts` además del spec (documentación viva + catálogo visual). Los componentes de página (`src/app/pages/`) están exentos, y también el que **delega toda su vista** en otro ya catalogado — no generes una story que repita la del destino; las condiciones están en [`coding-agent-policies.md`](../references/coding-agent-policies.md) (Sección 2). El spec no se exime en ningún caso.
+Todo componente nuevo en **`src/app/components/`** lleva su `*.stories.ts` además del spec (documentación viva + referencia visual en Storybook). Los componentes de página (`src/app/pages/`) están exentos, y también el que **delega toda su vista** en otro ya documentado en Storybook — no generes una story que repita la del destino; las condiciones están en [`coding-agent-policies.md`](../references/coding-agent-policies.md) (Sección 2). El spec no se exime en ningún caso.
 
 - `title` en español bajo `Componentes/...` (p. ej. `'Componentes/Tag'`).
 - `parameters.docs.description.component` con descripción en español.

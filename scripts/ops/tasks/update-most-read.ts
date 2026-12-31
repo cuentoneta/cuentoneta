@@ -6,25 +6,25 @@
  *   pnpm ops most-read:update
  */
 import { environment } from '@api/_helpers/environment';
+import { writeClient } from '@api/_helpers/sanity-connector';
 import type { ContentRepository } from '@api/modules/content/content.repository';
 import { SanityContentRepository } from '@api/modules/content/content.repository.sanity';
 import { updateMostReadLiteraryWorks } from '@api/modules/literary-work/literary-work.service';
 import type { OpsTask } from '../registry';
+import { assertSanityWriteToken } from '../sanity-write-token';
 
 function assertCredentials(): void {
 	if (!environment.sanity.projectId) {
 		throw new Error('Falta el id del proyecto de Sanity (SANITY_STUDIO_PROJECT_ID).');
 	}
-	if (!environment.sanity.token) {
-		throw new Error('Falta el token de escritura de Sanity (SANITY_STUDIO_TOKEN): no se intenta escribir.');
-	}
+	assertSanityWriteToken();
 	if (!environment.clarity.token) {
 		throw new Error('Falta el token de Clarity (CLARITY_TOKEN): no hay métrica de la que derivar el ranking.');
 	}
 }
 
 export async function runMostReadUpdate(
-	repository: ContentRepository = new SanityContentRepository(),
+	repository: ContentRepository = new SanityContentRepository(writeClient),
 ): Promise<string[]> {
 	console.log(
 		`Actualización de más leídas — proyecto ${environment.sanity.projectId}, dataset ${environment.sanity.dataset}`,
