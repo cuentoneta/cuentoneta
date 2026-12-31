@@ -132,6 +132,22 @@ export function createLiteraryWork(options: CreateLiteraryWorkOptions): Literary
 - Devolvé el **tipo de la interfaz** de dominio.
 - La construcción pasa **siempre** por la factory: es el único lugar donde una invariante puede quedar sin verificar.
 
+**`create*` y `to*`.** En el frontend conviven dos funciones con roles distintos, y una no reemplaza a la otra:
+
+| Prefijo   | Dónde vive   | Recibe                         | Hace                                                                                                                     |
+| --------- | ------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `create*` | `*.model.ts` | datos ya tipados como dominio  | Es la factory: valida las invariantes del agregado o value object y devuelve el objeto congelado.                        |
+| `to*`     | `*.dto.ts`   | el DTO que ya validó su schema | Mapea DTO → dominio: rehidrata cada campo con su factory (`createSanitizedHtml`, `createSlug`, …) y delega en `create*`. |
+
+```typescript
+// collection.dto.ts
+export function toCollectionTeaser(dto: CollectionTeaserDto): CollectionTeaser {
+	return createCollectionTeaser({ ...dto, description: createSanitizedHtml(dto.description) });
+}
+```
+
+El `to*` vive en el módulo del DTO y no en el provider para que todo provider que reciba el mismo DTO lo rehidrate igual: `toCollectionTeaser` lo usan `HttpCollectionApi.getAll` y la landing de `HttpContentApi`.
+
 ---
 
 ## Vistas polimórficas (projection pattern)
@@ -277,6 +293,20 @@ import { z } from 'zod/mini';
 ```
 
 La forma del import no es cosmética —decide si la librería entera viaja al navegador— y con `zod/mini` el API encadenado no está disponible: el porqué, las mediciones y el enforcement están en [`typescript.md`](typescript.md#zodmini-como-namespace-en-los-dto-del-frontend).
+
+**Tipos de otro módulo anidados en un DTO: `opaqueDomainObject`.** Cuando un DTO transporta un tipo de dominio anémico cuyo contrato es de otro módulo (`Tag`, `Media`, `Resource`, el `Author` embebido en una obra), lo declara con `opaqueDomainObject<T>()` (`@models/opaque-domain-object.dto.ts`). El schema verifica que el valor sea un objeto y le asigna el tipo `T`, sin revisar su estructura:
+
+```typescript
+import { opaqueDomainObject } from './opaque-domain-object.dto';
+
+export const collectionDtoSchema = z.object({
+	tags: z.array(opaqueDomainObject<Tag>()),
+	mediaSources: z.array(opaqueDomainObject<Media>()),
+	// …
+});
+```
+
+El tipo que asigna es una promesa, no una verificación: un campo `SanitizedHtml` dentro de un objeto opaco nunca pasó por `createSanitizedHtml`. Por eso no se declara opaco lo que el frontend pinta con bypass del sanitizador, ni lo que una factory tiene que rehidratar. Eso se valida en profundidad, como `collections` en `landingPageContentDtoSchema`, y el componente que lo pinta recibe el tipo rehidratado: `AuthorInfoPanel` recibe `AuthorProfile`, no el `Author` opaco de una obra.
 
 La validación cruza la frontera una sola vez; pasada esa frontera, el dominio confía en sus tipos.
 
