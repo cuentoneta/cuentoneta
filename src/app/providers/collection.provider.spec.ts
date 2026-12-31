@@ -108,10 +108,10 @@ describe('HttpCollectionApi', () => {
 		await expect(respondWith(http, api.getBySlug(dto.slug), `${url}/${dto.slug}`, dto)).rejects.toThrow();
 	});
 
-	// El largo del abanico es una garantía de dos lados y solo se cubría el corto. Con el schema vigente
-	// rechaza el schema, que corre antes que la factory; pero el largo está validado dos veces, así que
-	// degradar la tupla del DTO a un array sin cota tampoco haría fallar este caso: lo atajaría la
-	// invariante de dominio.
+	// El largo del abanico es una garantía de dos lados: el caso anterior cubre el corto y este el largo.
+	// Con el schema vigente lo rechaza zod, que corre antes que la factory; pero el largo está validado
+	// dos veces, así que degradar la tupla del DTO a un array sin cota tampoco haría fallar este caso: lo
+	// atajaría la invariante de dominio.
 	it('rejects a sample of imagery with a fourth cover', async () => {
 		const dto = {
 			...toDto<CollectionDto>(sampleCanon),
