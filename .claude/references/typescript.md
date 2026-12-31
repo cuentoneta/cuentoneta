@@ -95,7 +95,7 @@ La regla acepta las dos formas, `import type { X }` y `import { type X }`; el au
 
 ## `zod/mini` como namespace en los DTO del frontend
 
-Los DTO de wire del frontend (`src/models/**/*.dto.ts`) validan la respuesta HTTP antes de mapearla a dominio, y cruzan al bundle del navegador — a diferencia de los schemas del backend (`src/api/**`, `@schemas/*`), que corren en Node y usan zod clásico sin restricción, porque ahí el tamaño del paquete no se paga en el cliente. En los DTO del frontend, importar **como namespace** es la única forma que tree-shakea:
+Los DTO del frontend (`src/models/**/*.dto.ts`) validan la respuesta HTTP antes de mapearla a dominio, y cruzan al bundle del navegador — a diferencia de los schemas del backend (`src/api/**`, `@schemas/*`), que corren en Node y usan zod clásico sin restricción, porque ahí el tamaño del paquete no se paga en el cliente. En los DTO del frontend, importar **como namespace** es la única forma que tree-shakea:
 
 ```typescript
 // ✅ Correcto — namespace: el bundler solo incluye lo que el schema usa
