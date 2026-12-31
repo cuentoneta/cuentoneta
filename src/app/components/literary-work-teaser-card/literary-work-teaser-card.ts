@@ -54,7 +54,7 @@ export type LiteraryWorkTeaserCardContent =
 						>
 							<p class="line-clamp-2 font-inter text-xl font-bold text-neutral-900">
 								@if (order() !== undefined) {
-									<span class="source-serif-2-5xl font-bold text-brand-500">{{ order() }}. </span>
+									<span class="source-serif-2-5xl font-semibold text-brand-500">{{ order() }}. </span>
 								}
 								<span>{{ literaryWork.title }}</span>
 							</p>
@@ -96,8 +96,8 @@ export type LiteraryWorkTeaserCardContent =
 			 la columna de texto empiece en el mismo lugar en todas las tarjetas de una lista. -->
 		<ng-template #cover>
 			<div
-				class="flex w-33 shrink-0 justify-center"
 				[class.order-last]="variant() === 'highlighted'"
+				class="flex w-33 shrink-0 justify-center"
 				data-testid="cover-slot"
 			>
 				<cuentoneta-cover-image [src]="coverImageUrl()" [priority]="priority()" />
