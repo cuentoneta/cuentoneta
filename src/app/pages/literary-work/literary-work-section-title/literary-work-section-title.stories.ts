@@ -17,7 +17,7 @@ const [anySectionTitle] = sectionTitles;
 
 const meta: Meta<LiteraryWorkSectionTitle> = {
 	component: LiteraryWorkSectionTitle,
-	title: 'Componentes V3/LiteraryWorkSectionTitle',
+	title: 'Páginas/LiteraryWorkPage/LiteraryWorkSectionTitle',
 	parameters: {
 		docs: {
 			canvas: { sourceState: 'shown' },
