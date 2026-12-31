@@ -135,14 +135,14 @@ El **archivo** sigue siendo `<dominio>.mock.ts` y la **factory** `provide<X>ApiM
 
 | Rol                     | Interfaz + token (tree-shakable) | Implementación          | Doble de test               |
 | ----------------------- | -------------------------------- | ----------------------- | --------------------------- |
-| API de autores          | `AuthorApi`                      | `HttpAuthorApi`         | `StubAuthorApi`             |
+| API de autores          | `AuthorApi`\*                    | `HttpAuthorApi`\*       | `StubAuthorApi`\*           |
 | API de obras literarias | `LiteraryWorkApi`\*              | `HttpLiteraryWorkApi`\* | `StubLiteraryWorkApi`\*     |
 | API de colecciones      | `CollectionApi`*                 | `HttpCollectionApi`*    | `InMemoryCollectionApi`*    |
 | Service (impl. única)   | `LayoutService` (token homónimo) | `WindowLayoutService`   | `ControllableLayoutService` |
 
 > Los dobles de API son **`Stub*`** (devuelven canned, ignoran la entrada) salvo `InMemoryCollectionApi`, que consulta las colecciones que recibe por slug y responde 404 ante una que no tiene, como el endpoint: sustituye el almacén del backend, no solo la respuesta. El de `LayoutService` es un **`Fake*` de entorno**, calificado `Controllable*` porque el viewport lo fija el test (`simulateViewport()`), no `window` como en el real (`WindowLayoutService`). No es `InMemory*`: no sustituye almacenamiento, sustituye el navegador. La diferencia no es de capa sino de qué sustituye el doble — ver la taxonomía de arriba.
 >
-> \* Contrato en `docs/API.md` (consumo desde el frontend): el transporte es `LiteraryWorkDto` y `HttpLiteraryWorkApi` lo **rehidrata** al dominio con las mismas factories de dominio que el backend (`createLiteraryWork`, `createReadingTime`, …; el backend llega a `SanitizedHtml` desde Markdown, vía `markdownToSanitizedHtml`). Es un ACL de frontend simétrico al del repository: un DTO inválido lanza en el provider, no en un template.
+> \* Contrato en `docs/API.md` (consumo desde el frontend): el transporte es el DTO de cada respuesta —`LiteraryWorkDto`, `LiteraryWorkTeaserDto` y `LiteraryWorkCatalogDto` para las obras; `CollectionDto` y `CollectionTeaserDto` para las colecciones; `AuthorProfileDto` para el perfil del autor— y el provider `Http*` lo **rehidrata** al dominio con las mismas factories de dominio que el backend. Qué factory rehidrata cada campo, provider por provider, está en `docs/API.md`; el backend llega a `SanitizedHtml` desde Markdown, vía `markdownToSanitizedHtml`. Es un ACL de frontend simétrico al del repository: un DTO inválido lanza en el provider, no en un template. `HttpAuthorApi` rehidrata solo `getBySlug`: `getAll` no transporta HTML y no se valida.
 
 - Prefijo **`Http*`** para implementaciones de servicios de API basadas en HTTP.
 - Un service **con doble de test** usa el par interfaz + `InjectionToken` homónimo, igual que los API providers: real y doble son dos implementaciones intercambiables del mismo contrato. `LayoutService` es el caso — interfaz + token `LayoutService`, real `WindowLayoutService` (prefijo de mecanismo), doble `ControllableLayoutService` (`layout.mock.ts`). Un service de **implementación única sin doble** (`SchemaOrgService`) no necesita ni interfaz ni token: se inyecta la clase directamente.

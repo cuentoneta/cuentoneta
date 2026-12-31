@@ -14,11 +14,7 @@ import { createReadingTime } from './reading-time.model';
 import { createSanitizedHtml } from './sanitized-html.model';
 import { createSectionTitle } from './section-title.model';
 import { createSlug } from './slug.model';
-
-// Los tipos de dominio anémicos anidados (Author/Tag/Media/Resource) se validan como opacos: se
-// verifica que cada elemento sea un objeto, pero no su estructura interna — su contrato de wire
-// propio es responsabilidad de sus módulos, no del de LiteraryWork.
-const opaqueDomainObject = <T>() => z.custom<T>((value) => value !== null && typeof value === 'object');
+import { opaqueDomainObject } from './opaque-domain-object.dto';
 
 export const literaryWorkEpigraphDtoSchema = z.object({
 	text: z.string(),

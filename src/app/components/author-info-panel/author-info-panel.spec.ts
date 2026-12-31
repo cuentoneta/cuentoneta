@@ -9,7 +9,7 @@ import { authorMock } from '@mocks/author.mock';
 import { cuentoTagMock, ensayoTagMock, novelaTagMock } from '@mocks/onoff-tags.mock';
 
 // Modelos
-import type { Author } from '@models/author.model';
+import type { AuthorProfile } from '@models/author.model';
 import { createMarkdown } from '@models/markdown.model';
 
 // Utilidades de test
@@ -20,7 +20,7 @@ import { markdownToSanitizedHtml } from '@utils/markdown-pipeline.utils';
 
 const availableTags = [cuentoTagMock, novelaTagMock, ensayoTagMock];
 
-function authorWithTags(count: number): Author {
+function authorWithTags(count: number): AuthorProfile {
 	return { ...authorMock, tags: availableTags.slice(0, count) };
 }
 

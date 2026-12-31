@@ -290,6 +290,31 @@ Variantes: `queryBy*` (cuando se espera ausencia, no lanza), `findBy*` (async, e
 
 ---
 
+## Providers HTTP (`Http*Api`)
+
+Los specs de los providers HTTP arman la respuesta y la entregan con los dos helpers de `@testing/http-response`, en vez de declarar los suyos:
+
+- **`toDto<T>(value)`** deriva el cuerpo de la respuesta de un valor del canon de Onoff, serializándolo a JSON igual que el endpoint: se pierden brands y métodos, y las claves `undefined` desaparecen. Así el DTO no se escribe a mano.
+- **`respondWith(http, source, path, body)`** se suscribe al observable del provider, responde con `body` la request a `path` y devuelve una promesa. Un parse o una factory que fallan se afirman con `rejects`.
+
+```typescript
+function requestProfile(body: object) {
+	return respondWith(http, api.getBySlug(authorMock.slug), path, body);
+}
+
+it('rejects a payload without nationality', async () => {
+	const dto = toDto<AuthorProfileDto>({ ...authorMock, nationality: undefined });
+
+	await expect(requestProfile(dto)).rejects.toThrow('nationality');
+});
+```
+
+**Por qué `toDto` y no un serializador por agregado.** No hay funciones de dominio a DTO, porque el contrato de la API no las necesita: el cuerpo de la respuesta es el agregado serializado ([`docs/API.md` → Consumo desde el frontend](../../docs/API.md#consumo-desde-el-frontend)). Los controllers de Hono devuelven el objeto de dominio con `c.json(result)`, que lo pasa por `JSON.stringify`, y `toDto` reproduce exactamente ese paso para obtener desde el canon el mismo cuerpo que emitiría el backend. Las funciones que sí existen van en la otra dirección: `map*` en el ACL del backend (Sanity → dominio) y `to*` en `*.dto.ts` (DTO → dominio).
+
+`toDto` vale mientras ese contrato se sostenga. Lo que devuelve pasa en cada caso por el schema zod del provider, así que una divergencia entre el canon serializado y el DTO hace fallar los specs. Si un endpoint pasara a emitir una forma distinta del agregado, con un serializador explícito en el backend, los specs de ese provider tendrían que usar ese serializador en vez de `toDto`.
+
+---
+
 ## `IntersectionObserver` en tests
 
 `happy-dom` trae un `IntersectionObserver` que no hace nada: alcanza para renderizar, pero nunca entrega un callback. `src/test-setup.ts` instala un **stub global** (`src/testing/intersection-observer.stub.ts`) que sí lo entrega bajo control del spec.

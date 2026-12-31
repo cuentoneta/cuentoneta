@@ -4,7 +4,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { DomSanitizer } from '@angular/platform-browser';
 
 // Models
-import type { Author } from '@models/author.model';
+import type { AuthorProfile } from '@models/author.model';
 
 // Directives
 import { ClampOverflow } from '../../directives/clamp-overflow.directive';
@@ -81,7 +81,9 @@ import { AuthorInfoPanelSkeleton } from './author-info-panel-skeleton';
 	`,
 })
 export class AuthorInfoPanel {
-	public readonly author = input<Author>();
+	// Perfil y no `Author`: el autor que embebe una obra trae la biografía sin rehidratar, y el panel la
+	// pinta con bypass.
+	public readonly author = input<AuthorProfile>();
 
 	/**
 	 * El nombre se emite como encabezado de primer nivel de la página. El panel deslizable monta el mismo
