@@ -6,7 +6,7 @@ import { onoffLiteraryWorksWithSectionTitles } from '@mocks/onoff-literary-works
 import { literaryWorkSectionTitleDocs } from './literary-work-section-title.docs';
 import { literaryWorkSectionBodyDocs } from '@components/literary-work-section-body/literary-work-section-body.docs';
 import { docsMention, docsRef } from '@testing/storybook-docs';
-import type { LiteraryWork } from '../../../sanity/types';
+import type { LiteraryWork } from '../../../../sanity/types';
 
 export type DocsSymbols = [LiteraryWork];
 
