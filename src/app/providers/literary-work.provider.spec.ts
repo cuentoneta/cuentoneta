@@ -239,7 +239,7 @@ describe('HttpLiteraryWorkApi', () => {
 		// Un campo de más en la respuesta no llega al dominio: la factory proyecta la entrada a su contrato.
 		it('projects every entry to its contract, dropping fields the response carries in excess', async () => {
 			const [first, ...rest] = catalogDto.entries;
-			const [author] = first['authors'] as LooseEntryDto[];
+			const [author] = first['authors'] as Array<Record<string, unknown>>;
 			const bloated = {
 				...first,
 				coverImage: 'https://cdn.sanity.io/portada.jpg',
