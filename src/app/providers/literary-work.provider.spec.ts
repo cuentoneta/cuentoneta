@@ -45,7 +45,7 @@ describe('HttpLiteraryWorkApi', () => {
 		http.verify();
 	});
 
-	function requestBySlug(body: { slug: string }): Promise<LiteraryWork> {
+	function requestBySlug<T extends { slug: string }>(body: T): Promise<LiteraryWork> {
 		return respondWith(
 			http,
 			api.getBySlug(body.slug),
