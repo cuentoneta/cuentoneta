@@ -48,9 +48,11 @@ describe('SanityLiteraryWorkRepository.fetchBySlug', () => {
 		);
 
 		expect(Object.isFrozen(literaryWork)).toBe(true);
-		expect(literaryWork?.content.map((section) => section.position)).toEqual([0, 1]);
-		expect(literaryWork?.sectionCount).toBe(2);
-		expect(literaryWork?.totalReadingTime).toBe(12);
+		expect(literaryWork?.content.map((section) => section.position)).toEqual(
+			multiSectionRawLiteraryWork.content.map((_, index) => index),
+		);
+		expect(literaryWork?.sectionCount).toBe(multiSectionRawLiteraryWork.content.length);
+		expect(literaryWork?.totalReadingTime).toBe(multiSectionRawLiteraryWork.totalReadingTime);
 	});
 
 	it('resuelve la portada, el autor y el avatar del anfitrión con el resolver inyectado', async () => {

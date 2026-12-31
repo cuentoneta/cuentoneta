@@ -6,10 +6,16 @@ import type {
 import { palacioNueveFronterasSectionTitle } from './onoff/literary-work/el-palacio-de-las-nueve-fronteras.epigraph';
 import {
 	palacioFirstSectionReadingTime,
+	palacioFirstSectionSecondEpigraphReference,
+	palacioFirstSectionSecondEpigraphText,
 	palacioMultiSectionTotalReadingTime,
-	palacioSecondSectionBody,
-	palacioSecondSectionReadingTime,
-	palacioSecondSectionTitle,
+	palacioThirdSectionBody,
+	palacioThirdSectionEpigraphReference,
+	palacioThirdSectionEpigraphText,
+	palacioThirdSectionReadingTime,
+	palacioThirdSectionTitle,
+	palacioUntitledSectionBody,
+	palacioUntitledSectionReadingTime,
 } from './onoff/literary-work/el-palacio-de-las-nueve-fronteras.multi-section';
 import { elOdioRawLiteraryWork } from './onoff/literary-work/el-odio.literary-work.raw.mock';
 import { elTratadoDeLosPlaceresRawLiteraryWork } from './onoff/literary-work/el-tratado-de-los-placeres.literary-work.raw.mock';
@@ -81,27 +87,38 @@ export const onoffRawLiteraryWorksWithoutTags: NonNullable<LiteraryWorkBySlugQue
 export const onoffRawLiteraryWorksWithMediaSources: NonNullable<LiteraryWorkBySlugQueryResult>[] =
 	onoffRawLiteraryWorksMock.filter((rawLiteraryWork) => rawLiteraryWork.mediaSources.length > 0);
 
-// Obra de dos secciones, con los reading time ya persistidos (materializados). Ejercita la lectura
-// de content[] multi-sección y la futura proyección ?section=N.
+// Obra de varias secciones, con los reading time ya persistidos (materializados). Ejercita la lectura
+// de content[] multi-sección —con una sección sin título y varios epígrafes en una misma sección— y la
+// futura proyección ?section=N.
 export const multiSectionRawLiteraryWork: NonNullable<LiteraryWorkBySlugQueryResult> = {
 	...palacioNueveFronterasRawLiteraryWork,
 	_id: 'onoff-literary-work-el-palacio-de-las-nueve-fronteras-multi',
 	totalReadingTime: palacioMultiSectionTotalReadingTime,
-	sectionCount: 2,
+	sectionCount: 3,
 	content: [
 		{
 			_key: 'section-1',
 			title: palacioNueveFronterasSectionTitle,
-			epigraphs: [],
+			epigraphs: [
+				...palacioNueveFronterasRawLiteraryWork.content[0].epigraphs,
+				{ text: palacioFirstSectionSecondEpigraphText, reference: palacioFirstSectionSecondEpigraphReference },
+			],
 			body: palacioNueveFronterasRawLiteraryWork.content[0].body,
 			readingTime: palacioFirstSectionReadingTime,
 		},
 		{
 			_key: 'section-2',
-			title: palacioSecondSectionTitle,
+			title: null,
 			epigraphs: [],
-			body: palacioSecondSectionBody,
-			readingTime: palacioSecondSectionReadingTime,
+			body: palacioUntitledSectionBody,
+			readingTime: palacioUntitledSectionReadingTime,
+		},
+		{
+			_key: 'section-3',
+			title: palacioThirdSectionTitle,
+			epigraphs: [{ text: palacioThirdSectionEpigraphText, reference: palacioThirdSectionEpigraphReference }],
+			body: palacioThirdSectionBody,
+			readingTime: palacioThirdSectionReadingTime,
 		},
 	],
 };
