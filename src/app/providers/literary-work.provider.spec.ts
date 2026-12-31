@@ -64,7 +64,7 @@ describe('HttpLiteraryWorkApi', () => {
 	});
 
 	it.each(onoffLiteraryWorksMock)(
-		'deriva totalReadingTime de las secciones de "$slug", ignorando el valor del wire',
+		'deriva totalReadingTime de las secciones de "$slug", ignorando el valor de la respuesta',
 		async (literaryWork) => {
 			const dto = toDto<LiteraryWorkDto>(literaryWork);
 			const rehydrated = await requestBySlug({ ...dto, totalReadingTime: dto.totalReadingTime + 999 });
@@ -77,7 +77,8 @@ describe('HttpLiteraryWorkApi', () => {
 		'reconstruye el toAnchor() del título de sección de "$slug"',
 		async (literaryWork) => {
 			const rehydrated = await requestBySlug(toDto<LiteraryWorkDto>(literaryWork));
-			// toAnchor() no cruza el wire; la rehidratación lo reconstruye vía createSectionTitle.
+			// toAnchor() no viaja en el JSON de la respuesta; la rehidratación lo reconstruye vía
+			// createSectionTitle.
 			const index = literaryWork.content.findIndex((section) => section.title !== undefined);
 			expect(rehydrated.content[index].title?.toAnchor()).toBe(literaryWork.content[index].title?.toAnchor());
 		},
@@ -93,7 +94,7 @@ describe('HttpLiteraryWorkApi', () => {
 
 	// Ningún round-trip del corpus ejercita la ausencia de las claves opcionales: todas las obras del
 	// canon declaran badLanguage, y las secciones que se usan traen título y epígrafes. Sin este caso,
-	// una opcionalidad perdida en el schema volvería la clave obligatoria y el wire real —donde sí
+	// una opcionalidad perdida en el schema volvería la clave obligatoria y la respuesta real —donde sí
 	// faltan— rompería.
 	it('rehydrates a payload with every optional key absent', async () => {
 		const dto = toDto<LiteraryWorkDto>(onoffLiteraryWorksMock[0]);
@@ -140,7 +141,7 @@ describe('HttpLiteraryWorkApi', () => {
 
 	// El schema acepta el string vacío (z.string() no lo excluye), así que la guarda por truthiness
 	// del provider es alcanzable: sin ella, createSanitizedHtml lanzaría por contenido vacío.
-	it('leaves the editorial note undefined when the wire DTO carries an empty string', async () => {
+	it('leaves the editorial note undefined when the DTO carries an empty string', async () => {
 		const dto = toDto<LiteraryWorkDto>(onoffLiteraryWorksMock[0]);
 		const rehydrated = await requestBySlug({ ...dto, editorialNote: '' });
 
@@ -157,7 +158,7 @@ describe('HttpLiteraryWorkApi', () => {
 		);
 	});
 
-	it('errors the stream when the wire shape violates the DTO schema', async () => {
+	it('errors the stream when the response violates the DTO schema', async () => {
 		const dto = toDto<LiteraryWorkDto>(onoffLiteraryWorksMock[0]);
 		// readingTime como string en vez de number: zod lo rechaza en la frontera, antes de rehidratar.
 		const malformed = { ...dto, content: [{ ...dto.content[0], readingTime: 'dos' }] };
@@ -165,9 +166,9 @@ describe('HttpLiteraryWorkApi', () => {
 		await expect(requestBySlug(malformed)).rejects.toThrow();
 	});
 
-	// El DTO de wire se deriva del canon por serialización, nunca a mano: es la misma forma en que
+	// El DTO se deriva del canon por serialización, nunca a mano: es la misma forma en que
 	// viaja de verdad, y enriquecer el corpus alcanza a estos casos solo.
-	const wireTeasers = toDto<unknown[]>(onoffLiteraryWorkTeasersMock);
+	const teaserDtos = toDto<unknown[]>(onoffLiteraryWorkTeasersMock);
 	const collectionUrl = `${environment.apiUrl}${Endpoints.LiteraryWork}`;
 
 	describe('getTeasers', () => {
@@ -179,7 +180,7 @@ describe('HttpLiteraryWorkApi', () => {
 			const rehydrated = await requestTeasers(
 				{ author: 'francois-onoff' },
 				`${collectionUrl}/teasers?author=francois-onoff`,
-				wireTeasers,
+				teaserDtos,
 			);
 
 			expect(rehydrated).toHaveLength(onoffLiteraryWorkTeasersMock.length);
@@ -198,7 +199,7 @@ describe('HttpLiteraryWorkApi', () => {
 		// La frontera valida acá y no en un template: un dato inválido corta el stream con error en vez
 		// de llegar a la tarjeta como un hueco mudo.
 		it('errors the stream when a teaser violates the DTO schema', async () => {
-			const [first, ...rest] = wireTeasers as Array<Record<string, unknown>>;
+			const [first, ...rest] = teaserDtos as Array<Record<string, unknown>>;
 			const malformed = [{ ...first, totalReadingTime: 'dos' }, ...rest];
 
 			await expect(
@@ -208,10 +209,10 @@ describe('HttpLiteraryWorkApi', () => {
 	});
 
 	describe('getCatalog', () => {
-		type WireEntry = Record<string, unknown>;
-		type WireCatalog = { entries: WireEntry[]; total: number };
+		type LooseEntryDto = Record<string, unknown>;
+		type LooseCatalogDto = { entries: LooseEntryDto[]; total: number };
 
-		const wireCatalog = toDto<WireCatalog>(
+		const catalogDto = toDto<LooseCatalogDto>(
 			createCatalog(onoffLiteraryWorkCatalogEntriesMock, onoffLiteraryWorkCatalogEntriesMock.length),
 		);
 
@@ -220,26 +221,26 @@ describe('HttpLiteraryWorkApi', () => {
 		}
 
 		it('requests the collection resource with no query params and rehydrates a frozen catalogue', async () => {
-			const rehydrated = await requestCatalog(wireCatalog);
+			const rehydrated = await requestCatalog(catalogDto);
 
-			expect(toDto(rehydrated)).toEqual(wireCatalog);
+			expect(toDto(rehydrated)).toEqual(catalogDto);
 			expect(Object.isFrozen(rehydrated)).toBe(true);
 			expect(Object.isFrozen(rehydrated.entries)).toBe(true);
 			rehydrated.entries.forEach((entry) => expect(Object.isFrozen(entry)).toBe(true));
 		});
 
 		it('keeps the order the server serves', async () => {
-			const reversed = [...wireCatalog.entries].reverse();
+			const reversed = [...catalogDto.entries].reverse();
 
-			const rehydrated = await requestCatalog({ ...wireCatalog, entries: reversed });
+			const rehydrated = await requestCatalog({ ...catalogDto, entries: reversed });
 
 			expect(rehydrated.entries.map(({ slug }) => slug)).toEqual(reversed.map(({ slug }) => slug));
 		});
 
-		// Un campo de más en el wire no llega al dominio: la factory proyecta la entrada a su contrato.
-		it('projects every entry to its contract, dropping fields the wire carries in excess', async () => {
-			const [first, ...rest] = wireCatalog.entries;
-			const [author] = first['authors'] as WireEntry[];
+		// Un campo de más en la respuesta no llega al dominio: la factory proyecta la entrada a su contrato.
+		it('projects every entry to its contract, dropping fields the response carries in excess', async () => {
+			const [first, ...rest] = catalogDto.entries;
+			const [author] = first['authors'] as LooseEntryDto[];
 			const bloated = {
 				...first,
 				coverImage: 'https://cdn.sanity.io/portada.jpg',
@@ -247,7 +248,7 @@ describe('HttpLiteraryWorkApi', () => {
 				authors: [{ ...author, biography: '<p>Biografía.</p>' }],
 			};
 
-			const rehydrated = await requestCatalog({ ...wireCatalog, entries: [bloated, ...rest] });
+			const rehydrated = await requestCatalog({ ...catalogDto, entries: [bloated, ...rest] });
 
 			expect(Object.keys(rehydrated.entries[0]).sort()).toEqual([
 				'authors',
@@ -261,18 +262,18 @@ describe('HttpLiteraryWorkApi', () => {
 		});
 
 		it.each([
-			['a reading time that is not a number', (entry: WireEntry) => ({ ...entry, totalReadingTime: 'dos' })],
-			['a kind other than literaryWork', (entry: WireEntry) => ({ ...entry, kind: 'author' })],
-			['no authors', (entry: WireEntry) => ({ ...entry, authors: [] })],
-			['a blank title', (entry: WireEntry) => ({ ...entry, title: '  ' })],
+			['a reading time that is not a number', (entry: LooseEntryDto) => ({ ...entry, totalReadingTime: 'dos' })],
+			['a kind other than literaryWork', (entry: LooseEntryDto) => ({ ...entry, kind: 'author' })],
+			['no authors', (entry: LooseEntryDto) => ({ ...entry, authors: [] })],
+			['a blank title', (entry: LooseEntryDto) => ({ ...entry, title: '  ' })],
 		])('errors the stream when an entry carries %s', async (_label, corrupt) => {
-			const [first, ...rest] = wireCatalog.entries;
+			const [first, ...rest] = catalogDto.entries;
 
-			await expect(requestCatalog({ ...wireCatalog, entries: [corrupt(first), ...rest] })).rejects.toThrow();
+			await expect(requestCatalog({ ...catalogDto, entries: [corrupt(first), ...rest] })).rejects.toThrow();
 		});
 
 		it('errors the stream when the total is smaller than the entries it lists', async () => {
-			await expect(requestCatalog({ ...wireCatalog, total: wireCatalog.entries.length - 1 })).rejects.toThrow(
+			await expect(requestCatalog({ ...catalogDto, total: catalogDto.entries.length - 1 })).rejects.toThrow(
 				/Catalog inválido/,
 			);
 		});
