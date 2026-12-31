@@ -22,8 +22,8 @@ import type { SanityClient } from '@sanity/client';
 import { fn } from '@test-utils';
 import { stubImageUrlResolver } from '@testing/image-url-resolver.stub';
 import { SanityLiteraryWorkRepository } from '../api/modules/literary-work/literary-work.repository.sanity';
-import { onoffLiteraryWorksMock } from './onoff-literary-works.mock';
-import { onoffRawLiteraryWorksMock } from './onoff-raw-literary-works.mock';
+import { multiSectionLiteraryWork, onoffLiteraryWorksMock } from './onoff-literary-works.mock';
+import { multiSectionRawLiteraryWork, onoffRawLiteraryWorksMock } from './onoff-raw-literary-works.mock';
 
 function comparable(work: LiteraryWork): unknown {
 	return {
@@ -55,4 +55,11 @@ describe('el corpus de dominio de LiteraryWork coincide con el mapeo del ACL', (
 			expect(comparable(mapped as LiteraryWork)).toEqual(comparable(expected as LiteraryWork));
 		},
 	);
+
+	it('maps the multi-section raw scenario into its domain twin', async () => {
+		const mapped = await repoReturning(multiSectionRawLiteraryWork).fetchBySlug(multiSectionRawLiteraryWork.slug);
+
+		expect(mapped).toBeDefined();
+		expect(comparable(mapped as LiteraryWork)).toEqual(comparable(multiSectionLiteraryWork));
+	});
 });

@@ -106,6 +106,7 @@ Archivos:
 
 - **`LiteraryWork` completa:** `literary-work/<slug>.literary-work.mock.ts`, export `<slugCamelCase>LiteraryWorkMock: LiteraryWork` (vía `createLiteraryWork`).
 - **Agregador:** `../onoff-literary-works.mock.ts` → `onoffLiteraryWorksMock: LiteraryWork[]`.
+- **Escenario multi-sección:** `../onoff-literary-works.mock.ts` → `multiSectionLiteraryWork`, gemelo de dominio de `multiSectionRawLiteraryWork` (ver [Corpus raw: `LiteraryWork`](#corpus-raw-literarywork-generado-1981)) y alineado contra su mapeo en el cruce del ACL. Queda fuera de `onoffLiteraryWorksMock` porque comparte slug con la obra canónica.
 - **Teasers derivados:** `literary-work/literary-work-teasers.mock.ts` (`toTeaser`) → `<slugCamelCase>LiteraryWorkTeaserMock`, uno por obra. Viven acá y no en el agregador por ser handles nombrados por identidad (ver [Cómo está organizado](#cómo-está-organizado)).
 - **Agregador de teasers:** `../onoff-literary-work-teasers.mock.ts` → `onoffLiteraryWorkTeasersMock`, sus variantes de navegación y los selectores por capacidad (`onoffLiteraryWorkTeasersWithExcerptMock`, los dos de multimedia).
 
