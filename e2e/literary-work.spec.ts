@@ -28,7 +28,7 @@ let work: LiteraryWorkDto | undefined;
 // Los casos de multimedia y de sugerencias anclan en la obra preparada para eso: `el-fin` no declara
 // recursos y su autor tiene una sola obra, así que ninguno de los dos frentes se puede afirmar sobre él.
 let mediaWork: LiteraryWorkDto | undefined;
-// Sin anclas el caso del salto no mide nada.
+// Con una sola sección, su ancla queda arriba y el caso del salto no mide nada.
 let titledSectionsWork: LiteraryWorkDto | undefined;
 let stableCollection: CollectionTeaserFixture | undefined;
 
@@ -47,15 +47,15 @@ test('literary-work — la obra estable existe en el dataset y cumple el contrat
 	expect(work, `el API no sirve "${STABLE_SLUGS.literaryWork}": no habría con qué comparar`).toBeDefined();
 });
 
-test('literary-work — la obra con secciones tituladas existe y emite anclas', () => {
+test('literary-work — la obra de varias secciones existe en el dataset', () => {
 	expect(
 		titledSectionsWork,
 		`el API no sirve "${STABLE_SLUGS.literaryWorkWithTitledSections}": el caso del salto a un ancla no mediría nada`,
 	).toBeDefined();
 	expect(
-		titledSectionsWork?.content.some((section) => section.title),
-		`"${STABLE_SLUGS.literaryWorkWithTitledSections}" no titula ninguna sección: sin título no hay ancla`,
-	).toBe(true);
+		titledSectionsWork?.content.length ?? 0,
+		`"${STABLE_SLUGS.literaryWorkWithTitledSections}" tiene una sola sección: su ancla queda arriba y el salto no desplaza nada`,
+	).toBeGreaterThan(1);
 });
 
 /** Abre una obra con su contenido ya resuelto: el recurso bloquea el SSR, así que el h1 llega con el documento. */
@@ -308,21 +308,21 @@ test('literary-work — llegar a una sección por su ancla la deja debajo del en
 
 	// La última y no la primera: una sección temprana puede quedar despejada sin scrollear, y entonces la
 	// medición pasaría por la disposición natural de la página.
-	const lastSection = page.locator('h2[id]').last();
-	await expect(lastSection, 'la obra con secciones tituladas no emitió ninguna ancla').toHaveAttribute('id', /.+/);
+	const lastSection = page.locator('section[id^="section-"]').last();
+	await expect(lastSection, 'la obra de varias secciones no emitió ninguna ancla').toHaveAttribute('id', /.+/);
 	const anchor = await lastSection.getAttribute('id');
 
 	// Sale del documento para que volver con el fragmento sea una navegación real y no un salto interno.
 	await page.goto('about:blank');
 	await page.goto(`${route}#${anchor}`);
 
-	const section = page.locator(`h2[id="${anchor}"]`);
+	const section = page.locator(`section[id="${anchor}"]`);
 	await expect(section).toBeVisible();
 	await expect
 		.poll(() => page.evaluate(() => window.scrollY), { message: 'el salto al ancla no desplazó la página' })
 		.toBeGreaterThan(0);
 
-	await expectClearOfHeader(page, section, `el título de la sección "${anchor}" quedó tapado por el encabezado fijo`);
+	await expectClearOfHeader(page, section, `el comienzo de la sección "${anchor}" quedó tapado por el encabezado fijo`);
 });
 
 // Esta rama antes quedaba tapada por la barra. Sin el caso, ponerle el opt-out "por simetría" con la rama

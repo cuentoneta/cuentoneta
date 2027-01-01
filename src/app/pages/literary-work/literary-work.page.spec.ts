@@ -2,6 +2,7 @@
 import { RESPONSE_INIT } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { renderDeferBlocks } from '@testing/defer-blocks';
+import { precedes } from '@testing/document-order';
 
 // 3rd party modules
 import { render, screen, within } from '@testing-library/angular';
@@ -30,6 +31,7 @@ import {
 	onoffLiteraryWorksWithMultipleMediaSources,
 	onoffLiteraryWorksWithoutMediaSources,
 	onoffLiteraryWorksWithSectionTitles,
+	multiSectionLiteraryWork,
 } from '@mocks/onoff-literary-works.mock';
 import { provideLiteraryWorkApiMock, StubLiteraryWorkApi } from '../../providers/literary-work.mock';
 import { onoffCollectionsMock } from '@mocks/onoff-collections.mock';
@@ -247,37 +249,90 @@ describe('LiteraryWorkPage', () => {
 		/* eslint-enable testing-library/no-container, testing-library/no-node-access */
 	});
 
+	// El título sale del componente del Design System: se afirma su clase de escala y no la tipografía
+	// fina, que fija el spec del componente; happy-dom no carga las hojas de estilo.
 	it.each(onoffLiteraryWorksWithSectionTitles)(
-		'renderiza el título de sección de "$slug" con su ancla',
-		async (literaryWork) => {
-			await setup(literaryWork);
-
-			const titledSection = literaryWork.content.find((section) => section.title !== undefined);
-			const sectionTitle = titledSection?.title;
-			if (sectionTitle === undefined) {
-				throw new Error(
-					`"${literaryWork.slug}" está en onoffLiteraryWorksWithSectionTitles pero no tiene sección con título`,
-				);
-			}
-
-			const heading = await screen.findByRole('heading', { level: 2, name: sectionTitle.value });
-			expect(heading.getAttribute('id')).toBe(sectionTitle.toAnchor());
-		},
-	);
-
-	// Se afirma la clase y no el peso computado: happy-dom no carga las hojas de estilo.
-	it.each(onoffLiteraryWorksWithSectionTitles)(
-		'pinta en negrita los títulos de sección de "$slug"',
+		'pinta los títulos de sección de "$slug" con el componente del Design System',
 		async (literaryWork) => {
 			await setup(literaryWork);
 
 			for (const section of literaryWork.content) {
 				if (section.title === undefined) continue;
 				const heading = await screen.findByRole('heading', { level: 2, name: section.title.value });
-				expect(heading).toHaveClass('font-inter', 'text-2xl', 'font-bold');
+				expect(heading).toHaveClass('source-serif-2-5xl');
 			}
 		},
 	);
+
+	it.each(onoffLiteraryWorksSingleSection)(
+		'no separa con divisores la obra mono-sección "$slug"',
+		async (literaryWork) => {
+			await setup(literaryWork);
+
+			expect(await screen.findByRole('heading', { level: 1, name: literaryWork.title })).toBeTruthy();
+			expect(screen.queryAllByTestId('section-divider')).toHaveLength(0);
+		},
+	);
+
+	describe('obra multi-sección', () => {
+		const sections = multiSectionLiteraryWork.content;
+
+		// Las partes pintadas de cada sección, buscadas dentro de su propio elemento.
+		const partsBySection = () =>
+			screen.getAllByTestId('literary-work-section').map((element) => ({
+				element,
+				epigraphs: within(element).queryAllByTestId('editorial-note'),
+				heading: within(element).queryByRole('heading', { level: 2 }),
+			}));
+
+		it('pinta cada sección con su cuerpo', async () => {
+			await setup(multiSectionLiteraryWork);
+
+			expect(await screen.findAllByTestId('literary-work-section')).toHaveLength(sections.length);
+			expect(screen.getAllByTestId('literary-work-section-body')).toHaveLength(sections.length);
+		});
+
+		it('ancla cada sección por su orden de aparición, tenga o no título', async () => {
+			await setup(multiSectionLiteraryWork);
+
+			const ids = (await screen.findAllByTestId('literary-work-section')).map((element) => element.id);
+			expect(ids).toEqual(sections.map((_, index) => `section-${index + 1}`));
+		});
+
+		it('titula solo las secciones con título', async () => {
+			await setup(multiSectionLiteraryWork);
+
+			await screen.findAllByTestId('literary-work-section');
+			expect(partsBySection().map(({ heading }) => heading?.textContent?.trim())).toEqual(
+				sections.map((section) => section.title?.value),
+			);
+		});
+
+		it('pinta los epígrafes de cada sección antes de su título', async () => {
+			await setup(multiSectionLiteraryWork);
+
+			await screen.findAllByTestId('literary-work-section');
+			for (const { epigraphs, heading } of partsBySection()) {
+				if (heading === null) continue;
+				expect(epigraphs.every((epigraph) => precedes(epigraph, heading))).toBe(true);
+			}
+		});
+
+		it('separa con un divisor anunciado cada sección de la anterior, también la que no tiene título', async () => {
+			await setup(multiSectionLiteraryWork);
+
+			const dividers = await screen.findAllByTestId('section-divider');
+			const elements = partsBySection().map(({ element }) => element);
+
+			expect(dividers).toHaveLength(sections.length - 1);
+			expect(dividers.every((divider) => divider.getAttribute('role') === 'separator')).toBe(true);
+			// El divisor queda fuera de las secciones: cierra una y abre la siguiente antes que cualquiera de sus partes.
+			dividers.forEach((divider, index) => {
+				expect(precedes(elements[index], divider)).toBe(true);
+				expect(precedes(divider, elements[index + 1])).toBe(true);
+			});
+		});
+	});
 
 	it.each(onoffLiteraryWorksWithEditorialNote)(
 		'renderiza la nota editorial de "$slug" en el bloque del Design System',

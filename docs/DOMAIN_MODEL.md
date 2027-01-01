@@ -216,8 +216,8 @@ interface LiteraryWork {
 
 interface LiteraryWorkSection {
 	position: number; // Identidad numérica en la obra (0-based, igual al índice del array en el CMS)
-	title?: SectionTitle; // Opcional; expone toAnchor(): Slug para anclas
-	epigraphs?: AttributedText[]; // 0..N epígrafes por sección
+	title?: SectionTitle; // Opcional; el ancla es de la sección (section-{n}), no del título
+	epigraphs?: AttributedText[]; // 0..N epígrafes por sección; abren la sección, por encima del título si lo hay
 	bodyHtml: SanitizedHtml; // HTML saneado server-side (nunca markdown crudo)
 	readingTime: ReadingTime; // Minutos de lectura de la sección
 }
@@ -536,25 +536,24 @@ Los **Objetos de Valor** son objetos sin identidad propia que representan concep
 
 Los value objects de `LiteraryWork` siguen el patrón _branded type_ + factory: un tipo primitivo con una marca que solo produce una factory `create*`, que valida y lanza si no se cumple la invariante. Viven en `src/models/*.model.ts`. `Author` todavía usa tipos primitivos para estos conceptos: promoverlos es roadmap (#1503).
 
-| VO              | Tipo                          | Invariante (la factory lanza si no se cumple)                                                                                                                                                                                                          | Archivo                   |
-| --------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
-| `Slug`          | `string & Brand`              | Formato `/^[a-z0-9]+(?:-[a-z0-9]+)*$/`                                                                                                                                                                                                                 | `slug.model.ts`           |
-| `WordCount`     | `number & Brand`              | Entero `>= 0`. **Interno**: lo produce `countWords` y lo consume `deriveReadingTime`; no forma parte de ninguna interfaz de dominio pública                                                                                                            | `word-count.model.ts`     |
-| `ReadingTime`   | `number & Brand`              | Entero `>= 1` (minutos)                                                                                                                                                                                                                                | `reading-time.model.ts`   |
-| `Markdown`      | `string & Brand`              | No vacío (`trim() !== ''`). Marca la **frontera CMS**: markdown crudo validado                                                                                                                                                                         | `markdown.model.ts`       |
-| `SanitizedHtml` | `string & Brand`              | No vacío, y sin las construcciones que el pipeline nunca emite (`<script>`, handlers `on…=`, `javascript:`). **No sanea**: la garantía de que el HTML es seguro la da el [pipeline](MARKDOWN_PIPELINE.md#contrato-del-pipeline), que brandea este tipo | `sanitized-html.model.ts` |
-| `SectionTitle`  | `{ value; toAnchor(): Slug }` | No vacío; `toAnchor()` deriva un `Slug` válido vía `slugify`                                                                                                                                                                                           | `section-title.model.ts`  |
+| VO              | Tipo             | Invariante (la factory lanza si no se cumple)                                                                                                                                                                                                          | Archivo                   |
+| --------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
+| `Slug`          | `string & Brand` | Formato `/^[a-z0-9]+(?:-[a-z0-9]+)*$/`                                                                                                                                                                                                                 | `slug.model.ts`           |
+| `WordCount`     | `number & Brand` | Entero `>= 0`. **Interno**: lo produce `countWords` y lo consume `deriveReadingTime`; no forma parte de ninguna interfaz de dominio pública                                                                                                            | `word-count.model.ts`     |
+| `ReadingTime`   | `number & Brand` | Entero `>= 1` (minutos)                                                                                                                                                                                                                                | `reading-time.model.ts`   |
+| `Markdown`      | `string & Brand` | No vacío (`trim() !== ''`). Marca la **frontera CMS**: markdown crudo validado                                                                                                                                                                         | `markdown.model.ts`       |
+| `SanitizedHtml` | `string & Brand` | No vacío, y sin las construcciones que el pipeline nunca emite (`<script>`, handlers `on…=`, `javascript:`). **No sanea**: la garantía de que el HTML es seguro la da el [pipeline](MARKDOWN_PIPELINE.md#contrato-del-pipeline), que brandea este tipo | `sanitized-html.model.ts` |
+| `SectionTitle`  | `{ value }`      | No vacío                                                                                                                                                                                                                                               | `section-title.model.ts`  |
 
 `IsoDateTime` es el tipo de `publishedAt`, definido en `src/utils/date.utils.ts`. No es un brand sino un tipo de plantilla (`YYYY-MM-DDT…`), y su factory validadora `createIsoDateTime` lanza si el valor no tiene esa forma.
 
 #### Anclas de sección
 
-`SectionTitle.toAnchor()` normaliza el título de la sección con `slugify` (`lower: true, strict: true`: quita tildes y signos, en kebab-case) y valida el resultado con `createSlug`: `createSectionTitle('¡Capítulo Uno!').toAnchor()` devuelve `'capitulo-uno'`, tipado como `Slug`. Sirve a la **navegación dentro del documento** de `/literary-work/:slug`: anclas estables para una tabla de contenidos y deep-links (`/literary-work/la-obra#capitulo-uno`), que consumirá la navegación multi-sección (#1854). Es complementaria de la obtención de una sección puntual ([API.md](API.md#lectura-de-una-sección-puntual)): el ancla desplaza dentro del documento ya cargado, mientras que traer una porción por request no está implementado.
+El ancla es de la **sección**, no de su título: `section-{n}`, con `n` el orden de aparición de la sección en la obra (`position + 1`). La lleva toda sección, tenga o no título, y es única en la página por construcción. Sirve a la **navegación dentro del documento** de `/literary-work/:slug`: deep-links como `/literary-work/la-obra#section-2`, que consumirá la navegación multi-sección (#1854). Es complementaria de la obtención de una sección puntual ([API.md](API.md#lectura-de-una-sección-puntual)): el ancla desplaza dentro del documento ya cargado, mientras que traer una porción por request no está implementado.
 
-Dos casos quedan abiertos hasta que se construya esa navegación (#1854):
+El ancla no se deriva del título: mientras la obra se lea en una sola página, el nombre del ancla no cambia nada para quien lee, y derivarlo obligaría a resolver títulos repetidos y títulos sin caracteres que sobrevivan a una normalización. Como depende solo del orden, reordenar las secciones en el CMS cambia sus anclas. Alcanzan para los enlaces dentro del documento, pero no para anclar datos persistidos como los pasajes resaltados (#2015), que necesitarían la `_key` de la sección en el dominio.
 
-- **Títulos duplicados** producen anclas duplicadas. La deduplicación, por ejemplo con un sufijo `-2`, es responsabilidad de la capa que renderiza la navegación.
-- **Secciones sin `title`** no tienen un ancla derivable del título. El fallback natural es un ancla posicional construida desde `position` (como `#seccion-3`), y su formato exacto se decide al construir la navegación.
+La página de lectura pinta cada sección con `LiteraryWorkSection`: primero sus epígrafes, después su título si lo tiene y al final el cuerpo. Entre secciones consecutivas va un `Divider` con rol de separador, también antes de una sección sin título.
 
 ---
 

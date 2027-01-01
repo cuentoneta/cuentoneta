@@ -1,5 +1,22 @@
-import type { LiteraryWork } from '@models/literary-work.model';
-import type { AttributedText } from '@models/attributed-text.model';
+import { createLiteraryWork, type LiteraryWork } from '@models/literary-work.model';
+import { createAttributedText, type AttributedText } from '@models/attributed-text.model';
+import { createLiteraryWorkSection } from '@models/literary-work-section.model';
+import { createSectionTitle } from '@models/section-title.model';
+import { createMarkdown } from '@models/markdown.model';
+import { createReadingTime } from '@models/reading-time.model';
+import { markdownToSanitizedHtml } from '@utils/markdown-pipeline.utils';
+import {
+	palacioFirstSectionReadingTime,
+	palacioFirstSectionSecondEpigraphReference,
+	palacioFirstSectionSecondEpigraphText,
+	palacioThirdSectionBody,
+	palacioThirdSectionEpigraphReference,
+	palacioThirdSectionEpigraphText,
+	palacioThirdSectionReadingTime,
+	palacioThirdSectionTitle,
+	palacioUntitledSectionBody,
+	palacioUntitledSectionReadingTime,
+} from './onoff/literary-work/el-palacio-de-las-nueve-fronteras.multi-section';
 import { elOdioLiteraryWorkMock } from './onoff/literary-work/el-odio.literary-work.mock';
 import { elTratadoDeLosPlaceresLiteraryWorkMock } from './onoff/literary-work/el-tratado-de-los-placeres.literary-work.mock';
 import { geometriaLiteraryWorkMock } from './onoff/literary-work/geometria.literary-work.mock';
@@ -76,6 +93,56 @@ export const onoffLiteraryWorksWithBlockquotes: LiteraryWork[] = onoffLiteraryWo
 	// en silencio (y un selector vacío revienta al importar, no falla suave).
 	literaryWork.content.some((section) => section.bodyHtml.includes('<blockquote')),
 );
+
+const canonLiteraryWork = palacioNueveFronterasLiteraryWorkMock;
+
+const toSanitizedHtml = (markdown: string) => markdownToSanitizedHtml(createMarkdown(markdown));
+
+const toEpigraph = (text: string, reference: string) =>
+	createAttributedText({ text: toSanitizedHtml(text), reference: toSanitizedHtml(reference) });
+
+// Escenario de borde, gemelo de dominio de `multiSectionRawLiteraryWork`: una obra de varias secciones
+// con las formas que el render distingue. No entra a `onoffLiteraryWorksMock` porque comparte slug con
+// la obra canónica, y toda resolución por slug pasaría a depender del orden del array.
+export const multiSectionLiteraryWork: LiteraryWork = createLiteraryWork({
+	_id: 'onoff-literary-work-el-palacio-de-las-nueve-fronteras-multi',
+	slug: canonLiteraryWork.slug,
+	title: canonLiteraryWork.title,
+	authors: canonLiteraryWork.authors,
+	coverImage: canonLiteraryWork.coverImage,
+	content: [
+		createLiteraryWorkSection({
+			position: 0,
+			title: canonLiteraryWork.content[0].title,
+			epigraphs: [
+				...(canonLiteraryWork.content[0].epigraphs ?? []),
+				toEpigraph(palacioFirstSectionSecondEpigraphText, palacioFirstSectionSecondEpigraphReference),
+			],
+			bodyHtml: canonLiteraryWork.content[0].bodyHtml,
+			readingTime: createReadingTime(palacioFirstSectionReadingTime),
+		}),
+		createLiteraryWorkSection({
+			position: 1,
+			epigraphs: [],
+			bodyHtml: toSanitizedHtml(palacioUntitledSectionBody),
+			readingTime: createReadingTime(palacioUntitledSectionReadingTime),
+		}),
+		createLiteraryWorkSection({
+			position: 2,
+			title: createSectionTitle(palacioThirdSectionTitle),
+			epigraphs: [toEpigraph(palacioThirdSectionEpigraphText, palacioThirdSectionEpigraphReference)],
+			bodyHtml: toSanitizedHtml(palacioThirdSectionBody),
+			readingTime: createReadingTime(palacioThirdSectionReadingTime),
+		}),
+	],
+	mediaSources: canonLiteraryWork.mediaSources,
+	resources: canonLiteraryWork.resources,
+	badLanguage: canonLiteraryWork.badLanguage,
+	tags: canonLiteraryWork.tags,
+	originalPublication: canonLiteraryWork.originalPublication,
+	editorialNote: canonLiteraryWork.editorialNote,
+	publishedAt: canonLiteraryWork.publishedAt,
+});
 
 // Los epígrafes sueltos, para quien necesita el shape { text, reference? } y no la obra que lo
 // contiene — los componentes que pintan HTML saneado en sus specs y stories. Se deriva del corpus

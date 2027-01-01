@@ -35,10 +35,16 @@ import { neronLiteraryWorkDocument } from './onoff/literary-work/neron.literary-
 import { palacioNueveFronterasSectionTitle } from './onoff/literary-work/el-palacio-de-las-nueve-fronteras.epigraph';
 import {
 	palacioFirstSectionReadingTime,
+	palacioFirstSectionSecondEpigraphReference,
+	palacioFirstSectionSecondEpigraphText,
 	palacioMultiSectionTotalReadingTime,
-	palacioSecondSectionBody,
-	palacioSecondSectionReadingTime,
-	palacioSecondSectionTitle,
+	palacioThirdSectionBody,
+	palacioThirdSectionEpigraphReference,
+	palacioThirdSectionEpigraphText,
+	palacioThirdSectionReadingTime,
+	palacioThirdSectionTitle,
+	palacioUntitledSectionBody,
+	palacioUntitledSectionReadingTime,
 } from './onoff/literary-work/el-palacio-de-las-nueve-fronteras.multi-section';
 
 export const onoffAuthorDocumentsMock = [onoffAuthorDocument];
@@ -119,16 +125,38 @@ export const multiSectionLiteraryWorkDocument: LiteraryWork = {
 			_type: 'section',
 			_key: 'section-1',
 			title: palacioNueveFronterasSectionTitle,
-			epigraphs: [],
+			epigraphs: [
+				...(canonLiteraryWork.content[0].epigraphs ?? []),
+				{
+					_type: 'epigraph',
+					_key: 'epigraph-1',
+					text: palacioFirstSectionSecondEpigraphText,
+					reference: palacioFirstSectionSecondEpigraphReference,
+				},
+			],
 			readingTime: palacioFirstSectionReadingTime,
 		},
 		{
 			_type: 'section',
 			_key: 'section-2',
-			title: palacioSecondSectionTitle,
 			epigraphs: [],
-			body: palacioSecondSectionBody,
-			readingTime: palacioSecondSectionReadingTime,
+			body: palacioUntitledSectionBody,
+			readingTime: palacioUntitledSectionReadingTime,
+		},
+		{
+			_type: 'section',
+			_key: 'section-3',
+			title: palacioThirdSectionTitle,
+			epigraphs: [
+				{
+					_type: 'epigraph',
+					_key: 'epigraph-0',
+					text: palacioThirdSectionEpigraphText,
+					reference: palacioThirdSectionEpigraphReference,
+				},
+			],
+			body: palacioThirdSectionBody,
+			readingTime: palacioThirdSectionReadingTime,
 		},
 	],
 };

@@ -106,6 +106,7 @@ Archivos:
 
 - **`LiteraryWork` completa:** `literary-work/<slug>.literary-work.mock.ts`, export `<slugCamelCase>LiteraryWorkMock: LiteraryWork` (vía `createLiteraryWork`).
 - **Agregador:** `../onoff-literary-works.mock.ts` → `onoffLiteraryWorksMock: LiteraryWork[]`.
+- **Escenario multi-sección:** `../onoff-literary-works.mock.ts` → `multiSectionLiteraryWork`, gemelo de dominio de `multiSectionRawLiteraryWork` (ver [Corpus raw: `LiteraryWork`](#corpus-raw-literarywork-generado-1981)) y alineado contra su mapeo en el cruce del ACL. Queda fuera de `onoffLiteraryWorksMock` porque comparte slug con la obra canónica.
 - **Teasers derivados:** `literary-work/literary-work-teasers.mock.ts` (`toTeaser`) → `<slugCamelCase>LiteraryWorkTeaserMock`, uno por obra. Viven acá y no en el agregador por ser handles nombrados por identidad (ver [Cómo está organizado](#cómo-está-organizado)).
 - **Agregador de teasers:** `../onoff-literary-work-teasers.mock.ts` → `onoffLiteraryWorkTeasersMock`, sus variantes de navegación y los selectores por capacidad (`onoffLiteraryWorkTeasersWithExcerptMock`, los dos de multimedia).
 
@@ -179,7 +180,7 @@ Contraparte cruda del corpus de dominio `LiteraryWork`, tipada contra `NonNullab
 - **Agregador:** `../onoff-raw-literary-works.mock.ts` → `onoffRawLiteraryWorksMock` (las 8, en el mismo orden que `onoffLiteraryWorksMock`).
 - **Selector por capacidad:** `onoffRawLiteraryWorksWithEpigraphs` (contraparte cruda de `onoffLiteraryWorksWithEpigraphs`), derivado por predicado — las obras crudas con epígrafes, para ejercitar el mapeo raw→dominio del epígrafe sin conocer un slug concreto.
 - **Escenarios de borde** (overrides `{ ...base, … }` sobre las obras canónicas generadas), para ejercitar el mapper y la materialización sin depender del contenido base:
-  - `multiSectionRawLiteraryWork` — obra multi-sección (`sectionCount > 1`). Los strings de su segunda sección viven en `literary-work/el-palacio-de-las-nueve-fronteras.multi-section.ts`, compartidos con el escenario homónimo de la capa de documentos (`onoff-documents.mock.ts`), para que las dos no puedan divergir.
+  - `multiSectionRawLiteraryWork` — obra multi-sección (`sectionCount > 1`): una sección titulada con varios epígrafes, una sin título ni epígrafes y una titulada con un epígrafe. Los strings que no comparte con el canon viven en `literary-work/el-palacio-de-las-nueve-fronteras.multi-section.ts`, compartidos con el escenario homónimo de la capa de documentos (`onoff-documents.mock.ts`), para que las dos no puedan divergir.
   - `unmaterializedRawLiteraryWork` — `totalReadingTime` y `content[].readingTime` en `null` (ejercita el fallback puro de lectura del repository y el backfill, que es el único que persiste).
 - **Listado del catálogo:** `onoffRawLiteraryWorkCatalogEntriesMock`, re-declarado desde la fixture generada `literary-work/literary-work-catalog-entries.raw.mock.ts`: una entrada por obra, en el orden en que la entrega `literaryWorkCatalogEntriesQuery`.
 - **Autor raw:** `rawOnoffAuthor`.

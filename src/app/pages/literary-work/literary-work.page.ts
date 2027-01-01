@@ -18,7 +18,7 @@ import { LITERARY_WORK_HOST, type LiteraryWorkHost } from './literary-work-host'
 import { LiteraryWorkHeroHeader } from '@components/literary-work-hero-header/literary-work-hero-header';
 import { Button } from '@components/button/button';
 import { EditorialNote } from '@components/editorial-note/editorial-note';
-import { LiteraryWorkSectionBody } from '@components/literary-work-section-body/literary-work-section-body';
+import { LiteraryWorkSection } from './literary-work-section/literary-work-section';
 import { MediaWidgetSelector } from '@components/media-widget-selector/media-widget-selector';
 import { MediaWidgetSelectorSkeleton } from '@components/media-widget-selector/media-widget-selector-skeleton';
 import { Divider } from '@components/divider/divider';
@@ -37,7 +37,7 @@ import { toNavigationContext, type NavigationContext, type NavigationParams } fr
 		Button,
 		Divider,
 		EditorialNote,
-		LiteraryWorkSectionBody,
+		LiteraryWorkSection,
 		MediaWidgetSelector,
 		MediaWidgetSelectorSkeleton,
 		LiteraryWorkPageSkeleton,
@@ -92,17 +92,6 @@ export default class LiteraryWorkPage implements LiteraryWorkHost {
 			this.literaryWork()
 				?.authors.map((author) => author.name)
 				.join(', ') ?? '',
-	);
-
-	private readonly sections = computed(
-		() =>
-			this.literaryWork()?.content.map((section) => ({
-				position: section.position,
-				anchor: section.title?.toAnchor(),
-				title: section.title?.value,
-				epigraphs: section.epigraphs ?? [],
-				bodyHtml: section.bodyHtml,
-			})) ?? [],
 	);
 
 	private readonly editorialNote = computed(() => {
