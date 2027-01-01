@@ -86,7 +86,6 @@ Dos piezas ya sirven de base. Cada sección transporta su `position` (0-based), 
 
 El body de la respuesta **es** la proyección serializada del agregado: no se define un shape distinto, porque con un solo cliente y sin versionado una tercera forma solo sumaría riesgo de deriva. Pero el **tipo** con el que el frontend lo recibe no es `LiteraryWork`, porque la serialización pierde exactamente lo que hace dominio al dominio:
 
-- **Métodos.** `SectionTitle.toAnchor()` no viaja por JSON: tipear la respuesta como `LiteraryWork` fallaría en runtime al invocarlo.
 - **Brands.** `Slug`, `SanitizedHtml` y `ReadingTime` existen solo en compilación, y `HttpClient.get<T>` es un cast, no una validación.
 - **`Object.freeze`.** La inmutabilidad en runtime no viaja en el JSON de la respuesta.
 
@@ -112,7 +111,7 @@ El body de la respuesta **es** la proyección serializada del agregado: no se de
 
 Un `parse` fallido se propaga por el observable, sin `catchError`: el error aparece en la frontera y no en una plantilla.
 
-**Alternativa descartada.** Volver el modelo serializable de forma transparente, demoviendo `toAnchor()` a una función pura y compartiendo el tipo de dominio como contrato de la respuesta, sin un DTO propio. Renuncia al modelo rico, y las factories ya existen y están testeadas: rehidratar cuesta poco frente a recuperar métodos, brands re-validados e inmutabilidad en el cliente.
+**Alternativa descartada.** Compartir el tipo de dominio como contrato de la respuesta, sin un DTO propio. Renuncia a las garantías del modelo, y las factories ya existen y están testeadas: rehidratar cuesta poco frente a recuperar brands re-validados e inmutabilidad en el cliente.
 
 ## Caché de borde
 
