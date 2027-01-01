@@ -22,7 +22,7 @@ const meta: Meta<LiteraryWorkSectionTitle> = {
 		docs: {
 			canvas: { sourceState: 'shown' },
 			description: {
-				component: `<div><p>Título de una sección de obra (<strong>LiteraryWork</strong>) del Design System v3, ${docsMention(literaryWorkSectionTitleDocs)}: marca dónde empieza cada sección en las obras que las nombran o las numeran. Pinta un <code>&lt;h2&gt;</code> en Source Serif Pro 34/40 semibold sobre <code>brand-500</code>.</p><p>El texto llega tal como lo define la obra —«I.», «1.», «Capítulo 1» o un título propio— y el componente no lo numera ni le da formato. Una sección sin título no lleva este componente.</p><p>Lo monta ${docsRef(literaryWorkSectionDocs)}, debajo de los epígrafes de la sección y sobre su cuerpo. El ancla a la que apuntan los enlaces es de la sección, así que el título no la lleva.</p></div>`,
+				component: `<div><p>Título de una sección de obra (<strong>LiteraryWork</strong>) del Design System v3, ${docsMention(literaryWorkSectionTitleDocs)}: marca dónde empieza cada sección en las obras que las nombran o las numeran. Pinta un <code>&lt;h2&gt;</code> en Source Serif Pro 34/40 semibold sobre <code>brand-500</code>.</p><p>El texto llega tal como lo define la obra —«I.», «1.», «Capítulo 1» o un título propio— y el componente no lo numera ni le da formato. Una sección sin título no lleva este componente.</p><p>Lo monta ${docsRef(literaryWorkSectionDocs)}, debajo de los epígrafes de la sección y sobre su cuerpo.</p></div>`,
 			},
 		},
 		layout: 'padded',
