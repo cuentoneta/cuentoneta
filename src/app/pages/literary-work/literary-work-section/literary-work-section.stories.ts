@@ -3,7 +3,7 @@ import { argsToTemplate } from '@storybook/angular-vite';
 
 import { LiteraryWorkSection } from './literary-work-section';
 import { multiSectionLiteraryWork } from '@mocks/onoff-literary-works.mock';
-import { createLiteraryWorkSection, resolveSectionAnchors } from '@models/literary-work-section.model';
+import { createLiteraryWorkSection } from '@models/literary-work-section.model';
 import { literaryWorkSectionDocs } from './literary-work-section.docs';
 import { literaryWorkSectionTitleDocs } from '../literary-work-section-title/literary-work-section-title.docs';
 import { literaryWorkSectionBodyDocs } from '@components/literary-work-section-body/literary-work-section-body.docs';
@@ -13,7 +13,6 @@ import type { LiteraryWork } from '../../../../sanity/types';
 
 export type DocsSymbols = [LiteraryWork];
 
-const anchors = resolveSectionAnchors(multiSectionLiteraryWork.content);
 const [titledWithSeveralEpigraphs, untitled, titledWithOneEpigraph] = multiSectionLiteraryWork.content;
 
 // Las secciones tituladas del corpus traen todas epígrafes, así que la titulada sin ellos se deriva de una.
@@ -31,7 +30,7 @@ const meta: Meta<LiteraryWorkSection> = {
 		docs: {
 			canvas: { sourceState: 'shown' },
 			description: {
-				component: `<div><p>Una sección de obra (<strong>LiteraryWork</strong>) en la página de lectura, ${docsMention(literaryWorkSectionDocs)}: pinta sus epígrafes con ${docsRef(editorialNoteDocs)}, su título con ${docsRef(literaryWorkSectionTitleDocs)} si lo tiene, y su cuerpo con ${docsRef(literaryWorkSectionBodyDocs)}, siempre en ese orden. El epígrafe abre la sección por encima del título.</p><p>El input <code>anchor</code> es el <code>id</code> del título. Lo resuelve la página, que conoce todas las secciones y puede garantizar que no se repita; sin ancla el título no se pinta. La línea divisoria entre secciones también es de la página, no de este componente.</p></div>`,
+				component: `<div><p>Una sección de obra (<strong>LiteraryWork</strong>) en la página de lectura, ${docsMention(literaryWorkSectionDocs)}: pinta sus epígrafes con ${docsRef(editorialNoteDocs)}, su título con ${docsRef(literaryWorkSectionTitleDocs)} si lo tiene, y su cuerpo con ${docsRef(literaryWorkSectionBodyDocs)}, siempre en ese orden. Los epígrafes abren la sección, por encima del título cuando lo hay.</p><p>El elemento lleva el ancla de la sección, <code>section-{n}</code> con <code>n</code> su orden de aparición: es de la sección y no del título, así que la tienen también las secciones sin título. La línea divisoria entre secciones es de la página, no de este componente.</p></div>`,
 			},
 		},
 		layout: 'padded',
@@ -41,10 +40,6 @@ const meta: Meta<LiteraryWorkSection> = {
 			control: { type: 'object' },
 			table: { type: { summary: 'LiteraryWorkSection' }, defaultValue: { summary: 'required' } },
 		},
-		anchor: {
-			control: { type: 'text' },
-			table: { type: { summary: 'Slug' }, defaultValue: { summary: 'undefined — sin ancla no se pinta el título' } },
-		},
 	},
 };
 
@@ -53,7 +48,7 @@ type Story = StoryObj<LiteraryWorkSection>;
 
 export const ConTituloYVariosEpigrafes: Story = {
 	render: (args) => ({ props: args, template: `<cuentoneta-literary-work-section ${argsToTemplate(args)} />` }),
-	args: { section: titledWithSeveralEpigraphs, anchor: anchors[titledWithSeveralEpigraphs.position] },
+	args: { section: titledWithSeveralEpigraphs },
 	parameters: {
 		docs: {
 			description: {
@@ -77,7 +72,7 @@ export const SinTitulo: Story = {
 
 export const ConTituloYUnEpigrafe: Story = {
 	render: (args) => ({ props: args, template: `<cuentoneta-literary-work-section ${argsToTemplate(args)} />` }),
-	args: { section: titledWithOneEpigraph, anchor: anchors[titledWithOneEpigraph.position] },
+	args: { section: titledWithOneEpigraph },
 	parameters: {
 		docs: {
 			description: {
@@ -89,7 +84,7 @@ export const ConTituloYUnEpigrafe: Story = {
 
 export const SinEpigrafes: Story = {
 	render: (args) => ({ props: args, template: `<cuentoneta-literary-work-section ${argsToTemplate(args)} />` }),
-	args: { section: titledWithoutEpigraphs, anchor: anchors[titledWithoutEpigraphs.position] },
+	args: { section: titledWithoutEpigraphs },
 	parameters: {
 		docs: {
 			description: {

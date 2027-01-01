@@ -17,22 +17,12 @@
  * query. El autor **embebido** sí queda cubierto, acá y en el cruce de `Collection`. Y el teaser de obra
  * solo llega al dominio dentro de una colección, así que lo cubre aquel cruce y no este.
  */
-import type { LiteraryWork } from '@models/literary-work.model';
 import type { SanityClient } from '@sanity/client';
 import { fn } from '@test-utils';
 import { stubImageUrlResolver } from '@testing/image-url-resolver.stub';
 import { SanityLiteraryWorkRepository } from '../api/modules/literary-work/literary-work.repository.sanity';
 import { multiSectionLiteraryWork, onoffLiteraryWorksMock } from './onoff-literary-works.mock';
 import { multiSectionRawLiteraryWork, onoffRawLiteraryWorksMock } from './onoff-raw-literary-works.mock';
-
-function comparable(work: LiteraryWork): unknown {
-	return {
-		...work,
-		// `SectionTitle` lleva `toAnchor`, y las funciones se comparan por referencia: dos instancias con el
-		// mismo texto nunca son iguales. Se compara su valor, que es lo que el título afirma.
-		content: work.content.map((section) => ({ ...section, title: section.title?.value })),
-	};
-}
 
 function repoReturning(raw: unknown): SanityLiteraryWorkRepository {
 	const client = { fetch: fn(() => Promise.resolve(raw)) } as unknown as SanityClient;
@@ -52,7 +42,7 @@ describe('el corpus de dominio de LiteraryWork coincide con el mapeo del ACL', (
 			// `toEqual` y no `toStrictEqual`: una clave ausente y una en `undefined` significan lo mismo acá —un
 			// campo opcional que la obra no trae— y cuál de las dos formas queda depende de si el lado la pasó
 			// explícitamente a la factory. Es diferencia de invocación, no de valor.
-			expect(comparable(mapped as LiteraryWork)).toEqual(comparable(expected as LiteraryWork));
+			expect(mapped).toEqual(expected);
 		},
 	);
 
@@ -60,6 +50,6 @@ describe('el corpus de dominio de LiteraryWork coincide con el mapeo del ACL', (
 		const mapped = await repoReturning(multiSectionRawLiteraryWork).fetchBySlug(multiSectionRawLiteraryWork.slug);
 
 		expect(mapped).toBeDefined();
-		expect(comparable(mapped as LiteraryWork)).toEqual(comparable(multiSectionLiteraryWork));
+		expect(mapped).toEqual(multiSectionLiteraryWork);
 	});
 });

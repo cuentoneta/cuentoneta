@@ -74,12 +74,11 @@ describe('HttpLiteraryWorkApi', () => {
 	);
 
 	it.each(onoffLiteraryWorksWithSectionTitles)(
-		'reconstruye el toAnchor() del título de sección de "$slug"',
+		'preserva el título de sección de "$slug" en el round-trip',
 		async (literaryWork) => {
 			const rehydrated = await requestBySlug(toDto<LiteraryWorkDto>(literaryWork));
-			// toAnchor() no viaja en la respuesta; la rehidratación lo reconstruye vía createSectionTitle.
 			const index = literaryWork.content.findIndex((section) => section.title !== undefined);
-			expect(rehydrated.content[index].title?.toAnchor()).toBe(literaryWork.content[index].title?.toAnchor());
+			expect(rehydrated.content[index].title).toEqual(literaryWork.content[index].title);
 		},
 	);
 

@@ -5,7 +5,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 // Models
 import { createAttributedText } from '@models/attributed-text.model';
-import { resolveSectionAnchors } from '@models/literary-work-section.model';
 
 // Services
 import { LiteraryWorkApi } from '../../providers/literary-work.provider';
@@ -94,18 +93,6 @@ export default class LiteraryWorkPage implements LiteraryWorkHost {
 				?.authors.map((author) => author.name)
 				.join(', ') ?? '',
 	);
-
-	private readonly sections = computed(() => {
-		const content = this.literaryWork()?.content ?? [];
-		const anchors = resolveSectionAnchors(content);
-		return content.map((section, index) => ({
-			section,
-			anchor: anchors[index],
-			// El divisor separa secciones consecutivas, así que también lo lleva una sección sin título:
-			// sin encabezado, es lo único que marca dónde empieza.
-			precededByDivider: index > 0,
-		}));
-	});
 
 	private readonly editorialNote = computed(() => {
 		const editorialNote = this.literaryWork()?.editorialNote;

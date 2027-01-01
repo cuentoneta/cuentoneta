@@ -18,10 +18,9 @@ import {
 } from '@models/literary-work.model';
 import { type Catalog, createCatalog } from '@models/catalog.model';
 import { onoffLiteraryWorkCatalogEntriesMock } from '@mocks/onoff-literary-work-catalog-entries.mock';
-import { createLiteraryWorkSection, resolveSectionAnchors } from '@models/literary-work-section.model';
+import { createLiteraryWorkSection } from '@models/literary-work-section.model';
 import { createMarkdown } from '@models/markdown.model';
 import { createReadingTime } from '@models/reading-time.model';
-import { createSectionTitle } from '@models/section-title.model';
 import { markdownToSanitizedHtml } from '@utils/markdown-pipeline.utils';
 import {
 	onoffLiteraryWorksMock,
@@ -150,30 +149,6 @@ const literaryWorkWithMaliciousBody = (base: LiteraryWork): LiteraryWork => {
 	});
 };
 
-// Deriva del canon una obra con una sección por título pedido, todas con el cuerpo de la obra base: sirve
-// a los bordes de los títulos —repetidos, sin caracteres slugificables— que el corpus no ejercita.
-const literaryWorkWithSectionTitles = (base: LiteraryWork, titles: readonly string[]): LiteraryWork =>
-	createLiteraryWork({
-		_id: `${base._id}-titles`,
-		slug: `${base.slug}-titles`,
-		title: base.title,
-		authors: [...base.authors],
-		coverImage: base.coverImage,
-		content: titles.map((title, position) =>
-			createLiteraryWorkSection({
-				position,
-				title: createSectionTitle(title),
-				bodyHtml: base.content[0].bodyHtml,
-				readingTime: base.content[0].readingTime,
-			}),
-		),
-		mediaSources: [...base.mediaSources],
-		resources: [...base.resources],
-		tags: [...base.tags],
-		originalPublication: base.originalPublication,
-		publishedAt: base.publishedAt,
-	});
-
 // Estos tests cubren el layout de la página, sus estados y el cableado del contexto de navegación.
 // La cobertura de extremo a extremo y las variantes en Storybook viven en sus propios issues.
 describe('LiteraryWorkPage', () => {
@@ -274,44 +249,6 @@ describe('LiteraryWorkPage', () => {
 		/* eslint-enable testing-library/no-container, testing-library/no-node-access */
 	});
 
-	it.each(onoffLiteraryWorksWithSectionTitles)(
-		'renderiza el título de sección de "$slug" con su ancla',
-		async (literaryWork) => {
-			await setup(literaryWork);
-
-			const index = literaryWork.content.findIndex((section) => section.title !== undefined);
-			const sectionTitle = literaryWork.content[index]?.title;
-			if (sectionTitle === undefined) {
-				throw new Error(
-					`"${literaryWork.slug}" está en onoffLiteraryWorksWithSectionTitles pero no tiene sección con título`,
-				);
-			}
-
-			const heading = await screen.findByRole('heading', { level: 2, name: sectionTitle.value });
-			expect(heading.getAttribute('id')).toBe(resolveSectionAnchors(literaryWork.content)[index]);
-		},
-	);
-
-	// `toAnchor()` no da slug para este título: la sección cae al ancla posicional en vez de tumbar el render.
-	it('sirve la obra cuyo título de sección no tiene caracteres slugificables, con un ancla por posición', async () => {
-		await setup(literaryWorkWithSectionTitles(representativeLiteraryWork, ['* * *']));
-
-		expect(await screen.findByRole('heading', { level: 1, name: representativeLiteraryWork.title })).toBeTruthy();
-		expect(screen.getByRole('heading', { level: 2, name: '* * *' }).id).toBe('seccion-1');
-	});
-
-	it('da anclas distintas a dos secciones con el mismo título', async () => {
-		const [title] = onoffLiteraryWorksWithSectionTitles.flatMap((literaryWork) =>
-			literaryWork.content.flatMap((section) => (section.title ? [section.title.value] : [])),
-		);
-		const literaryWork = literaryWorkWithSectionTitles(representativeLiteraryWork, [title, title]);
-		await setup(literaryWork);
-
-		const ids = (await screen.findAllByRole('heading', { level: 2, name: title })).map((heading) => heading.id);
-		expect(new Set(ids).size).toBe(2);
-		expect(ids).toEqual(resolveSectionAnchors(literaryWork.content));
-	});
-
 	// El título sale del componente del Design System: se afirma su clase de escala y no la tipografía
 	// fina, que fija el spec del componente; happy-dom no carga las hojas de estilo.
 	it.each(onoffLiteraryWorksWithSectionTitles)(
@@ -339,49 +276,44 @@ describe('LiteraryWorkPage', () => {
 
 	describe('obra multi-sección', () => {
 		const sections = multiSectionLiteraryWork.content;
-		const anchors = resolveSectionAnchors(sections);
 
-		// Reparte los bloques pintados entre las secciones. Epígrafes y cuerpos salen en el orden de la obra,
-		// así que se aparean por conteo; el título, por su ancla.
-		const partsBySection = () => {
-			const notes = screen.getAllByTestId('editorial-note');
-			const headings = screen.getAllByRole('heading', { level: 2 });
-			const bodies = screen.getAllByTestId('literary-work-section-body');
-			let next = 0;
-			return sections.map((section, index) => {
-				const epigraphs = notes.slice(next, next + (section.epigraphs?.length ?? 0));
-				next += epigraphs.length;
-				const heading = headings.find((candidate) => candidate.id === anchors[section.position]);
-				const body = bodies[index];
-				return { epigraphs, heading, body, first: epigraphs[0] ?? heading ?? body };
-			});
-		};
+		// Las partes pintadas de cada sección, buscadas dentro de su propio elemento.
+		const partsBySection = () =>
+			screen.getAllByTestId('literary-work-section').map((element) => ({
+				element,
+				epigraphs: within(element).queryAllByTestId('editorial-note'),
+				heading: within(element).queryByRole('heading', { level: 2 }),
+			}));
 
-		it('pinta el cuerpo de cada sección', async () => {
+		it('pinta cada sección con su cuerpo', async () => {
 			await setup(multiSectionLiteraryWork);
 
-			expect(await screen.findAllByTestId('literary-work-section-body')).toHaveLength(sections.length);
+			expect(await screen.findAllByTestId('literary-work-section')).toHaveLength(sections.length);
+			expect(screen.getAllByTestId('literary-work-section-body')).toHaveLength(sections.length);
 		});
 
-		it('titula solo las secciones con título, cada una con su ancla', async () => {
+		it('ancla cada sección por su orden de aparición, tenga o no título', async () => {
 			await setup(multiSectionLiteraryWork);
 
-			const headings = await screen.findAllByRole('heading', { level: 2 });
-			const titled = sections.filter((section) => section.title !== undefined);
+			const ids = (await screen.findAllByTestId('literary-work-section')).map((element) => element.id);
+			expect(ids).toEqual(sections.map((_, index) => `section-${index + 1}`));
+		});
 
-			expect(headings.map((heading) => heading.textContent?.trim())).toEqual(
-				titled.map((section) => section.title?.value),
+		it('titula solo las secciones con título', async () => {
+			await setup(multiSectionLiteraryWork);
+
+			await screen.findAllByTestId('literary-work-section');
+			expect(partsBySection().map(({ heading }) => heading?.textContent?.trim())).toEqual(
+				sections.map((section) => section.title?.value),
 			);
-			expect(headings.map((heading) => heading.id)).toEqual(titled.map((section) => anchors[section.position]));
 		});
 
 		it('pinta los epígrafes de cada sección antes de su título', async () => {
 			await setup(multiSectionLiteraryWork);
 
-			await screen.findAllByTestId('editorial-note');
-
+			await screen.findAllByTestId('literary-work-section');
 			for (const { epigraphs, heading } of partsBySection()) {
-				if (heading === undefined) continue;
+				if (heading === null) continue;
 				expect(epigraphs.every((epigraph) => precedes(epigraph, heading))).toBe(true);
 			}
 		});
@@ -390,14 +322,14 @@ describe('LiteraryWorkPage', () => {
 			await setup(multiSectionLiteraryWork);
 
 			const dividers = await screen.findAllByTestId('section-divider');
-			const sectionParts = partsBySection();
+			const elements = partsBySection().map(({ element }) => element);
 
 			expect(dividers).toHaveLength(sections.length - 1);
 			expect(dividers.every((divider) => divider.getAttribute('role') === 'separator')).toBe(true);
-			// El divisor cierra la sección anterior y abre la siguiente antes que cualquiera de sus partes.
+			// El divisor queda fuera de las secciones: cierra una y abre la siguiente antes que cualquiera de sus partes.
 			dividers.forEach((divider, index) => {
-				expect(precedes(sectionParts[index].body, divider)).toBe(true);
-				expect(precedes(divider, sectionParts[index + 1].first)).toBe(true);
+				expect(precedes(elements[index], divider)).toBe(true);
+				expect(precedes(divider, elements[index + 1])).toBe(true);
 			});
 		});
 	});

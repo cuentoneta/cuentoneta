@@ -11,10 +11,7 @@ import type { LiteraryWork } from '../../../../sanity/types';
 export type DocsSymbols = [LiteraryWork];
 
 const sectionTitles = onoffLiteraryWorksWithSectionTitles.flatMap((literaryWork) =>
-	literaryWork.content.flatMap((section) => {
-		const anchor = section.title?.toAnchor();
-		return section.title && anchor ? [{ text: section.title.value, anchor }] : [];
-	}),
+	literaryWork.content.flatMap((section) => (section.title ? [section.title.value] : [])),
 );
 const [anySectionTitle] = sectionTitles;
 
@@ -25,7 +22,7 @@ const meta: Meta<LiteraryWorkSectionTitle> = {
 		docs: {
 			canvas: { sourceState: 'shown' },
 			description: {
-				component: `<div><p>Título de una sección de obra (<strong>LiteraryWork</strong>) del Design System v3, ${docsMention(literaryWorkSectionTitleDocs)}: marca dónde empieza cada sección en las obras que las nombran o las numeran. Pinta un <code>&lt;h2&gt;</code> en Source Serif Pro 34/40 semibold sobre <code>brand-500</code>.</p><p>El texto llega tal como lo define la obra —«I.», «1.», «Capítulo 1» o un título propio— y el componente no lo numera ni le da formato. Una sección sin título no lleva este componente.</p><p>El input <code>anchor</code> es el <code>id</code> del encabezado, al que apuntan los enlaces a la sección. Lo resuelve la página, que conoce todas las secciones y puede garantizar que no se repita. Lo monta ${docsRef(literaryWorkSectionDocs)}, debajo de los epígrafes de la sección y sobre su cuerpo.</p></div>`,
+				component: `<div><p>Título de una sección de obra (<strong>LiteraryWork</strong>) del Design System v3, ${docsMention(literaryWorkSectionTitleDocs)}: marca dónde empieza cada sección en las obras que las nombran o las numeran. Pinta un <code>&lt;h2&gt;</code> en Source Serif Pro 34/40 semibold sobre <code>brand-500</code>.</p><p>El texto llega tal como lo define la obra —«I.», «1.», «Capítulo 1» o un título propio— y el componente no lo numera ni le da formato. Una sección sin título no lleva este componente.</p><p>Lo monta ${docsRef(literaryWorkSectionDocs)}, debajo de los epígrafes de la sección y sobre su cuerpo. El ancla a la que apuntan los enlaces es de la sección, así que el título no la lleva.</p></div>`,
 			},
 		},
 		layout: 'padded',
@@ -35,10 +32,6 @@ const meta: Meta<LiteraryWorkSectionTitle> = {
 			control: { type: 'text' },
 			table: { type: { summary: 'string' }, defaultValue: { summary: 'required' } },
 		},
-		anchor: {
-			control: { type: 'text' },
-			table: { type: { summary: 'Slug' }, defaultValue: { summary: 'required' } },
-		},
 	},
 };
 
@@ -47,7 +40,7 @@ type Story = StoryObj<LiteraryWorkSectionTitle>;
 
 export const Default: Story = {
 	render: (args) => ({ props: args, template: `<cuentoneta-literary-work-section-title ${argsToTemplate(args)} />` }),
-	args: anySectionTitle,
+	args: { text: anySectionTitle },
 	parameters: {
 		docs: {
 			description: {
@@ -61,8 +54,8 @@ export const TitulosDelCanon: Story = {
 	render: () => ({
 		props: { sectionTitles },
 		template: `<div class="flex flex-col gap-4">
-			@for (sectionTitle of sectionTitles; track sectionTitle.anchor) {
-				<cuentoneta-literary-work-section-title [text]="sectionTitle.text" [anchor]="sectionTitle.anchor" />
+			@for (sectionTitle of sectionTitles; track $index) {
+				<cuentoneta-literary-work-section-title [text]="sectionTitle" />
 			}
 		</div>`,
 	}),

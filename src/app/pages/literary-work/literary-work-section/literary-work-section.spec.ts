@@ -2,14 +2,8 @@ import { render, screen, within } from '@testing-library/angular';
 
 import { LiteraryWorkSection } from './literary-work-section';
 import { multiSectionLiteraryWork } from '@mocks/onoff-literary-works.mock';
-import {
-	resolveSectionAnchors,
-	type LiteraryWorkSection as LiteraryWorkSectionModel,
-} from '@models/literary-work-section.model';
-import type { Slug } from '@models/slug.model';
+import type { LiteraryWorkSection as LiteraryWorkSectionModel } from '@models/literary-work-section.model';
 import { precedes } from '@testing/document-order';
-
-const anchors = resolveSectionAnchors(multiSectionLiteraryWork.content);
 
 const findSection = (predicate: (section: LiteraryWorkSectionModel) => boolean): LiteraryWorkSectionModel => {
 	const section = multiSectionLiteraryWork.content.find(predicate);
@@ -24,19 +18,15 @@ const untitled = findSection((section) => section.title === undefined);
 
 const plainText = (html: string) => html.replace(/<[^>]+>/g, '').trim();
 
-// Sin opciones, la sección lleva el ancla que la página le resolvería.
-async function setup(
-	section: LiteraryWorkSectionModel,
-	{ anchor }: { anchor?: Slug } = { anchor: anchors[section.position] },
-) {
-	return render(LiteraryWorkSection, { inputs: { section, ...(anchor ? { anchor } : {}) } });
+async function setup(section: LiteraryWorkSectionModel) {
+	return render(LiteraryWorkSection, { inputs: { section } });
 }
 
 describe('LiteraryWorkSection', () => {
 	it('pinta los epígrafes antes del título, y el título antes del cuerpo', async () => {
 		await setup(titledWithSeveralEpigraphs);
 
-		const heading = screen.getByRole('heading', { level: 2 });
+		const heading = screen.getByRole('heading', { level: 2, name: titledWithSeveralEpigraphs.title?.value });
 		const body = screen.getByTestId('literary-work-section-body');
 		const epigraphs = screen.getAllByTestId('editorial-note');
 
@@ -55,25 +45,20 @@ describe('LiteraryWorkSection', () => {
 		);
 	});
 
-	it('lleva el ancla resuelta como id del título', async () => {
-		await setup(titledWithSeveralEpigraphs);
+	it.each([titledWithSeveralEpigraphs, untitled])(
+		'lleva como ancla su orden de aparición, con o sin título (posición $position)',
+		async (section) => {
+			await setup(section);
 
-		expect(screen.getByRole('heading', { level: 2, name: titledWithSeveralEpigraphs.title?.value }).id).toBe(
-			anchors[titledWithSeveralEpigraphs.position],
-		);
-	});
+			expect(screen.getByTestId('literary-work-section').id).toBe(`section-${section.position + 1}`);
+		},
+	);
 
 	it('no pinta título en una sección que no lo tiene, pero sí su cuerpo', async () => {
 		await setup(untitled);
 
 		expect(screen.queryByRole('heading')).toBeNull();
 		expect(screen.getByTestId('literary-work-section-body')).toBeTruthy();
-	});
-
-	it('no pinta el título sin un ancla que darle', async () => {
-		await setup(titledWithSeveralEpigraphs, {});
-
-		expect(screen.queryByRole('heading')).toBeNull();
 	});
 
 	it('no pinta bloques de epígrafe en una sección sin epígrafes', async () => {

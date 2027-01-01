@@ -26,10 +26,12 @@
 		<cuentoneta-media-widget-selector [mediaSources]="literaryWork.mediaSources" />
 		} @placeholder {
 		<cuentoneta-media-widget-selector-skeleton data-testid="media-formats-placeholder" />
-		} } @for (item of sections(); track item.section.position) { @if (item.precededByDivider) {
+		} }
+		<!-- El divisor separa secciones consecutivas: también antecede a una sin título, que no tiene otro encabezado que marque dónde empieza. -->
+		@for (section of literaryWork.content; track section.position) { @if (!$first) {
 		<cuentoneta-divider data-testid="section-divider" />
 		}
-		<cuentoneta-literary-work-section [section]="item.section" [anchor]="item.anchor" />
+		<cuentoneta-literary-work-section [section]="section" />
 		} @if (editorialNote(); as editorialNote) {
 
 		<cuentoneta-editorial-note [note]="editorialNote" label="Nota editorial" />
