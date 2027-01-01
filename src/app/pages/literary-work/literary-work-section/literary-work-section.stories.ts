@@ -3,7 +3,7 @@ import { argsToTemplate } from '@storybook/angular-vite';
 
 import { LiteraryWorkSection } from './literary-work-section';
 import { multiSectionLiteraryWork } from '@mocks/onoff-literary-works.mock';
-import { resolveSectionAnchors } from '@models/literary-work-section.model';
+import { createLiteraryWorkSection, resolveSectionAnchors } from '@models/literary-work-section.model';
 import { literaryWorkSectionDocs } from './literary-work-section.docs';
 import { literaryWorkSectionTitleDocs } from '../literary-work-section-title/literary-work-section-title.docs';
 import { literaryWorkSectionBodyDocs } from '@components/literary-work-section-body/literary-work-section-body.docs';
@@ -15,6 +15,14 @@ export type DocsSymbols = [LiteraryWork];
 
 const anchors = resolveSectionAnchors(multiSectionLiteraryWork.content);
 const [titledWithSeveralEpigraphs, untitled, titledWithOneEpigraph] = multiSectionLiteraryWork.content;
+
+// Las secciones tituladas del corpus traen todas epígrafes, así que la titulada sin ellos se deriva de una.
+const titledWithoutEpigraphs = createLiteraryWorkSection({
+	position: titledWithOneEpigraph.position,
+	title: titledWithOneEpigraph.title,
+	bodyHtml: titledWithOneEpigraph.bodyHtml,
+	readingTime: titledWithOneEpigraph.readingTime,
+});
 
 const meta: Meta<LiteraryWorkSection> = {
 	component: LiteraryWorkSection,
@@ -35,7 +43,7 @@ const meta: Meta<LiteraryWorkSection> = {
 		},
 		anchor: {
 			control: { type: 'text' },
-			table: { type: { summary: 'Slug' } },
+			table: { type: { summary: 'Slug' }, defaultValue: { summary: 'undefined — sin ancla no se pinta el título' } },
 		},
 	},
 };
@@ -74,6 +82,18 @@ export const ConTituloYUnEpigrafe: Story = {
 		docs: {
 			description: {
 				story: `<p>Una sección con título y un solo epígrafe.</p><p><strong>Usos:</strong> el caso más común entre las obras que nombran sus secciones.</p>`,
+			},
+		},
+	},
+};
+
+export const SinEpigrafes: Story = {
+	render: (args) => ({ props: args, template: `<cuentoneta-literary-work-section ${argsToTemplate(args)} />` }),
+	args: { section: titledWithoutEpigraphs, anchor: anchors[titledWithoutEpigraphs.position] },
+	parameters: {
+		docs: {
+			description: {
+				story: `<p>Una sección con título y sin epígrafes: el título abre la sección y el cuerpo sigue directo debajo.</p><p><strong>Usos:</strong> las obras que nombran o numeran sus secciones sin citar a nadie al abrirlas.</p>`,
 			},
 		},
 	},
