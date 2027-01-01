@@ -28,8 +28,8 @@
 .source-serif-2-5xl {
 	@apply font-source-serif;
 
-	font-size: 1.75rem;
-	line-height: 1.75rem; /* 28px/28px */
+	font-size: 2.125rem;
+	line-height: 2.5rem; /* 34px/40px */
 }
 
 .source-serif-4xl {
