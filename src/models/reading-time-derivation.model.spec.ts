@@ -7,9 +7,9 @@ import {
 import { deriveReadingTime } from './reading-time.model';
 import { createMarkdown } from './markdown.model';
 
-type MarkdownNode = Parameters<typeof collectReadableText>[0];
-
 describe('collectReadableText', () => {
+	type MarkdownNode = Parameters<typeof collectReadableText>[0];
+
 	it('traverses a tree deeper than the call stack without exhausting it', () => {
 		// Supera la pila del worker con un colector recursivo: una regresión tira RangeError.
 		const depth = 200_000;
