@@ -110,7 +110,7 @@
 		"eslint-config-prettier": "10.2.0",
 		"eslint-plugin-no-barrel-files": "^2.3.0",
 		"eslint-plugin-playwright": "^2.12.3",
-		"eslint-plugin-storybook": "10.6.8",
+		"eslint-plugin-storybook": "11.1.2",
 		"eslint-plugin-testing-library": "^7.16.3",
 		"eslint-plugin-unicorn": "^77.0.0",
 		"globals": "17.15.1",
