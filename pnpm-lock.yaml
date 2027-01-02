@@ -249,8 +249,8 @@ importers:
         specifier: 0.28.2
         version: 0.28.2
       groq:
-        specifier: ^6.22.0
-        version: 6.24.0
+        specifier: ^7.1.0
+        version: 7.1.0
       hono:
         specifier: ^4.13.17
         version: 4.13.19
@@ -4121,9 +4121,9 @@ packages:
     resolution: {integrity: sha512-JMwFUthicASg5BiUZCt+k/OwC8icvrSHrsTH0Ri5I0b/zK41nfYc13sjzRDkdTUvt9N1dy6u3v9jCftH4iWHpg==}
     engines: {node: '>=22.12'}
 
-  groq@6.24.0:
-    resolution: {integrity: sha512-HzSEcR/exLPAyvOdpzkn+UXYIrp5aYNFzVnAv2IB+XTRXQlkbczhmItJ5xXewbpxqDxJkjowaYT7ovbV0Z+sTg==}
-    engines: {node: '>=22.12'}
+  groq@7.1.0:
+    resolution: {integrity: sha512-6A0/9rTCytITFIsig8Q7GmV8fXKwjcN7rYTP8A7jmC4n2YGn5DiErdxEwLmGIKcMGWjnzXvlWmHDI6eCzXuD2w==}
+    engines: {node: '>=22.21'}
 
   happy-dom@20.14.6:
     resolution: {integrity: sha512-5DDsf4QmEIlRL6NkCv/fxSjYHHkZceL/IaYQdJc2h3G7DRTEai++VTjbfL0LB9geW2VrA3+vrjF3Efx+OTtX0Q==}
@@ -8965,7 +8965,7 @@ snapshots:
     dependencies:
       obug: 2.2.1
 
-  groq@6.24.0: {}
+  groq@7.1.0: {}
 
   happy-dom@20.14.6:
     dependencies:
