@@ -16,8 +16,6 @@ import type { TEnvironmentType } from './environments.model';
 import { join } from 'node:path';
 import type { OpsTask } from './ops/registry';
 
-type ErrnoException = NodeJS.ErrnoException;
-
 // Constantes para generar el archivo de environment
 const environment: TEnvironmentType = (process.env['APP_ENV'] as TEnvironmentType) ?? 'development';
 const dirPath = `src/app/environments`;
@@ -106,7 +104,7 @@ export const task: OpsTask = {
 		}
 
 		await new Promise<void>((resolve) => {
-			writeFile(targetPath, environmentFileContent, { flag: 'w' }, function (err: ErrnoException | null) {
+			writeFile(targetPath, environmentFileContent, { flag: 'w' }, function (err: NodeJS.ErrnoException | null) {
 				if (err) {
 					console.log(err);
 					resolve();
