@@ -112,7 +112,7 @@
 		"eslint-plugin-playwright": "^2.12.3",
 		"eslint-plugin-storybook": "10.6.8",
 		"eslint-plugin-testing-library": "^7.16.3",
-		"eslint-plugin-unicorn": "^77.0.0",
+		"eslint-plugin-unicorn": "^81.0.2",
 		"globals": "17.15.1",
 		"groq-js": "^2.0.4",
 		"happy-dom": "^20.14.6",
